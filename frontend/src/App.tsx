@@ -11,6 +11,7 @@ export default function App() {
       <a className="skip" href="#main">
         본문으로 건너뛰기
       </a>
+      <div className="bar-sensor" aria-hidden="true" />
       <header className="bar">
         <div className="container bar-inner">
           <NavLink to="/" className="wordmark" aria-label="EQA 전시 처음으로">

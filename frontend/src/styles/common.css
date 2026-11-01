@@ -5,7 +5,7 @@
   --font: "Pretendard Variable", Pretendard, system-ui, -apple-system, "Malgun Gothic", sans-serif;
   --radius: 0; --bar-h: 56px; --container: 1360px; --gutter: 40px;
   --micro: 120ms; --short: 220ms; --out: cubic-bezier(0.16, 1, 0.3, 1); --sheet: cubic-bezier(0.32, 0.72, 0, 1);
-  scroll-padding-top: calc(var(--bar-h) + 16px); overscroll-behavior: none;
+  scroll-padding-top: calc(var(--top) + 16px); overscroll-behavior: none;
 }
 @media (max-width: 60rem) { :root { --gutter: 24px; } }
 @media (max-width: 40rem) { :root { --gutter: 16px; } }
@@ -49,6 +49,18 @@ label { font-size: 14px; color: var(--fg-2); }
 .bar nav { display: flex; gap: 24px; overflow-x: auto; scrollbar-width: none; }
 .bar nav a { text-decoration: none; white-space: nowrap; color: var(--muted); }
 .bar nav a.active { color: var(--fg); }
+/* Where there is a mouse the bar stays out of sight until the pointer comes to the top edge
+   (a thin strip catches it) or a link in it gets keyboard focus (2026-11-01, the user). Touch
+   screens keep the bar in place. --top is what sticky things leave room for. */
+:root { --top: var(--bar-h); }
+.bar-sensor { display: none; }
+@media (hover: hover) and (pointer: fine) {
+  :root { --top: 0px; }
+  .bar-sensor { display: block; position: fixed; top: 0; left: 0; right: 0; z-index: 299; height: 16px; }
+  .bar { position: fixed; left: 0; right: 0; transform: translateY(-100%); transition: transform 200ms var(--out) 400ms; }
+  .bar-sensor:hover + .bar, .bar:hover, .bar:focus-within { transform: none; transition-delay: 0ms; }
+}
+@media (prefers-reduced-motion: reduce) { .bar { transition: none; } }
 main.container { padding-top: 32px; padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
 .page-head { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; margin-bottom: 24px; }
 .page-head > p { max-width: 65ch; }
@@ -110,7 +122,7 @@ main.container { padding-top: 32px; padding-bottom: calc(96px + env(safe-area-in
 
 /* curator */
 .curator-layout { display: grid; grid-template-columns: 260px minmax(0, 1fr); gap: 56px; align-items: start; }
-.threads { position: sticky; top: calc(var(--bar-h) + 24px); display: grid; gap: 12px; max-height: calc(100dvh - var(--bar-h) - 64px); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
+.threads { position: sticky; top: calc(var(--top) + 24px); display: grid; gap: 12px; max-height: calc(100dvh - var(--top) - 64px); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
 .threads ul { margin: 0; padding: 0; list-style: none; }
 .threads li a { display: grid; gap: 2px; padding: 10px 0; border-bottom: 1px solid var(--line); text-decoration: none; }
 .thread-title { color: var(--fg-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -118,6 +130,13 @@ main.container { padding-top: 32px; padding-bottom: calc(96px + env(safe-area-in
 .thread-when { font-size: 12px; }
 .new-thread { font-weight: 700; }
 .conversation { display: grid; gap: 40px; max-width: 70ch; }
+/* The question box sits at the bottom of the screen even before the first question
+   (2026-11-01, the user): the page fills the screen and the box takes the space above it. */
+main:has(> .curator), main:has(> * > .curator) { padding-bottom: 0; }
+.curator { display: flex; flex-direction: column; min-height: calc(100dvh - var(--top) - 32px); }
+.curator .curator-layout { flex: 1; }
+.curator .conversation { align-self: stretch; display: flex; flex-direction: column; }
+.curator .composer { margin-top: auto; }
 .examples { display: grid; gap: 12px; }
 .examples ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 8px; }
 .reply { display: grid; gap: 24px; }
@@ -198,6 +217,8 @@ table.fixed tbody th { white-space: nowrap; }
 .thread-delete { position: absolute; right: 0; top: 50%; transform: translateY(-50%); display: grid; place-items: center; width: 32px; height: 32px; min-height: 0; padding: 0; border: 0; background: none; color: var(--fg-2); cursor: pointer; }
 .thread-delete:hover, .thread-delete:focus-visible { color: var(--fg); }
 .thread-delete:disabled { cursor: default; }
+/* Shown on hover where there is a mouse; always shown on touch (2026-11-01, the user). */
+@media (hover: hover) and (pointer: fine) { .thread-delete { opacity: 0; } .threads li:hover .thread-delete, .thread-delete:focus-visible { opacity: 1; } }
 /* The undo word stays on one line ('되돌리/기' broke on narrow bars). */
 .undo > span { min-width: 0; }
 .undo .text-button { flex: none; white-space: nowrap; }
