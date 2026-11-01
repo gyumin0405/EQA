@@ -1,0 +1,38 @@
+import { NavLink, Route, Routes } from 'react-router-dom'
+import Exhibitions from './pages/Exhibitions'
+import Curator from './pages/Curator'
+import Sources from './pages/Sources'
+import { Notice } from './ui'
+
+export default function App() {
+  return (
+    <>
+      <a className="skip" href="#main">
+        본문으로 건너뛰기
+      </a>
+      <header className="bar">
+        <div className="container bar-inner">
+          <NavLink to="/" className="wordmark" aria-label="EQA 전시 처음으로">
+            EQA
+          </NavLink>
+          <nav aria-label="화면">
+            <NavLink to="/" end>
+              전시
+            </NavLink>
+            <NavLink to="/curator">큐레이터</NavLink>
+            <NavLink to="/sources">출처</NavLink>
+          </nav>
+        </div>
+      </header>
+      <main id="main" className="container">
+        <Routes>
+          <Route path="/" element={<Exhibitions />} />
+          <Route path="/curator" element={<Curator />} />
+          <Route path="/curator/:threadId" element={<Curator />} />
+          <Route path="/sources" element={<Sources />} />
+          <Route path="*" element={<Notice title="없는 화면입니다." action={<NavLink to="/">전시로 가기</NavLink>} />} />
+        </Routes>
+      </main>
+    </>
+  )
+}

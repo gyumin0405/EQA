@@ -1,0 +1,386 @@
+import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { useSearchParams } from 'react-router-dom'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { api, type Run, type RunEvent, type Source } from '../api'
+import { elapsed, exact, when } from '../format'
+import { Notice, useTick } from '../ui'
+
+const KIND: Record<Source['kind'], string> = { portal: '포털', venue_site: '공간' }
+const STATUS: Record<Source['status'], string> = {
+  new: '새로 추가',
+  learning: '학습 중',
+  active: '정상',
+  broken: '고장',
+  paused: '멈춤',
+}
+const RUN_KIND: Record<string, string> = { learn: '학습 중', repair: '수리 중' }
+
+type CheckResult = Awaited<ReturnType<typeof api.check>>
+
+export default function Sources() {
+  const client = useQueryClient()
+  const [params, setParams] = useSearchParams()
+  const watching = Number(params.get('run')) || null
+  const [results, setResults] = useState<Record<number, CheckResult | { failed: string }>>({})
+  useTick(30_000)
+
+  const sources = useQuery({ queryKey: ['sources'], queryFn: api.sources, refetchInterval: 5000 })
+  const runs = useQuery({ queryKey: ['runs'], queryFn: api.activeRuns, refetchInterval: 3000 })
+  const refresh = () => {
+    client.invalidateQueries({ queryKey: ['sources'] })
+    client.invalidateQueries({ queryKey: ['runs'] })
+  }
+
+  const check = useMutation({
+    mutationFn: (id: number) => api.check(id),
+    onSuccess: (result, id) => {
+      setResults((all) => ({ ...all, [id]: result }))
+      refresh()
+      if (result.new) client.invalidateQueries({ queryKey: ['exhibitions'] })
+    },
+    onError: (error, id) => setResults((all) => ({ ...all, [id]: { failed: error.message } })),
+  })
+  const agent = useMutation({
+    mutationFn: ({ id, kind }: { id: number; kind: 'learn' | 'repair' }) => (kind === 'learn' ? api.learn(id) : api.repair(id)),
+    onSuccess: ({ run_id }) => {
+      refresh()
+      setParams({ run: String(run_id) })
+    },
+  })
+
+  return (
+    <section className="sources" aria-labelledby="sources-title">
+      <div className="page-head">
+        <h1 id="sources-title">출처</h1>
+        <p className="muted">추적하는 사이트입니다. 확인은 학습한 스크립트로 몇 초 안에 끝나고, 학습과 수리는 에이전트가 맡습니다.</p>
+      </div>
+
+      <AddSource onAdded={refresh} />
+
+      {runs.data && runs.data.length > 0 && (
+        <ul className="run-banner" role="status">
+          {runs.data.map((run) => (
+            <RunLine key={run.id} run={run} onWatch={() => setParams({ run: String(run.id) })} />
+          ))}
+        </ul>
+      )}
+
+      {sources.isPending && <TableSkeleton />}
+      {sources.isError && (
+        <Notice
+          title="출처 목록을 불러오지 못했습니다."
+          action={
+            <button type="button" className="button" onClick={() => sources.refetch()}>
+              다시 불러오기
+            </button>
+          }
+        >
+          앱 서버가 꺼져 있을 수 있습니다. ({sources.error.message})
+        </Notice>
+      )}
+      {sources.isSuccess && sources.data.length === 0 && (
+        <Notice title="아직 추적하는 출처가 없습니다.">위 칸에 전시 목록이 있는 페이지 주소를 넣으면 에이전트가 읽는 법을 배웁니다.</Notice>
+      )}
+      {sources.isSuccess && sources.data.length > 0 && (
+        <div className="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">이름</th>
+                <th scope="col">종류</th>
+                <th scope="col">상태</th>
+                <th scope="col" className="num">전시</th>
+                <th scope="col">마지막 확인</th>
+                <th scope="col">
+                  <span className="visually-hidden">동작</span>
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {sources.data.map((source) => (
+                <SourceRow
+                  key={source.id}
+                  source={source}
+                  result={results[source.id]}
+                  checking={check.isPending && check.variables === source.id}
+                  starting={agent.isPending && agent.variables?.id === source.id}
+                  onCheck={() => check.mutate(source.id)}
+                  onAgent={(kind) => agent.mutate({ id: source.id, kind })}
+                  onWatch={(run) => setParams({ run: String(run) })}
+                />
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+      {agent.isError && <p role="alert" className="error">에이전트를 시작하지 못했습니다. ({agent.error.message})</p>}
+
+      {watching && <RunLog id={watching} onClose={() => setParams({})} onEnded={refresh} />}
+    </section>
+  )
+}
+
+function SourceRow({
+  source,
+  result,
+  checking,
+  starting,
+  onCheck,
+  onAgent,
+  onWatch,
+}: {
+  source: Source
+  result?: CheckResult | { failed: string }
+  checking: boolean
+  starting: boolean
+  onCheck: () => void
+  onAgent: (kind: 'learn' | 'repair') => void
+  onWatch: (run: number) => void
+}) {
+  const busy = source.active_run !== null
+  const learned = source.skill_name !== null
+  return (
+    <>
+      <tr>
+        <th scope="row">
+          <a href={source.url} target="_blank" rel="noopener noreferrer" translate="no">
+            {source.name}
+          </a>
+        </th>
+        <td>{KIND[source.kind]}</td>
+        <td>
+          <span className={`status status-${source.status}`}>{STATUS[source.status]}</span>
+          {source.last_error && source.status === 'broken' && (
+            <span className="muted status-why" title={source.last_error}>
+              {source.last_error}
+            </span>
+          )}
+        </td>
+        <td className="num">{source.exhibitions}</td>
+        <td title={exact(source.last_fast_at)}>{when(source.last_fast_at)}</td>
+        <td className="actions">
+          {busy ? (
+            <button type="button" className="text-button" onClick={() => onWatch(source.active_run!)}>
+              실행 보기
+            </button>
+          ) : (
+            <>
+              {learned && (
+                <button type="button" className="text-button" aria-disabled={checking || undefined} onClick={() => !checking && onCheck()}>
+                  {checking ? '확인하는 중…' : '확인'}
+                </button>
+              )}
+              <button type="button" className="text-button" disabled={starting} onClick={() => onAgent(learned ? 'repair' : 'learn')}>
+                {learned ? '수리' : '학습'}
+              </button>
+            </>
+          )}
+        </td>
+      </tr>
+      {result && (
+        <tr className="result-row">
+          <td colSpan={6}>
+            <CheckLine result={result} />
+          </td>
+        </tr>
+      )}
+    </>
+  )
+}
+
+function CheckLine({ result }: { result: CheckResult | { failed: string } }) {
+  if ('failed' in result) return <p className="error" role="alert">확인하지 못했습니다. ({result.failed})</p>
+  if (result.busy) return <p className="muted">이미 확인하는 중입니다.</p>
+  if (!result.ok) return <p className="error">스크립트가 실패했습니다. 수리를 맡겨 보세요. ({result.error})</p>
+  return (
+    <p className="muted" role="status">
+      <span className="num">{result.seconds?.toFixed(1)}</span>초, 목록 <span className="num">{result.listed ?? 0}</span>건 중 새 전시{' '}
+      <span className="num">{result.new ?? 0}</span>건
+    </p>
+  )
+}
+
+function RunLine({ run, onWatch }: { run: Run; onWatch: () => void }) {
+  return (
+    <li>
+      <span>
+        {RUN_KIND[run.kind] ?? run.kind}: <span translate="no">{run.source_name}</span>
+      </span>
+      <span className="muted num">
+        {run.status === 'queued' ? '차례를 기다리는 중' : `${elapsed(run.started_at)}, 도구 ${run.tool_calls}회`}
+      </span>
+      <button type="button" className="text-button" onClick={onWatch}>
+        보기
+      </button>
+    </li>
+  )
+}
+
+function AddSource({ onAdded }: { onAdded: () => void }) {
+  const [url, setUrl] = useState('')
+  const [name, setName] = useState('')
+  const [kind, setKind] = useState<Source['kind']>('portal')
+  const add = useMutation({
+    mutationFn: () => api.addSource({ url: url.trim(), name: name.trim(), kind }),
+    onSuccess: () => {
+      setUrl('')
+      setName('')
+      onAdded()
+    },
+  })
+  const submit = (event: FormEvent) => {
+    event.preventDefault()
+    if (url.trim() && name.trim()) add.mutate()
+  }
+  return (
+    <form className="add-source" onSubmit={submit} aria-label="출처 추가">
+      <div className="field grow">
+        <label htmlFor="source-url">전시 목록 페이지 주소</label>
+        <input
+          id="source-url"
+          name="url"
+          type="url"
+          inputMode="url"
+          autoComplete="off"
+          spellCheck={false}
+          required
+          placeholder="https://example.org/exhibitions…"
+          value={url}
+          onChange={(event) => setUrl(event.target.value)}
+        />
+      </div>
+      <div className="field">
+        <label htmlFor="source-name">이름</label>
+        <input id="source-name" name="name" autoComplete="off" required placeholder="예: 아트선재센터…" value={name} onChange={(event) => setName(event.target.value)} />
+      </div>
+      <div className="field">
+        <label htmlFor="source-kind">종류</label>
+        <select id="source-kind" name="kind" value={kind} onChange={(event) => setKind(event.target.value as Source['kind'])}>
+          <option value="portal">포털 (여러 공간의 전시)</option>
+          <option value="venue_site">공간 (한 곳의 전시)</option>
+        </select>
+      </div>
+      <button type="submit" className="button" disabled={add.isPending}>
+        {add.isPending ? '추가하는 중…' : '추가'}
+      </button>
+      {add.isError && (
+        <p className="error field-error" role="alert">
+          추가하지 못했습니다. 주소를 확인해 주세요. ({add.error.message})
+        </p>
+      )}
+    </form>
+  )
+}
+
+const TOOL: Record<string, string> = {
+  skill_view: '스킬 읽기',
+  skill_manage: '스킬 관리',
+  terminal: '터미널',
+  read_file: '파일 읽기',
+  write_file: '파일 쓰기',
+  patch: '파일 고치기',
+  browser_exec: '브라우저',
+  web_extract: '페이지 읽기',
+  mcp__eqa__test_site_script: '스크립트 시험',
+  mcp__eqa__register_skill: '스킬 등록',
+  mcp__eqa__save_exhibition: '전시 저장',
+  mcp__eqa__judge_posters: '포스터 판정',
+  mcp__eqa__list_saved: '저장 목록',
+}
+const END: Record<string, string> = { completed: '끝났습니다.', failed: '실패했습니다.', stopped: '멈췄습니다.' }
+
+/** The agent's run as it happens: one line per tool call, streamed over SSE. */
+function RunLog({ id, onClose, onEnded }: { id: number; onClose: () => void; onEnded: () => void }) {
+  const [events, setEvents] = useState<RunEvent[]>([])
+  const [ended, setEnded] = useState<string | null>(null)
+  const [lost, setLost] = useState(false)
+  const box = useRef<HTMLOListElement>(null)
+  const follow = useRef(true)
+  const stop = useMutation({ mutationFn: () => api.stopRun(id) })
+
+  useEffect(() => {
+    setEvents([])
+    setEnded(null)
+    setLost(false)
+    const source = new EventSource(`/api/runs/${id}/events`)
+    source.onmessage = (message) => {
+      const event: RunEvent = JSON.parse(message.data)
+      setEvents((all) => [...all, event])
+    }
+    source.addEventListener('end', (message) => {
+      setEnded(JSON.parse((message as MessageEvent).data).status ?? 'completed')
+      source.close()
+      onEnded()
+    })
+    source.onerror = () => {
+      if (source.readyState === EventSource.CLOSED) setLost(true)
+    }
+    return () => source.close()
+    // onEnded is a fresh closure each render; the stream only depends on the run.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [id])
+
+  useEffect(() => {
+    const list = box.current
+    if (list && follow.current) list.scrollTop = list.scrollHeight
+  }, [events])
+
+  const calls = events.filter((e) => e.type === 'tool.started')
+  return (
+    <section className="run-log" aria-labelledby="run-log-title">
+      <div className="run-log-head">
+        <h2 id="run-log-title">
+          실행 기록 <span className="num muted">#{id}</span>
+        </h2>
+        <span className="muted num">도구 {calls.length}회</span>
+        {!ended && (
+          <button type="button" className="text-button" disabled={stop.isPending || stop.isSuccess} onClick={() => stop.mutate()}>
+            {stop.isSuccess ? '멈추는 중…' : '멈추기'}
+          </button>
+        )}
+        <button type="button" className="text-button" onClick={onClose}>
+          닫기
+        </button>
+      </div>
+      <ol
+        ref={box}
+        className="log"
+        role="log"
+        aria-live="polite"
+        onScroll={(event) => {
+          const list = event.currentTarget
+          follow.current = list.scrollHeight - list.scrollTop - list.clientHeight < 24
+        }}
+      >
+        {events.length === 0 && !ended && <li className="muted">기록을 기다리는 중…</li>}
+        {calls.map((event) => (
+          <li key={event.seq}>
+            <span className="num muted t">{formatT(event.t)}</span>
+            <span className="tool">{event.tool ? TOOL[event.tool] ?? event.tool : ''}</span>
+            <span className="what" title={event.text ?? undefined}>
+              {event.text}
+            </span>
+          </li>
+        ))}
+      </ol>
+      {ended && <p role="status">{END[ended] ?? ended}</p>}
+      {lost && !ended && <p className="error">기록 연결이 끊겼습니다. 닫았다가 다시 열어 보세요.</p>}
+      {stop.isError && <p className="error" role="alert">멈추지 못했습니다. ({stop.error.message})</p>}
+    </section>
+  )
+}
+
+function formatT(seconds: number) {
+  const s = Math.floor(seconds)
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
+}
+
+function TableSkeleton() {
+  return (
+    <div className="table-wrap" aria-label="불러오는 중…">
+      {Array.from({ length: 6 }, (_, i) => (
+        <span key={i} className="bone row" />
+      ))}
+    </div>
+  )
+}

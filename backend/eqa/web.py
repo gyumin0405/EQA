@@ -6,9 +6,10 @@ from contextlib import asynccontextmanager
 
 from fastapi import Depends, FastAPI, HTTPException
 from fastapi.responses import FileResponse, StreamingResponse
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, HttpUrl
 
-from . import config, curator, fast, index, scheduler
+from . import config, curator, fast, index, scheduler, views
 from .hermes.runs import RunManager
 from .judge import Judge
 from .store import Store
@@ -54,7 +55,13 @@ def health():
 
 @app.get('/api/sources')
 def list_sources(s: Store = Depends(store)):
-    return s.sources()
+    return views.sources(s)
+
+
+@app.get('/api/runs')
+def list_active_runs(s: Store = Depends(store)):
+    """Agent runs waiting or running, oldest first."""
+    return views.active_runs(s)
 
 
 @app.post('/api/sources', status_code=201)
@@ -134,8 +141,18 @@ async def run_events(run_id: int):
 
 
 @app.get('/api/exhibitions')
-def exhibitions(status: str | None = 'candidate', s: Store = Depends(store)):
-    return s.exhibitions(status=status)
+def exhibitions(view: str = 'now', s: Store = Depends(store)):
+    if view not in views.VIEWS:
+        raise HTTPException(422, 'view must be now, upcoming or review')
+    return {'view': view, 'counts': views.counts(s), 'items': views.exhibitions(s, view)}
+
+
+@app.get('/api/exhibitions/{exhibition_id}')
+def exhibition(exhibition_id: int, s: Store = Depends(store)):
+    found = views.detail(s, exhibition_id)
+    if found is None:
+        raise HTTPException(404, 'no_exhibition')
+    return found
 
 
 @app.post('/api/exhibitions/{exhibition_id}/reviewed')
@@ -148,9 +165,21 @@ def reviewed(exhibition_id: int, s: Store = Depends(store)):
 def delete(exhibition_id: int, s: Store = Depends(store)):
     try:
         s.delete_exhibition(exhibition_id)
+        index.refresh(s)
     except ValueError:
         raise HTTPException(404, 'no_exhibition')
     return {'deleted': exhibition_id}
+
+
+@app.post('/api/exhibitions/{exhibition_id}/restore')
+def restore(exhibition_id: int, s: Store = Depends(store)):
+    """Undo a delete from the last few seconds."""
+    try:
+        s.restore_exhibition(exhibition_id)
+    except ValueError:
+        raise HTTPException(409, 'not_deleted')
+    index.refresh(s)
+    return views.detail(s, exhibition_id)
 
 
 class Question(BaseModel):
@@ -207,6 +236,18 @@ def poster(name: str):
     if not path.exists():
         raise HTTPException(404)
     return FileResponse(path, media_type='image/webp')
+
+
+FRONTEND = config.ROOT / 'frontend' / 'dist'
+if FRONTEND.exists():
+    app.mount('/assets', StaticFiles(directory=FRONTEND / 'assets'), name='assets')
+
+    @app.get('/{path:path}', include_in_schema=False)
+    def spa(path: str):
+        """The built frontend; every screen route returns index.html."""
+        if path.startswith('api/'):
+            raise HTTPException(404)
+        return FileResponse(FRONTEND / 'index.html')
 
 
 def main():

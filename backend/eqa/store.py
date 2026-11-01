@@ -245,6 +245,15 @@ class Store:
             self.db.execute('INSERT OR IGNORE INTO suppressions (identity, title, created_at) VALUES (?,?,?)',
                             (domain.identity(item), item['title'], now()))
 
+    def restore_exhibition(self, exhibition_id):
+        """Undo a delete: back on the list, and the identity record that blocked it is removed."""
+        item = self.exhibition(exhibition_id)
+        if item is None or item['status'] != 'deleted':
+            raise ValueError('not_deleted')
+        with self.write():
+            self.db.execute("UPDATE exhibitions SET status='candidate', updated_at=? WHERE id=?", (now(), exhibition_id))
+            self.db.execute('DELETE FROM suppressions WHERE identity=?', (domain.identity(item),))
+
     def mark_reviewed(self, exhibition_id):
         with self.write():
             self.db.execute('UPDATE exhibitions SET reviewed_at=? WHERE id=?', (now(), exhibition_id))

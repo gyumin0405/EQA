@@ -1,0 +1,19 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "app",
+      "runtimeExecutable": "C:/Users/rnrmf/Desktop/EQA/.venv/Scripts/python.exe",
+      "runtimeArgs": ["-X", "utf8", "-m", "eqa.web"],
+      "cwd": "backend",
+      "port": 8765
+    },
+    {
+      "name": "frontend-dev",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["run", "dev"],
+      "cwd": "frontend",
+      "port": 5173
+    }
+  ]
+}

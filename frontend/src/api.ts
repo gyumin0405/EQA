@@ -1,0 +1,141 @@
+// The backend's API (backend/eqa/web.py, views.py). Types mirror its JSON.
+
+export type View = 'now' | 'upcoming' | 'review'
+
+export interface Card {
+  id: number
+  title: string
+  venue: string | null
+  start_date: string | null
+  end_date: string | null
+  days_left: number | null
+  poster: string | null
+  auto_registered: boolean
+  review_reasons: string[]
+}
+
+export interface Exhibition extends Card {
+  status: 'proposed' | 'candidate' | 'deleted'
+  artists: string[]
+  title_aliases: string[]
+  description: string
+  start_date_assumed: boolean
+  period_from_image: boolean
+  reviewed_at: string | null
+  pages: { url: string; source: string; last_seen_at: string }[]
+}
+
+export interface Source {
+  id: number
+  kind: 'portal' | 'venue_site'
+  url: string
+  name: string
+  status: 'new' | 'learning' | 'active' | 'broken' | 'paused'
+  skill_name: string | null
+  schedule_days: number
+  last_fast_at: string | null
+  last_error: string | null
+  exhibitions: number
+  active_run: number | null
+}
+
+export interface Run {
+  id: number
+  kind: 'learn' | 'repair' | 'fast' | 'curate'
+  source_id: number | null
+  source_name?: string
+  status: 'queued' | 'running' | 'completed' | 'failed' | 'stopped'
+  started_at: string
+  ended_at: string | null
+  tool_calls: number
+  error: string | null
+}
+
+export interface RunEvent {
+  seq: number
+  t: number
+  type: string
+  tool: string | null
+  text: string | null
+}
+
+export interface Citation {
+  id: string
+  exhibition_id: number
+  title: string
+  passage: string
+  pages: string[]
+}
+
+export interface Message {
+  id: number
+  role: 'user' | 'assistant'
+  text: string
+  citations: Citation[]
+  run_id: number | null
+  created_at: string
+}
+
+export interface Thread {
+  id: number
+  title: string
+  updated_at: string
+  messages: Message[]
+}
+
+export class ApiError extends Error {
+  status: number
+  constructor(status: number, message: string) {
+    super(message)
+    this.status = status
+  }
+}
+
+async function call<T>(path: string, init?: RequestInit): Promise<T> {
+  const response = await fetch(path, {
+    ...init,
+    headers: init?.body ? { 'Content-Type': 'application/json' } : undefined,
+  })
+  if (!response.ok) {
+    let detail = response.statusText
+    try {
+      const body = await response.json()
+      detail = typeof body.detail === 'string' ? body.detail : JSON.stringify(body.detail)
+    } catch {
+      /* keep the status text */
+    }
+    throw new ApiError(response.status, detail)
+  }
+  return response.json() as Promise<T>
+}
+
+const post = <T>(path: string, body?: unknown) =>
+  call<T>(path, { method: 'POST', body: body === undefined ? undefined : JSON.stringify(body) })
+
+export const api = {
+  exhibitions: (view: View) =>
+    call<{ view: View; counts: Record<View, number>; items: Card[] }>(`/api/exhibitions?view=${view}`),
+  exhibition: (id: number) => call<Exhibition>(`/api/exhibitions/${id}`),
+  reviewed: (id: number) => post<Exhibition>(`/api/exhibitions/${id}/reviewed`),
+  remove: (id: number) => call<{ deleted: number }>(`/api/exhibitions/${id}`, { method: 'DELETE' }),
+  restore: (id: number) => post<Exhibition>(`/api/exhibitions/${id}/restore`),
+
+  sources: () => call<Source[]>('/api/sources'),
+  addSource: (body: { url: string; name: string; kind: Source['kind'] }) => post<Source>('/api/sources', body),
+  check: (id: number) =>
+    post<{ ok: boolean; listed?: number; new?: number; seconds?: number; error?: string; busy?: boolean }>(
+      `/api/sources/${id}/check`,
+    ),
+  learn: (id: number) => post<{ run_id: number }>(`/api/sources/${id}/learn`),
+  repair: (id: number) => post<{ run_id: number }>(`/api/sources/${id}/repair`),
+
+  activeRuns: () => call<Run[]>('/api/runs'),
+  run: (id: number) => call<Run & { events: RunEvent[] }>(`/api/runs/${id}`),
+  stopRun: (id: number) => post<{ stopping: boolean }>(`/api/runs/${id}/stop`),
+
+  threads: () => call<{ id: number; title: string; updated_at: string }[]>('/api/curator/threads'),
+  thread: (id: number) => call<Thread>(`/api/curator/threads/${id}`),
+  ask: (question: string) => post<{ thread_id: number; run_id: number }>('/api/curator/threads', { question }),
+  followUp: (threadId: number, question: string) =>
+    post<{ thread_id: number; run_id: number }>(`/api/curator/threads/${threadId}`, { question }),
+}
