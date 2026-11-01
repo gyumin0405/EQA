@@ -167,16 +167,25 @@ tr:has(+ .result-row) > * { border-bottom: 0; }
 .wordmark { white-space: nowrap; }
 .tabs { min-width: 0; max-width: 100%; }
 @media (max-width: 40rem) { .bar-inner { gap: 16px; } .bar nav { gap: 16px; } .label .days { font-size: inherit; } }
-table.fixed { table-layout: fixed; min-width: 860px; }
-table.fixed th, table.fixed td { overflow: hidden; text-overflow: ellipsis; }
-table.fixed .w-kind { width: 4.5em; }
-table.fixed .w-status { width: 10em; }
-table.fixed .w-count { width: 4.5em; }
-table.fixed .w-when { width: 7.5em; }
-table.fixed .w-name { width: 13em; }
-table.fixed .w-every { width: 8.5em; }
+table.fixed { table-layout: fixed; min-width: 880px; }
+table.fixed th, table.fixed td { overflow: hidden; text-overflow: ellipsis; vertical-align: middle; }
+/* 2026-11-01, the user: name about 300px. The schedule column takes what is left and holds
+   its select at the right, so the facts stay together on the left and the controls on the right. */
+table.fixed .w-name { width: clamp(200px, 24vw, 300px); }
+table.fixed .w-kind { width: 72px; }
+table.fixed .w-count { width: 72px; }
+table.fixed .w-when { width: 112px; }
+table.fixed .w-status { width: 144px; }
+table.fixed .w-actions { width: 104px; }
+table.fixed th.end, table.fixed td.end { text-align: right; }
+table.fixed td.num, table.fixed th.num { padding-right: 32px; }
 /* A compact select inside a table row: the row keeps its height. */
-select.every { min-height: 32px; padding: 2px 6px; font-size: 14px; max-width: 100%; }
+select.every { width: 116px; min-height: 36px; padding: 4px 8px; font-size: 14px; }
+/* A real button in a table row (2026-11-01, the user: an underline did not read as one). */
+.box-button { min-width: 88px; min-height: 36px; padding: 0 16px; border: 2px solid var(--fg); border-radius: var(--radius); background: var(--bg); color: var(--fg); font-weight: 700; white-space: nowrap; cursor: pointer; transition: background-color var(--micro) var(--out), color var(--micro) var(--out); }
+.box-button:hover:not(:disabled), .box-button:focus-visible { background: var(--fg); color: var(--bg); }
+.box-button:disabled, .box-button[aria-disabled] { opacity: 0.5; cursor: default; }
+td.actions .box-button + .box-button { margin-left: 8px; }
 table.fixed tbody th { white-space: nowrap; }
 /* A card never grows past its cell (2026-11-01: a long unbroken title or a poster's own width
    stretched the card's inner grid and the neighbour's rule cut off poster, title and D-day). */

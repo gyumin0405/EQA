@@ -98,7 +98,7 @@ export default function Sources() {
       {sources.isSuccess && sources.data.length > 0 && (
         <div className="table-wrap">
           {/* Fixed columns: a row's changing text (탐색 중…, 방금) must not move the others.
-              The name column is narrow and the slack goes to the last one (2026-11-01). */}
+              The schedule column takes the slack (2026-11-01). */}
           <table className="fixed">
             <colgroup>
               <col className="w-name" />
@@ -106,8 +106,8 @@ export default function Sources() {
               <col className="w-status" />
               <col className="w-count" />
               <col className="w-when" />
-              <col className="w-every" />
               <col />
+              <col className="w-actions" />
             </colgroup>
             <thead>
               <tr>
@@ -116,7 +116,7 @@ export default function Sources() {
                 <th scope="col">상태</th>
                 <th scope="col" className="num">전시</th>
                 <th scope="col">마지막 탐색</th>
-                <th scope="col">탐색 주기</th>
+                <th scope="col" className="end">탐색 주기</th>
                 <th scope="col">
                   <span className="visually-hidden">동작</span>
                 </th>
@@ -190,7 +190,7 @@ function SourceRow({
         </td>
         <td className="num">{source.exhibitions}</td>
         <td title={exact(source.last_fast_at)}>{when(source.last_fast_at)}</td>
-        <td>
+        <td className="end">
           <select
             className="every"
             aria-label={`${source.name} 탐색 주기`}
@@ -208,17 +208,17 @@ function SourceRow({
         </td>
         <td className="actions">
           {busy && (
-            <button type="button" className="text-button" onClick={() => onWatch(source.active_run!)}>
+            <button type="button" className="box-button" onClick={() => onWatch(source.active_run!)}>
               작업 보기
             </button>
           )}
           {!busy && learned && source.status !== 'broken' && (
-            <button type="button" className="text-button" aria-disabled={checking || undefined} onClick={() => !checking && onCheck()}>
+            <button type="button" className="box-button" aria-disabled={checking || undefined} onClick={() => !checking && onCheck()}>
               {checking ? '탐색 중…' : '탐색'}
             </button>
           )}
           {failed && (
-            <button type="button" className="text-button" disabled={starting} onClick={onRetry}>
+            <button type="button" className="box-button" disabled={starting} onClick={onRetry}>
               다시 시도
             </button>
           )}
