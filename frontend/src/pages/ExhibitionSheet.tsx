@@ -1,0 +1,206 @@
+import { useState } from 'react'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { api, type Place, type Region } from '../api'
+import { dateLong, daysLeftLabel, period, when } from '../format'
+import { Notice, Sheet, UndoBar } from '../ui'
+
+const REASONS: Record<string, string> = {
+  period_incomplete: '기간이 확인되지 않았습니다',
+  period_out_of_order: '시작일이 종료일보다 늦게 적혀 있습니다',
+  ended: '이미 끝났습니다',
+  period_read_from_a_picture: '기간을 그림에서 읽었습니다',
+  place_unknown: '장소를 확인하지 못했습니다',
+  dismissed_before: '전에 지운 전시와 같습니다',
+}
+
+const FOUND_BY: Record<string, string> = {
+  address: '전시 페이지의 주소',
+  kakao: '카카오 지도',
+  search: '웹 검색',
+  osm: '오픈스트리트맵',
+  user: '직접 정함',
+  judge: 'Jev 추정',
+}
+
+/** The venue's address and whether it is in Seoul; unknown or guessed places can be set by hand. */
+function PlaceFact({ exhibitionId, place, onHidden }: { exhibitionId: number; place: Place; onHidden: () => void }) {
+  const client = useQueryClient()
+  const [changing, setChanging] = useState(false)
+  const set = useMutation({
+    mutationFn: (region: Region) => api.setRegion(place.venue_id, region),
+    onSuccess: (_, region) => {
+      setChanging(false)
+      client.invalidateQueries({ queryKey: ['exhibition', exhibitionId] })
+      client.invalidateQueries({ queryKey: ['exhibitions'] })
+      if (region === 'outside') onHidden()
+    },
+  })
+  const sure = place.region && place.region_by !== 'judge'
+  const ask = !sure || changing
+  return (
+    <>
+      {place.address && (
+        <span className="note">
+          {place.address_url ? (
+            <a href={place.address_url} target="_blank" rel="noopener noreferrer">
+              {place.address}
+            </a>
+          ) : (
+            place.address
+          )}
+        </span>
+      )}
+      {sure && !changing && (
+        <span className="note">
+          {place.region === 'seoul' ? '서울' : '서울 밖'} ({FOUND_BY[place.region_by ?? ''] ?? '확인'}){' '}
+          <button type="button" className="text-button inline" onClick={() => setChanging(true)}>
+            바꾸기
+          </button>
+        </span>
+      )}
+      {ask && (
+        <span className="place-ask" role="group" aria-label="이 장소의 지역">
+          <span className="note">{changing ? '이 장소는 어디에 있나요?' : '서울에 있는 곳인지 확인하지 못했습니다.'}</span>
+          <button type="button" className="button small" disabled={set.isPending} onClick={() => set.mutate('seoul')}>
+            서울
+          </button>
+          <button type="button" className="button small ghost" disabled={set.isPending} onClick={() => set.mutate('outside')}>
+            서울 밖
+          </button>
+        </span>
+      )}
+      {set.isError && <span className="error note" role="alert">저장하지 못했습니다. ({set.error.message})</span>}
+    </>
+  )
+}
+
+export default function ExhibitionSheet({ id, onClose }: { id: number; onClose: () => void }) {
+  const client = useQueryClient()
+  const detail = useQuery({ queryKey: ['exhibition', id], queryFn: () => api.exhibition(id) })
+  const [removed, setRemoved] = useState(false)
+  const refresh = () => client.invalidateQueries({ queryKey: ['exhibitions'] })
+  const reviewed = useMutation({ mutationFn: () => api.reviewed(id), onSuccess: (data) => { client.setQueryData(['exhibition', id], data); refresh() } })
+  const remove = useMutation({ mutationFn: () => api.remove(id), onSuccess: () => { setRemoved(true); refresh() } })
+  const restore = useMutation({ mutationFn: () => api.restore(id), onSuccess: (data) => { setRemoved(false); client.setQueryData(['exhibition', id], data); refresh() } })
+  const [hidden, setHidden] = useState(false)
+  const unplace = useMutation({
+    mutationFn: (venueId: number) => api.setRegion(venueId, null),
+    onSuccess: () => {
+      client.invalidateQueries({ queryKey: ['exhibition', id] })
+      refresh()
+    },
+  })
+  const item = detail.data
+
+  return (
+    <Sheet label={item?.title ?? '전시'} onClose={onClose}>
+      {detail.isPending && <p className="muted">불러오는 중…</p>}
+      {detail.isError && <Notice title="이 전시를 불러오지 못했습니다." action={<button type="button" className="button" onClick={() => detail.refetch()}>다시 불러오기</button>} />}
+      {item && (
+        <article className="detail">
+          {item.poster && (
+            <figure className="detail-poster">
+              <img src={item.poster} alt={`${item.title} 포스터`} width={600} height={800} />
+            </figure>
+          )}
+          <h2 translate="no">{item.title}</h2>
+          {item.title_aliases.length > 0 && <p className="muted aliases">다른 사이트의 제목: {item.title_aliases.join(' / ')}</p>}
+
+          <dl className="facts">
+            <dt>기간</dt>
+            <dd>
+              {item.permanent && !item.start_date ? (
+                <>
+                  <span>상설</span>
+                  <span className="note">
+                    기간이 정해지지 않은 전시라, 마지막으로 확인된 날부터 한 달({dateLong(item.end_date!)}까지) 보여 줍니다. 다시
+                    확인되면 한 달이 이어집니다.
+                  </span>
+                </>
+              ) : (
+                <>
+                  <span className="num">{period(item.start_date, item.end_date)}</span>
+                  {item.permanent && <span className="days"> 상설</span>}
+                  {!item.permanent && daysLeftLabel(item.days_left) && <span className="days num"> {daysLeftLabel(item.days_left)}</span>}
+                  {item.start_date_assumed && <span className="note">시작일은 발견한 날로 채웠습니다. 실제 시작일은 전시 페이지에서 확인하세요.</span>}
+                </>
+              )}
+              {item.period_from_image && <span className="note">기간을 포스터에서 읽었습니다. 전시 페이지에서 확인하세요.</span>}
+            </dd>
+            <dt>장소</dt>
+            <dd>
+              <span translate="no">{item.venue ?? '미확인'}</span>
+              {item.place && <PlaceFact exhibitionId={id} place={item.place} onHidden={() => setHidden(true)} />}
+            </dd>
+            {item.artists.length > 0 && (
+              <>
+                <dt>작가</dt>
+                <dd>{item.artists.join(', ')}</dd>
+              </>
+            )}
+          </dl>
+
+          {item.review_reasons.length > 0 && (
+            <p className="review-reasons">확인이 필요한 이유: {item.review_reasons.map((r) => REASONS[r] ?? r).join(', ')}</p>
+          )}
+
+          {item.description ? (
+            <div className="description">
+              {item.description.split(/\n+/).filter(Boolean).map((paragraph, i) => (
+                <p key={i}>{paragraph}</p>
+              ))}
+            </div>
+          ) : (
+            <p className="muted">전시 페이지에 소개 글이 없습니다.</p>
+          )}
+
+          <section className="pages" aria-label="전시 페이지">
+            <h3>전시 페이지</h3>
+            <ul>
+              {item.pages.map((page) => (
+                <li key={page.url}>
+                  <a href={page.url} target="_blank" rel="noopener noreferrer">
+                    {page.source}
+                  </a>
+                  <span className="muted"> 마지막 확인 {when(page.last_seen_at)}</span>
+                </li>
+              ))}
+            </ul>
+            <p className="muted">관람 시간과 휴관일은 방문 전에 전시 페이지에서 확인하세요.</p>
+          </section>
+
+          <div className="detail-actions">
+            {item.auto_registered && !item.reviewed_at && item.status === 'candidate' && (
+              <button type="button" className="button" disabled={reviewed.isPending} onClick={() => reviewed.mutate()}>
+                {reviewed.isPending ? '저장하는 중…' : '확인했어요'}
+              </button>
+            )}
+            {item.status !== 'deleted' && !removed && (
+              <button type="button" className="text-button" disabled={remove.isPending} onClick={() => remove.mutate()}>
+                목록에서 지우기
+              </button>
+            )}
+          </div>
+          {(reviewed.isError || remove.isError) && <p role="alert" className="error">저장하지 못했습니다. 다시 시도해 주세요.</p>}
+        </article>
+      )}
+      {hidden && item?.place && (
+        <UndoBar
+          message="서울 밖 장소로 정했습니다. 이 장소의 전시는 목록에서 빠집니다."
+          onUndo={() => {
+            setHidden(false)
+            unplace.mutate(item.place!.venue_id)
+          }}
+          onDone={onClose}
+        />
+      )}
+      {removed && (
+        <UndoBar
+          message="목록에서 지웠습니다. 다시 수집되어도 올라오지 않습니다."
+          onUndo={() => restore.mutate()}
+          onDone={onClose}
+        />
+      )}
+    </Sheet>
+  )
+}

@@ -15,13 +15,18 @@ metadata:
 ## When to use
 
 `https://www.artbava.com/exhibits` — a national Korean art-exhibition aggregator
-(not a single venue). Run `scripts/extract.py`, no arguments:
+(not a single venue). The script has the two modes from the venue-skill-author
+contract and never needs a browser:
 
 ```
-C:/Users/rnrmf/Desktop/EQA/.venv/Scripts/python.exe extract.py
+C:/Users/rnrmf/Desktop/EQA/.venv/Scripts/python.exe extract.py list
+C:/Users/rnrmf/Desktop/EQA/.venv/Scripts/python.exe extract.py detail <page_url>
 ```
 
-Prints one JSON list on stdout, logs on stderr. ~65 s for ~137 items.
+`list` prints a JSON list of every current/upcoming Seoul exhibition, logs on
+stderr, ~5 s for 137 rows (11 listing pages, zero detail requests). `detail`
+takes an exhibition page URL — percent-encoded or plain Korean, both work — and
+prints one JSON object in ~1 s. No-argument runs print usage and exit 2.
 
 ## How the site is built
 
@@ -30,13 +35,14 @@ visible JSON-LD — the data comes from a separate Django REST Framework host
 discovered in the RSC flight payload embedded in the HTML:
 
 - **List**: `GET https://api.artbava.com/api/exhibits/?page=N` → `{count, next, previous, results[]}`,
-  20 per page, 220 items ≈ 11 pages. Ordered newest-start-first. **All 220 rows
-  are current or upcoming** — the endpoint never returns past shows, so the
-  same list also serves the site's archive tab; filter past shows by date
-  yourself if you need to.
+  20 per page, 220 items = 11 pages (`page=12` is 404). Ordered newest-start-first.
+  **All 220 rows are current or upcoming** (nothing in the list ends before
+  today), so the same list also serves the site's archive tab; filter past
+  shows by date yourself if you need to.
 - **Detail**: `GET https://api.artbava.com/api/exhibits/<slug>/` where `<slug>`
   is the URL path segment of `https://www.artbava.com/exhibits/<slug>`
-  (Korean text included, percent-encoded, trailing slash required).
+  (Korean text included, percent-encoded, trailing slash required). The script
+  reads the slug back out of the page URL, so it never has to keep a mapping.
 
 Fields (list and detail share most of them):
 
@@ -59,12 +65,26 @@ shell: the rendered `<img>` is a `cdn.artbava.com/media/xlarge/img/<file>.webp`
 and the static meta tag is `og:image` = the same `exhibit-img/*.jpg`. The API
 returns both, so no HTML parsing is needed.
 
+## What each mode fills
+
+| field | `list` | `detail` |
+|---|---|---|
+| `title`, `page_url`, `venue`, `start_date`, `end_date`, `poster_url` | yes (`name`, `slug`, `gallery.name_kr`, dates, `image`) | yes |
+| `artists` | `[]` — no artist field in the listing payload | parsed from the description |
+| `description` | `""` — the listing payload has no intro text | cleaned HTML of `description` |
+
+The listing rows carry every contract field except `description` and `artists`,
+so `list` answers with them empty rather than fetching 137 detail pages (~55 s
+and the main source of 429s). The app calls `detail` only for exhibitions it has
+not seen, so a re-check costs one pass over 11 pages.
+
 ## Selection rules used by the script
 
 - Drop rows whose `exhibit_category.title` is 공모 / 문화행사 / 페스티벌 /
   스크리닝 / 아트페어 / 교육, and any row tagged 퍼포먼스 / 영화 / 교육.
   (`비엔날레` and `어린이` are kept — they are real exhibitions.)
-- Drop rows with `end_date` before today.
+- Drop rows with `end_date` before today in Seoul (`zoneinfo`), not the host's
+  local date: a UTC runner would otherwise drop shows that end today.
 - Keep only rows whose region tag (or `address_kr` prefix) is `서울`.
 - Output order = the API's listing order (the same order as the web listing).
 
@@ -79,15 +99,17 @@ are equivalent copies of the same artwork — use `image`.
 ## Pitfalls
 
 - **Rate limiting is the one real trap.** The API answers `429` to bursts.
-  Sequential requests are fine (0 429s over 20 at ~0.3 s apart); 3 parallel
-  workers is the safe ceiling, 12 workers produced 14 failures. Keep
-  `max_workers=3` plus the serial retry pass for anything still missing.
+  Sequential requests are fine; the script keeps one global 0.45 s gap with a
+  short bounded backoff (capped at 5 s, 4 tries) and gives up on a page rather
+  than stalling past the app's time limit. `list` makes 11 requests, so it is
+  nowhere near the limit — do not reintroduce per-item fan-out.
 - A `?page=1` right after heavy probing can 429 too — the shared backoff in
   `get_json()` handles it; never `raise_for_status()` on the list call.
 - `GET /api/exhibits/<id>/` (numeric) is **404/301**, not redirect-aware — only
   the slug form works.
-- Unknown query params (`city=`, `status=`, `search=`, `limit=`, `expand=`) are
-  silently ignored by the API: `count` stays 220 whatever you pass. Do the
+- Unknown query params (`city=`, `region=`, `area=`, `tags=`, `status=`,
+  `ordering=`, `search=`, `limit=`, `expand=`) are silently ignored by the API:
+  `count` stays 220 whatever you pass (`category=` is worse — it 500s). Do the
   filtering client-side; don't fight the endpoint.
 - The listing page's own filters (분류 / 장르 / 지역) are pure client state —
   clicking them does not change the URL, so a filter URL cannot be copied.
@@ -103,6 +125,7 @@ are equivalent copies of the same artwork — use `image`.
 
 ## 2026-11-01 snapshot
 
-220 list rows / 137 kept (Seoul, exhibition category, not ended); 140 Seoul
-rows before the category filter. Categories present: 전시회 206, 비엔날레 4,
-어린이 4, 페스티벌 2, 공모 2, 문화행사 2.
+220 list rows / 137 kept (Seoul, exhibition category, not ended); 145 Seoul rows
+before the category filter. Categories present overall: 전시회 206, 비엔날레 4,
+어린이 4, 페스티벌 2, 공모 2, 문화행사 2. `list` 5.5 s, `detail` ~1 s,
+`test_site_script` ok with `mode=list` and 137/137 posters.

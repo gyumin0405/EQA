@@ -13,6 +13,9 @@ SEOUL = timezone(timedelta(hours=9))
 SHARED_TITLE_CHARACTERS = 4
 # Venue names carry only notation noise; anything needing meaning goes to an alias row.
 LEGAL_FORMS = ('주식회사', '재단법인', '사단법인', '유한회사', '(주)', '（주）')
+# A word naming a floor, room, wing or area inside one building. Bare numbers are not rooms
+# ('스페이스 458' is a name), numbered halls and floors are.
+ROOM = re.compile(r'지하|(?:지하|b)?\d+(?:[-–~]\d+)?(?:층|f)|l\d+층|제\d+|\d+관|전시\d+동|야외.*|.*(?:전시실|라운지|로비|쇼룸|일대).*')
 LEADING_TAG = re.compile(r'^\s*\[[^\]]{1,20}\]\s*')
 DATE = re.compile(r'\d{4}-\d{2}-\d{2}')
 
@@ -68,17 +71,63 @@ def venue_identity(name):
     value = re.sub(r'[(\[][^)\]]*[)\]]', '', value)   # parenthetical, incl. romanised pairing
     for form in LEGAL_FORMS:
         value = value.replace(unicodedata.normalize('NFKC', form).casefold(), '')
+    # Where inside the building is not another place (2026-11-01: '서울시립 북서울미술관 1층 라운지 1'
+    # and '서울시립 북서울미술관' were two venues). From the first such word on, the name is dropped.
+    words = value.split()
+    for i, word in enumerate(words[1:], start=1):
+        if ROOM.fullmatch(word.rstrip(',')):
+            words = words[:i]
+            break
     # Whitespace and separators only. Suffixes (갤러리/화랑) and branch marks (K1, 본관) stay,
     # because removing them would merge places that are not the same.
-    return re.sub(r'[\s·・\-_.,/]', '', value)
+    return re.sub(r'[\s·・\-_.,/]', '', ' '.join(words))
+
+
+def related_venues(a_key, b_key):
+    """Two places that may hold one exhibition: the same key, or one name extending the other.
+
+    A branch or wing is often named after its house ('신한갤러리' and '신한갤러리_역삼', 2026-11-01:
+    one exhibition was listed twice). The places stay apart; only an exhibition with the same
+    period and title is taken as one across them.
+    """
+    if not a_key or not b_key:
+        return False
+    short, long = sorted((a_key, b_key), key=len)
+    return short == long or (len(short) >= 3 and long.startswith(short))
+
+
+PERMANENT_WORDS = re.compile(r'상설|상시')
+PERMANENT_DAYS = 30
+
+
+def is_permanent(item):
+    """A standing or ongoing display (2026-11-01, the user): no period printed at all, or one that
+    calls itself 상설/상시. It is shown for a month from the day it is seen, and every sighting
+    extends that month, so one that disappears from its site leaves the list within a month.
+    """
+    if item.get('permanent'):
+        return True
+    return (not item.get('start_date') and not item.get('end_date')) or bool(PERMANENT_WORDS.search(item.get('title') or ''))
+
+
+def keep_permanent_for_a_month(item, today):
+    """Mark a permanent reading; without a printed end it runs to a month from today."""
+    item['permanent'] = True
+    if not item.get('end_date'):
+        if not item.get('start_date'):
+            item['start_date'], item['start_date_assumed'] = today.isoformat(), True
+        item['end_date'] = (today + timedelta(days=PERMANENT_DAYS)).isoformat()
 
 
 def identity(item):
     """Conservative exact metadata baseline, not general semantic deduplication.
 
-    An assumed start is the day it was found, not the exhibition's, so it is left out.
+    An assumed start is the day it was found, not the exhibition's, so it is left out; so is a
+    permanent one's rolling end.
     """
-    return json.dumps([str((read_start(item) if k == 'start_date' else item.get(k)) or '').strip().casefold()
+    rolling = item.get('permanent') and item.get('start_date_assumed')
+    return json.dumps([str((read_start(item) if k == 'start_date' else None if (k == 'end_date' and rolling)
+                            else item.get(k)) or '').strip().casefold()
                        for k in ('title', 'venue', 'start_date', 'end_date')]
                       + [sorted(str(x).strip().casefold() for x in item.get('artists') or [])],
                       ensure_ascii=False)
@@ -134,6 +183,30 @@ def worth_asking_same(item, other):
     if (read_start(other), other.get('end_date')) == (read_start(item), item['end_date']):
         return True
     return other.get('end_date') == item['end_date'] and shared_title(item, other)
+
+
+def worth_asking_anywhere(item, other):
+    """The very same printed period and a shared piece of title: worth asking even when the
+    places read differently (2026-11-01: '노원아트뮤지엄 노원 문화예술회관 노원아트 갤러리' and
+    '노원문화예술회관' held one 《시선의 결》). Both dates must be printed, not assumed; the judge decides.
+    """
+    if not (read_start(item) and item.get('end_date')) or same_exhibition(item, other):
+        return False
+    return ((read_start(other), other.get('end_date')) == (read_start(item), item['end_date'])
+            and shared_title(item, other))
+
+
+def venue_from_title(title):
+    """'[서울공예박물관] 공예협력전시 [...]' -> '서울공예박물관': a portal's leading tag naming the place."""
+    match = LEADING_TAG.match(title or '')
+    return match.group(0).strip()[1:-1].strip() if match else ''
+
+
+def plain_title(a, b):
+    """Of two titles for one exhibition, the one to show: without a leading place tag if possible."""
+    if LEADING_TAG.match(a or '') and not LEADING_TAG.match(b or ''):
+        return b
+    return a
 
 
 def auto_register_blockers(item, *, venue_known, dismissed_before, today):

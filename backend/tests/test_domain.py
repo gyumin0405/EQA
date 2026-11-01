@@ -50,3 +50,22 @@ def test_clean_item_rejects_bad_dates():
     with pytest.raises(ValueError):
         domain.clean_item({'title': 'x', 'start_date': '2026.10.01'})
     assert domain.clean_item({'title': ' x ', 'artists': '가, 나'})['artists'] == ['가', '나']
+
+
+def test_venue_identity_drops_where_inside_the_building():
+    """2026-11-01: floors, rooms and lounges of one museum were separate venues."""
+    key = domain.venue_identity('서울시립 북서울미술관')
+    for name in ('서울시립 북서울미술관 1층 라운지 1', '서울시립 북서울미술관 지하 1층 전시실 5, 6',
+                 '서울시립 북서울미술관 2–3층'):
+        assert domain.venue_identity(name) == key
+    assert domain.venue_identity('아르코미술관 제1, 2전시실') == domain.venue_identity('아르코미술관')
+    assert domain.venue_identity('스페이스 458') != domain.venue_identity('스페이스')   # a number can be the name
+    assert domain.venue_identity('2층 서울형 키즈카페') != ''                           # never cut to nothing
+
+
+def test_related_venues_are_a_house_and_its_branch():
+    key = domain.venue_identity
+    assert domain.related_venues(key('신한갤러리'), key('신한갤러리_역삼'))
+    assert domain.related_venues(key('국립현대미술관'), key('국립현대미술관 과천'))
+    assert not domain.related_venues(key('가나아트 한남'), key('가나아트센터'))
+    assert not domain.related_venues(key('봄'), key('봄갤러리'))   # too short to say

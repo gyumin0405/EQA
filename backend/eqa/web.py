@@ -6,21 +6,28 @@ from contextlib import asynccontextmanager
 
 from fastapi import Depends, FastAPI, HTTPException
 from fastapi.responses import FileResponse, StreamingResponse
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, HttpUrl
 
-from . import config, fast
-from .hermes.runs import Busy, RunManager
+from . import config, curator, fast, index, scheduler, views
+from .hermes.runs import RunManager
 from .judge import Judge
 from .store import Store
 
 runs = RunManager()
+runs.on_learned = lambda store: index.refresh(store)
 
 
 @asynccontextmanager
 async def lifespan(app):
     config.DATA.mkdir(parents=True, exist_ok=True)
-    Store(config.db_path()).close()   # migrate once at start
+    s = Store(config.db_path())   # migrate once at start
+    s.interrupt_unfinished_runs()
+    s.close()
+    task = asyncio.create_task(scheduler.loop(runs)) if config.SCHEDULE else None
     yield
+    if task:
+        task.cancel()
 
 
 app = FastAPI(title='EQA', lifespan=lifespan)
@@ -48,7 +55,13 @@ def health():
 
 @app.get('/api/sources')
 def list_sources(s: Store = Depends(store)):
-    return s.sources()
+    return views.sources(s)
+
+
+@app.get('/api/runs')
+def list_active_runs(s: Store = Depends(store)):
+    """Agent runs waiting or running, oldest first."""
+    return views.active_runs(s)
 
 
 @app.post('/api/sources', status_code=201)
@@ -59,8 +72,26 @@ def add_source(body: NewSource, s: Store = Depends(store)):
     if body.kind == 'venue_site':
         with s.write():
             venue_id = s.venue_for(body.name, website=str(body.url))['id']
-    return s.source(s.add_source(str(body.url), body.name.strip(), body.kind, venue_id=venue_id,
-                                 schedule_days=body.schedule_days))
+    source_id = s.add_source(str(body.url), body.name.strip(), body.kind, venue_id=venue_id,
+                             schedule_days=body.schedule_days)
+    if not s.source(source_id)['skill_name']:   # a new source starts learning at once
+        runs.learn(source_id)
+    return s.source(source_id)
+
+
+class SourceChange(BaseModel):
+    schedule_days: int
+
+
+@app.patch('/api/sources/{source_id}')
+def change_source(source_id: int, body: SourceChange, s: Store = Depends(store)):
+    """How often the scheduler looks at a source again (2026-11-01: the user picks it per source)."""
+    if s.source(source_id) is None:
+        raise HTTPException(404, 'no_source')
+    if not 1 <= body.schedule_days <= 30:
+        raise HTTPException(422, 'schedule_days 1-30')
+    s.update_source(source_id, schedule_days=body.schedule_days)
+    return s.source(source_id)
 
 
 @app.post('/api/sources/{source_id}/learn', status_code=202)
@@ -73,11 +104,18 @@ def repair(source_id: int):
     return _start(lambda: runs.repair(source_id))
 
 
+@app.post('/api/sources/{source_id}/retry', status_code=202)
+def retry(source_id: int, s: Store = Depends(store)):
+    """The one button the user sees when automatic work failed: learn again if never learned, else repair."""
+    source = s.source(source_id)
+    if source is None:
+        raise HTTPException(404, 'no_source')
+    return _start(lambda: runs.learn(source_id) if not source['skill_name'] else runs.repair(source_id))
+
+
 def _start(begin):
     try:
         return {'run_id': begin()}
-    except Busy as exc:
-        raise HTTPException(409, str(exc))
     except ValueError as exc:
         raise HTTPException(404, str(exc))
 
@@ -86,9 +124,13 @@ def _start(begin):
 def check(source_id: int, s: Store = Depends(store)):
     """The fast path: the source's script, no agent. Runs in FastAPI's thread pool."""
     try:
-        return fast.check(s, source_id, judge=Judge())
+        result = fast.check(s, source_id, judge=Judge())
     except ValueError as exc:
         raise HTTPException(409, str(exc))
+    if result.get('needs_repair'):   # a failed check is repaired without being asked, as on schedule
+        result['repair_run'] = runs.repair(source_id)
+    result['index'] = index.refresh(s)
+    return result
 
 
 @app.get('/api/runs/{run_id}')
@@ -128,23 +170,131 @@ async def run_events(run_id: int):
 
 
 @app.get('/api/exhibitions')
-def exhibitions(status: str | None = 'candidate', s: Store = Depends(store)):
-    return s.exhibitions(status=status)
+def exhibitions(view: str = 'now', s: Store = Depends(store)):
+    if view not in views.VIEWS:
+        raise HTTPException(422, 'view must be now, upcoming, permanent or review')
+    return {'view': view, 'counts': views.counts(s), 'items': views.exhibitions(s, view)}
+
+
+@app.get('/api/exhibitions/{exhibition_id}')
+def exhibition(exhibition_id: int, s: Store = Depends(store)):
+    found = views.detail(s, exhibition_id)
+    if found is None:
+        raise HTTPException(404, 'no_exhibition')
+    return found
 
 
 @app.post('/api/exhibitions/{exhibition_id}/reviewed')
 def reviewed(exhibition_id: int, s: Store = Depends(store)):
+    """Returns the same detail as GET: the sheet replaces its data with this (2026-11-01: the raw
+    row had no pages, and the sheet went blank)."""
+    if s.exhibition(exhibition_id) is None:
+        raise HTTPException(404, 'no_exhibition')
     s.mark_reviewed(exhibition_id)
-    return s.exhibition(exhibition_id)
+    return views.detail(s, exhibition_id)
 
 
 @app.delete('/api/exhibitions/{exhibition_id}')
 def delete(exhibition_id: int, s: Store = Depends(store)):
     try:
         s.delete_exhibition(exhibition_id)
+        index.refresh(s)
     except ValueError:
         raise HTTPException(404, 'no_exhibition')
     return {'deleted': exhibition_id}
+
+
+@app.post('/api/exhibitions/{exhibition_id}/restore')
+def restore(exhibition_id: int, s: Store = Depends(store)):
+    """Undo a delete from the last few seconds."""
+    try:
+        s.restore_exhibition(exhibition_id)
+    except ValueError:
+        raise HTTPException(409, 'not_deleted')
+    index.refresh(s)
+    return views.detail(s, exhibition_id)
+
+
+class Region(BaseModel):
+    region: str | None
+
+
+@app.post('/api/venues/{venue_id}/region')
+def set_region(venue_id: int, body: Region, s: Store = Depends(store)):
+    """The user places a venue in or outside Seoul; this outranks any lookup. Outside hides its
+    exhibitions; null (undo) makes it unknown again."""
+    if body.region not in ('seoul', 'outside', None):
+        raise HTTPException(422, 'region must be seoul|outside|null')
+    if s.venue(venue_id) is None:
+        raise HTTPException(404, 'no_venue')
+    with s.write():
+        if body.region is None:
+            s.db.execute('UPDATE venues SET region=NULL, region_by=NULL WHERE id=?', (venue_id,))
+        else:
+            s.set_venue_region(venue_id, body.region, 'user')
+    index.refresh(s)
+    return views.place(s, venue_id)
+
+
+class Question(BaseModel):
+    question: str
+
+
+@app.post('/api/index')
+def refresh_index(s: Store = Depends(store)):
+    return index.refresh(s)
+
+
+@app.get('/api/search')
+def search(q: str, when: str = 'any', within_days: int | None = None, venue: str | None = None,
+           s: Store = Depends(store)):
+    """The same search the curator uses, for the frontend and for checking it directly."""
+    return index.search(s, q, when=when, within_days=within_days, venue=venue)
+
+
+@app.get('/api/curator/threads')
+def list_threads(s: Store = Depends(store)):
+    return curator.threads(s)
+
+
+@app.post('/api/curator/threads', status_code=202)
+def new_thread(body: Question, s: Store = Depends(store)):
+    if not body.question.strip():
+        raise HTTPException(422, 'empty question')
+    thread_id = curator.new_thread(s, body.question)
+    return {'thread_id': thread_id, 'run_id': runs.curate(thread_id, body.question.strip())}
+
+
+@app.post('/api/curator/threads/{thread_id}', status_code=202)
+def follow_up(thread_id: int, body: Question, s: Store = Depends(store)):
+    if curator.thread(s, thread_id) is None:
+        raise HTTPException(404, 'no_thread')
+    if not body.question.strip():
+        raise HTTPException(422, 'empty question')
+    return {'thread_id': thread_id, 'run_id': runs.curate(thread_id, body.question.strip())}
+
+
+@app.delete('/api/curator/threads/{thread_id}')
+def delete_thread(thread_id: int, s: Store = Depends(store)):
+    """Out of the list at once; restorable for the undo window (and kept, not purged)."""
+    if not curator.set_deleted(s, thread_id, True):
+        raise HTTPException(404, 'no_thread')
+    return {'deleted': thread_id}
+
+
+@app.post('/api/curator/threads/{thread_id}/restore')
+def restore_thread(thread_id: int, s: Store = Depends(store)):
+    if not curator.set_deleted(s, thread_id, False):
+        raise HTTPException(404, 'no_thread')
+    return {'restored': thread_id}
+
+
+@app.get('/api/curator/threads/{thread_id}')
+def get_thread(thread_id: int, s: Store = Depends(store)):
+    found = curator.thread(s, thread_id)
+    if found is None:
+        raise HTTPException(404, 'no_thread')
+    return found
 
 
 @app.get('/posters/{name}.webp')
@@ -155,6 +305,18 @@ def poster(name: str):
     if not path.exists():
         raise HTTPException(404)
     return FileResponse(path, media_type='image/webp')
+
+
+FRONTEND = config.ROOT / 'frontend' / 'dist'
+if FRONTEND.exists():
+    app.mount('/assets', StaticFiles(directory=FRONTEND / 'assets'), name='assets')
+
+    @app.get('/{path:path}', include_in_schema=False)
+    def spa(path: str):
+        """The built frontend; every screen route returns index.html."""
+        if path.startswith('api/'):
+            raise HTTPException(404)
+        return FileResponse(FRONTEND / 'index.html')
 
 
 def main():

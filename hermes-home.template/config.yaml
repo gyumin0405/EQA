@@ -31,3 +31,11 @@ mcp_servers:
       PYTHONUTF8: "1"
       EQA_DATA: "{ROOT}/data"
       EQA_SKILLS: "{ROOT}/skills"
+  curator:
+    # Read-only views for the curator role; a separate server so its toolset cannot save anything.
+    command: "{PYTHON}"
+    args: ["-X", "utf8", "-m", "eqa.curator_server"]
+    env:
+      PYTHONUTF8: "1"
+      EQA_DATA: "{ROOT}/data"
+      HF_HUB_OFFLINE: "1"

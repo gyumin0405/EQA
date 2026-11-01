@@ -1,6 +1,8 @@
 """SQLite store. One file shared by the web app and the MCP server process (WAL mode)."""
 import json
 import sqlite3
+
+import sqlite_vec
 from datetime import datetime, timezone
 
 from . import domain
@@ -51,6 +53,39 @@ SCHEMA = [
         source_id INTEGER NOT NULL REFERENCES sources(id), page_url TEXT NOT NULL, reason TEXT NOT NULL,
         skipped_at TEXT NOT NULL, PRIMARY KEY (source_id, page_url));
     """,
+    # version 3: the curator's index and conversations
+    """
+    ALTER TABLE exhibitions ADD COLUMN indexed_digest TEXT;
+    CREATE TABLE chunks (
+        id INTEGER PRIMARY KEY, exhibition_id INTEGER NOT NULL REFERENCES exhibitions(id),
+        ord INTEGER NOT NULL, kind TEXT NOT NULL CHECK (kind IN ('text','meta')), text TEXT NOT NULL);
+    CREATE INDEX chunks_exhibition ON chunks(exhibition_id);
+    CREATE VIRTUAL TABLE chunks_vec USING vec0(embedding float[384] distance_metric=cosine);
+    CREATE VIRTUAL TABLE chunks_fts USING fts5(text, tokenize='trigram');
+    CREATE TABLE curator_threads (
+        id INTEGER PRIMARY KEY, title TEXT NOT NULL, created_at TEXT NOT NULL, updated_at TEXT NOT NULL);
+    CREATE TABLE curator_messages (
+        id INTEGER PRIMARY KEY, thread_id INTEGER NOT NULL REFERENCES curator_threads(id),
+        role TEXT NOT NULL CHECK (role IN ('user','assistant')), text TEXT NOT NULL,
+        citations TEXT NOT NULL DEFAULT '[]', run_id INTEGER REFERENCES runs(id), created_at TEXT NOT NULL);
+    """,
+    # version 4: where a venue is, decided once (a venue site can list branches outside Seoul)
+    """
+    ALTER TABLE venues ADD COLUMN region TEXT CHECK (region IN ('seoul','outside'));
+    """,
+    # version 5: how the region was decided, and the page the address was read from; a map, a
+    # search or the user replaces Jev's guess (2026-11-01)
+    """
+    ALTER TABLE venues ADD COLUMN region_by TEXT
+        CHECK (region_by IN ('address','kakao','search','osm','user','judge'));
+    ALTER TABLE venues ADD COLUMN address_url TEXT;
+    UPDATE venues SET region_by='judge' WHERE region IS NOT NULL;
+    """,
+    # version 6: permanent displays roll a month at a time; questions can be deleted (2026-11-01)
+    """
+    ALTER TABLE exhibitions ADD COLUMN permanent INTEGER NOT NULL DEFAULT 0;
+    ALTER TABLE curator_threads ADD COLUMN deleted_at TEXT;
+    """,
 ]
 
 
@@ -62,7 +97,13 @@ class Store:
     def __init__(self, path):
         self.db = sqlite3.connect(str(path), timeout=30, isolation_level=None, check_same_thread=False)
         self.db.row_factory = sqlite3.Row
-        self.db.execute('PRAGMA journal_mode=WAL')
+        self.db.enable_load_extension(True)
+        sqlite_vec.load(self.db)
+        self.db.enable_load_extension(False)
+        # WAL is a property of the file; switching it needs an exclusive lock, which another
+        # process may hold (Windows then reports "disk I/O error"), so only switch once.
+        if self.db.execute('PRAGMA journal_mode').fetchone()[0].lower() != 'wal':
+            self.db.execute('PRAGMA journal_mode=WAL')
         self.db.execute('PRAGMA foreign_keys=ON')
         self.migrate()
 
@@ -95,9 +136,60 @@ class Store:
         self.db.execute('INSERT INTO venue_keys (key, venue_id) VALUES (?,?)', (key, cur.lastrowid))
         return dict(self.db.execute('SELECT * FROM venues WHERE id=?', (cur.lastrowid,)).fetchone())
 
+    def find_venue(self, name):
+        """The venue a name finds, without creating one."""
+        row = self.db.execute('SELECT v.* FROM venue_keys k JOIN venues v ON v.id=k.venue_id WHERE k.key=?',
+                              (domain.venue_identity(name),)).fetchone()
+        return dict(row) if row else None
+
     def venue(self, venue_id):
         row = self.db.execute('SELECT * FROM venues WHERE id=?', (venue_id,)).fetchone()
         return dict(row) if row else None
+
+    def set_venue_region(self, venue_id, region, by, address=None, url=None):
+        """`by`: address | kakao | search | osm | user; `url` is the page the address was read from.
+        The user's choice is never replaced by a lookup."""
+        self.db.execute('UPDATE venues SET region=?, region_by=?, address=coalesce(?, address), '
+                        'address_url=coalesce(?, address_url) WHERE id=? '
+                        "AND (coalesce(region_by, '')<>'user' OR ?='user')", (region, by, address, url, venue_id, by))
+
+    def outside_venue_ids(self):
+        """Venues placed outside Seoul: their exhibitions are kept but not listed (reversible)."""
+        return {r['id'] for r in self.db.execute("SELECT id FROM venues WHERE region='outside'")}
+
+    def related_venue_ids(self, venue_id):
+        """This venue and those whose name extends it or that it extends (domain.related_venues)."""
+        keys = self.db.execute('SELECT key, venue_id FROM venue_keys').fetchall()
+        own = [r['key'] for r in keys if r['venue_id'] == venue_id]
+        return {r['venue_id'] for r in keys if any(domain.related_venues(k, r['key']) for k in own)} | {venue_id}
+
+    def rekey_venues(self):
+        """Apply the current venue_identity to stored venues; ones that now share a key become one.
+
+        The oldest keeps its name; exhibitions, sources and old keys move to it. Returns
+        [(kept name, [merged names])].
+        """
+        merged = []
+        with self.write():
+            groups = {}
+            for row in self.db.execute('SELECT * FROM venues ORDER BY id').fetchall():
+                groups.setdefault(domain.venue_identity(row['name']), []).append(dict(row))
+            for key, venues in groups.items():
+                keep, rest = venues[0], venues[1:]
+                for other in rest:
+                    self.db.execute('UPDATE exhibitions SET venue_id=?, venue_name=? WHERE venue_id=?',
+                                    (keep['id'], keep['name'], other['id']))
+                    self.db.execute('UPDATE sources SET venue_id=? WHERE venue_id=?', (keep['id'], other['id']))
+                    self.db.execute('UPDATE venue_keys SET venue_id=? WHERE venue_id=?', (keep['id'], other['id']))
+                    self.db.execute('UPDATE venues SET website=coalesce(website, ?), address=coalesce(address, ?) '
+                                    'WHERE id=?', (other['website'], other['address'], keep['id']))
+                    if other['region'] and not keep['region']:
+                        self.set_venue_region(keep['id'], other['region'], other['region_by'])
+                    self.db.execute('DELETE FROM venues WHERE id=?', (other['id'],))
+                self.db.execute('INSERT OR REPLACE INTO venue_keys (key, venue_id) VALUES (?,?)', (key, keep['id']))
+                if rest:
+                    merged.append((keep['name'], [v['name'] for v in rest]))
+        return merged
 
     # sources ------------------------------------------------------------------------------
     def add_source(self, url, name, kind, *, venue_id=None, schedule_days=7):
@@ -143,6 +235,12 @@ class Store:
             args.append(venue_id)
         return [_exhibition(r) for r in self.db.execute(sql + ' ORDER BY end_date, id', args)]
 
+    def same_period(self, start_date, end_date):
+        """Exhibitions anywhere printed with exactly this period (not deleted)."""
+        return [_exhibition(r) for r in self.db.execute(
+            "SELECT * FROM exhibitions WHERE start_date=? AND end_date=? AND start_date_assumed=0 "
+            "AND status<>'deleted' ORDER BY id", (start_date, end_date))]
+
     def linked(self, source_id, page_url):
         row = self.db.execute('SELECT exhibition_id FROM exhibition_links WHERE source_id=? AND page_url=?',
                               (source_id, page_url)).fetchone()
@@ -170,12 +268,13 @@ class Store:
         return self.db.execute(
             'INSERT INTO exhibitions (venue_id, venue_name, title, title_aliases, artists, start_date, end_date, '
             'start_date_assumed, period_from_image, description, status, review_reasons, auto_registered_at, '
-            'created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
+            'created_at, updated_at, permanent) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
             (item.get('venue_id'), item.get('venue'), item['title'], json.dumps(item.get('title_aliases') or [],
              ensure_ascii=False), json.dumps(item.get('artists') or [], ensure_ascii=False),
              item.get('start_date'), item.get('end_date'), int(bool(item.get('start_date_assumed'))),
              int(bool(item.get('period_from_image'))), item.get('description') or '', status,
-             json.dumps(review_reasons), stamp if auto_registered else None, stamp, stamp)).lastrowid
+             json.dumps(review_reasons), stamp if auto_registered else None, stamp, stamp,
+             int(bool(item.get('permanent'))))).lastrowid
 
     def merge_into(self, exhibition_id, item):
         """A new reading of a known exhibition: fill gaps, keep its review state.
@@ -188,11 +287,14 @@ class Store:
         start, assumed = old['start_date'], old['start_date_assumed']
         if assumed and domain.read_start(item):
             start, assumed = item['start_date'], False
+        end = old['end_date'] or item.get('end_date')
+        if old['permanent'] and assumed and item.get('end_date'):   # seen again: another month
+            end = max(end, item['end_date'])
         self.db.execute(
             'UPDATE exhibitions SET title_aliases=?, artists=?, start_date=?, start_date_assumed=?, end_date=?, '
             'description=?, updated_at=? WHERE id=?',
             (json.dumps(aliases, ensure_ascii=False), json.dumps(old['artists'] or item.get('artists') or [],
-             ensure_ascii=False), start, int(assumed), old['end_date'] or item.get('end_date'),
+             ensure_ascii=False), start, int(assumed), end,
              old['description'] if len(old['description']) >= len(item.get('description') or '') else item['description'],
              now(), exhibition_id))
 
@@ -221,15 +323,85 @@ class Store:
             self.db.execute('INSERT OR IGNORE INTO suppressions (identity, title, created_at) VALUES (?,?,?)',
                             (domain.identity(item), item['title'], now()))
 
+    def remove_exhibition(self, exhibition_id, reason):
+        """Take out one that should never have been saved, as if it had been skipped then.
+
+        Unlike delete_exhibition this is not the user's dismissal: no identity record, the row goes,
+        and its pages are remembered as skipped so checks do not read them again.
+        """
+        with self.write():
+            for link in self.db.execute('SELECT source_id, page_url FROM exhibition_links WHERE exhibition_id=?',
+                                        (exhibition_id,)).fetchall():
+                self.db.execute('INSERT OR REPLACE INTO skipped_pages (source_id, page_url, reason, skipped_at) '
+                                'VALUES (?,?,?,?)', (link['source_id'], link['page_url'], reason, now()))
+            self.db.execute('DELETE FROM exhibition_links WHERE exhibition_id=?', (exhibition_id,))
+            self._forget(exhibition_id)
+
+    def absorb_exhibition(self, keep_id, drop_id):
+        """Two rows found to be one exhibition: the second's reading, pages and poster join the first."""
+        keep, drop = self.exhibition(keep_id), self.exhibition(drop_id)
+        with self.write():
+            self.merge_into(keep_id, drop)
+            title = domain.plain_title(keep['title'], drop['title'])
+            if title != keep['title']:   # show the plain one; the tagged one stays an alias
+                aliases = [t for t in self.exhibition(keep_id)['title_aliases'] if t != title] + [keep['title']]
+                self.db.execute('UPDATE exhibitions SET title=?, title_aliases=? WHERE id=?',
+                                (title, json.dumps(aliases, ensure_ascii=False), keep_id))
+            if not keep['venue_id'] and drop['venue_id']:
+                self.db.execute('UPDATE exhibitions SET venue_id=?, venue_name=? WHERE id=?',
+                                (drop['venue_id'], drop['venue_name'], keep_id))
+            self.db.execute('UPDATE exhibition_links SET exhibition_id=? WHERE exhibition_id=?', (keep_id, drop_id))
+            self.db.execute('UPDATE exhibitions SET poster_id=coalesce(poster_id, ?) WHERE id=?',
+                            (drop['poster_id'], keep_id))
+            self._forget(drop_id)
+
+    def _forget(self, exhibition_id):
+        for (chunk_id,) in self.db.execute('SELECT id FROM chunks WHERE exhibition_id=?', (exhibition_id,)).fetchall():
+            self.db.execute('DELETE FROM chunks_vec WHERE rowid=?', (chunk_id,))
+            self.db.execute('DELETE FROM chunks_fts WHERE rowid=?', (chunk_id,))
+        self.db.execute('DELETE FROM chunks WHERE exhibition_id=?', (exhibition_id,))
+        self.db.execute('DELETE FROM exhibitions WHERE id=?', (exhibition_id,))
+
+    def restore_exhibition(self, exhibition_id):
+        """Undo a delete: back on the list, and the identity record that blocked it is removed."""
+        item = self.exhibition(exhibition_id)
+        if item is None or item['status'] != 'deleted':
+            raise ValueError('not_deleted')
+        with self.write():
+            self.db.execute("UPDATE exhibitions SET status='candidate', updated_at=? WHERE id=?", (now(), exhibition_id))
+            self.db.execute('DELETE FROM suppressions WHERE identity=?', (domain.identity(item),))
+
+    def extend_permanent(self, exhibition_id, until):
+        """A permanent display seen again runs to `until` (a month from the sighting)."""
+        self.db.execute('UPDATE exhibitions SET end_date=max(coalesce(end_date, ?), ?) '
+                        'WHERE id=? AND permanent=1 AND start_date_assumed=1', (until, until, exhibition_id))
+
     def mark_reviewed(self, exhibition_id):
         with self.write():
             self.db.execute('UPDATE exhibitions SET reviewed_at=? WHERE id=?', (now(), exhibition_id))
 
     # runs ---------------------------------------------------------------------------------
-    def start_run(self, kind, source_id=None):
+    def start_run(self, kind, source_id=None, *, status='running'):
         with self.write():
             return self.db.execute('INSERT INTO runs (kind, source_id, status, started_at) VALUES (?,?,?,?)',
-                                   (kind, source_id, 'running', now())).lastrowid
+                                   (kind, source_id, status, now())).lastrowid
+
+    def set_run_status(self, run_id, status):
+        with self.write():
+            self.db.execute('UPDATE runs SET status=?, started_at=? WHERE id=?', (status, now(), run_id))
+
+    def pending_run(self, source_id):
+        row = self.db.execute("SELECT id FROM runs WHERE source_id=? AND status IN ('queued','running') "
+                              "AND kind IN ('learn','repair') ORDER BY id DESC LIMIT 1", (source_id,)).fetchone()
+        return row['id'] if row else None
+
+    def interrupt_unfinished_runs(self):
+        """At start-up nothing is running yet: runs left queued or running belong to a stopped app."""
+        with self.write():
+            self.db.execute("UPDATE runs SET status='failed', ended_at=?, error='app_restarted' "
+                            "WHERE status IN ('queued','running')", (now(),))
+            self.db.execute("UPDATE sources SET status=CASE WHEN skill_name IS NULL THEN 'new' ELSE 'broken' END, "
+                            "last_error='app restarted during an agent run' WHERE status='learning'")
 
     def add_event(self, run_id, seq, t, kind, tool=None, text=None):
         with self.write():
@@ -274,5 +446,6 @@ def _exhibition(row):
         item[key] = json.loads(item[key])
     item['start_date_assumed'] = bool(item['start_date_assumed'])
     item['period_from_image'] = bool(item['period_from_image'])
+    item['permanent'] = bool(item['permanent'])
     item['venue'] = item['venue_name']
     return item

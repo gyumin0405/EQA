@@ -1,8 +1,15 @@
 #!/usr/bin/env python
 # -*- coding: utf-8 -*-
-"""Extract all current + upcoming Seoul exhibitions from ARTBAVA (artbava.com).
+"""Extract current + upcoming Seoul exhibitions from ARTBAVA (artbava.com).
 
-No arguments, no browser. Prints a JSON list on stdout; logs go to stderr.
+No browser. Two modes, per the venue-skill-author contract:
+
+    python extract.py list            -> JSON list, every current/upcoming Seoul exhibition
+    python extract.py detail <url>    -> JSON object for one exhibition page
+
+`list` is cheap: 11 listing pages, no detail requests, ~8 s. The listing already
+carries title, page_url, venue, dates and poster, so only `detail` fetches the
+intro text.
 
 Data source (discovered in the RSC flight payload of https://www.artbava.com/exhibits):
   list   GET https://api.artbava.com/api/exhibits/?page=N     (20 per page, count/next)
@@ -15,8 +22,7 @@ import sys
 import threading
 import time
 import urllib.parse
-from concurrent.futures import ThreadPoolExecutor
-from datetime import date
+from datetime import date, datetime
 
 import httpx
 
@@ -30,6 +36,7 @@ HEADERS = {
         "(KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36"
     ),
     "Accept": "application/json, text/plain, */*",
+    "Accept-Language": "ko-KR,ko;q=0.9,en;q=0.8",
     "Referer": "https://www.artbava.com/exhibits",
 }
 
@@ -42,7 +49,11 @@ REGIONS = {
     "강원", "충북", "충남", "전북", "전남", "경북", "경남", "제주",
 }
 TARGET_REGION = "서울"
-MAX_BACKOFF = 6.0  # seconds; the app allows 120 s total, so never stall on one row
+MAX_BACKOFF = 5.0
+
+FIELD_COUNT = 8  # title, page_url, venue, start_date, end_date, artists, description, poster_url
+
+START_TS = time.monotonic()
 
 
 def log(msg):
@@ -50,6 +61,35 @@ def log(msg):
         print(msg, file=sys.stderr)
     except UnicodeEncodeError:
         print(msg.encode("ascii", "replace").decode("ascii"), file=sys.stderr)
+
+
+def emit(payload):
+    """Write the JSON on stdout as UTF-8 bytes, whatever the console encoding is."""
+    text = json.dumps(payload, ensure_ascii=False)
+    buf = getattr(sys.stdout, "buffer", None)
+    if buf is not None:
+        sys.stdout.flush()
+        buf.write(text.encode("utf-8"))
+        buf.write(b"\n")
+        buf.flush()
+    else:  # pragma: no cover - wrapped stdout
+        sys.stdout.write(text + "\n")
+        sys.stdout.flush()
+
+
+def today_seoul() -> str:
+    """Today in Seoul as YYYY-MM-DD.
+
+    A hosted runner's clock can sit in UTC; the artbava listing is Korean, so
+    the date cut-off must be Korean too, otherwise shows that ended today
+    disappear for nine hours of the day.
+    """
+    try:
+        from zoneinfo import ZoneInfo
+
+        return datetime.now(ZoneInfo("Asia/Seoul")).date().isoformat()
+    except Exception:  # noqa: BLE001 - no tzdata: fall back to the local date
+        return date.today().isoformat()
 
 
 def clean_text(fragment: str) -> str:
@@ -77,6 +117,13 @@ def norm_date(value: str) -> str:
     return "%04d-%02d-%02d" % (y, mo, d)
 
 
+def category_of(item: dict) -> str:
+    cat = item.get("exhibit_category")
+    if isinstance(cat, dict):
+        return (cat.get("title") or "").strip()
+    return str(cat or "").strip()
+
+
 def region_of(item: dict) -> str:
     base = item.get("gallery") or {}
     for tag in item.get("tags") or []:
@@ -84,16 +131,20 @@ def region_of(item: dict) -> str:
             return tag
     addr = (base.get("address_kr") or base.get("address_en") or "").strip()
     for r in REGIONS:
-        if addr.startswith(r) or addr[:8].find(r) >= 0:
+        if addr.startswith(r) or r in addr[:8]:
             return r
     return ""
 
 
-def category_of(item: dict) -> str:
-    cat = item.get("exhibit_category")
-    if isinstance(cat, dict):
-        return (cat.get("title") or "").strip()
-    return str(cat or "").strip()
+def page_url_of(slug: str) -> str:
+    return SITE + "/exhibits/" + urllib.parse.quote(slug, safe="")
+
+
+def slug_from_url(url: str) -> str:
+    """The last path segment of an exhibition page URL, percent-encoded or plain."""
+    path = urllib.parse.urlsplit(url.strip()).path.rstrip("/")
+    slug = path.rsplit("/", 1)[-1]
+    return urllib.parse.unquote(slug).strip()
 
 
 def parse_artists(detail: dict, text: str):
@@ -136,14 +187,9 @@ def parse_artists(detail: dict, text: str):
 
 
 class Pacer:
-    """Adaptive global throttle: widens the gap on 429, narrows it on success.
+    """Adaptive global throttle: widens the gap on 429, narrows it on success."""
 
-    The API tolerates a steady few requests per second but 429s any burst, and
-    each 429 costs seconds of sleep — so the script paces itself instead of
-    retrying hard.
-    """
-
-    def __init__(self, gap=0.55, gap_max=0.9):
+    def __init__(self, gap=0.45, gap_max=1.5):
         self.gap = gap
         self.gap_max = gap_max
         self.lock = threading.Lock()
@@ -153,10 +199,7 @@ class Pacer:
     def wait(self):
         with self.lock:
             now = time.monotonic()
-            if now < self.next_ok:
-                sleep_for = self.next_ok - now
-            else:
-                sleep_for = 0.0
+            sleep_for = max(0.0, self.next_ok - now)
             self.next_ok = max(now, self.next_ok) + self.gap
         if sleep_for:
             time.sleep(sleep_for)
@@ -170,149 +213,157 @@ class Pacer:
     def reward(self):
         with self.lock:
             self.streak += 1
-            if self.streak >= 15:
-                self.gap = max(self.gap / 1.5, 0.55)
+            if self.streak >= 10:
+                self.gap = max(self.gap / 1.5, 0.45)
                 self.streak = 0
 
 
 PACER = Pacer()
-START_TS = time.monotonic()
-BUDGET = 100.0  # seconds; the app kills the run at 120 s, leave room to print
 
 
-def past_deadline():
-    return time.monotonic() - START_TS > BUDGET
+def get_json(client: httpx.Client, url: str, params=None, label="request", budget=100.0, tries=4):
+    """GET with pacing + bounded backoff. Returns (data, error).
 
-
-def get_json(client: httpx.Client, url: str, params=None, label="request", tries=3):
-    """GET with adaptive pacing + short bounded backoff on 429/5xx."""
+    Never raises on 4xx/5xx: the caller decides what a missing page means.
+    """
     delay = 1.0
+    last = "no attempt"
     for attempt in range(1, tries + 1):
-        if past_deadline():
-            log("%s -> skipped, time budget spent" % label)
-            return None
+        if time.monotonic() - START_TS > budget:
+            return None, "%s skipped: time budget spent" % label
         PACER.wait()
         try:
             r = client.get(url, params=params)
         except Exception as exc:  # noqa: BLE001
-            log("%s network error (%s), retry %d" % (label, exc, attempt))
-            time.sleep(min(delay, MAX_BACKOFF / 2))
+            last = "network error %s" % exc
+            log("%s -> %s, retry %d" % (label, last, attempt))
+            time.sleep(min(delay, MAX_BACKOFF))
             delay = min(delay * 2, MAX_BACKOFF)
             continue
         if r.status_code == 200:
             PACER.reward()
-            return r.json()
+            try:
+                return r.json(), ""
+            except ValueError:
+                return None, "%s returned non-JSON" % label
+        last = "HTTP %s" % r.status_code
         if r.status_code in (429, 500, 502, 503, 504):
             PACER.penalty()
             ra = (r.headers.get("Retry-After") or "").strip()
             wait = float(ra) if ra.isdigit() else delay
             wait = min(max(wait, 2.0), MAX_BACKOFF)
-            log("%s -> HTTP %s, backoff %.1fs" % (label, r.status_code, wait))
+            log("%s -> %s, backoff %.1fs" % (label, last, wait))
             time.sleep(wait)
             delay = min(delay * 2, MAX_BACKOFF)
             continue
-        raise httpx.HTTPStatusError(
-            "%s -> HTTP %s" % (label, r.status_code), request=r.request, response=r
-        )
-    log("%s -> gave up after %d tries" % (label, tries))
-    return None
+        return None, "%s: %s" % (label, last)
+    return None, "%s: gave up (%s)" % (label, last)
 
 
-def fetch_list(client: httpx.Client):
-    items, page = [], 1
+def fetch_listing(client: httpx.Client):
+    """One pass over the listing endpoint; 11 pages of 20. No detail requests."""
+    items, page, errors = [], 1, []
     while page <= 60:
-        data = get_json(client, LIST_API, params={"page": page}, label="list p%d" % page)
-        if not data:
+        data, err = get_json(client, LIST_API, params={"page": page}, label="list p%d" % page)
+        if data is None:
+            errors.append(err)
             break
         items.extend(data.get("results") or [])
         if not data.get("next"):
             break
         page += 1
-        time.sleep(0.2)
-    log("list: %d items over %d page(s)" % (len(items), page))
-    return items
+    log("listing: %d rows over %d page(s)" % (len(items), page))
+    return items, errors
 
 
-def fetch_detail(client: httpx.Client, slug: str):
-    url = DETAIL_API.format(slug=urllib.parse.quote(slug, safe=""))
-    return get_json(client, url, label="detail " + slug)
+def wanted(item: dict, today: str) -> bool:
+    """Current or upcoming, an exhibition (not a fair/event/open call), and in Seoul."""
+    if category_of(item) in SKIP_CATEGORIES:
+        return False
+    if set(item.get("tags") or []) & SKIP_GENRES:
+        return False
+    end = norm_date(item.get("end_date"))
+    if end and end < today:
+        return False
+    return region_of(item) == TARGET_REGION
 
 
-def main():
-    today = date.today().isoformat()
-    with httpx.Client(headers=HEADERS, timeout=25.0, follow_redirects=True) as client:
-        listed = fetch_list(client)
+def row_from_listing(item: dict) -> dict:
+    """Everything the listing row already carries; description needs the detail call."""
+    slug = item.get("slug") or ""
+    gallery = item.get("gallery") or {}
+    return {
+        "title": (item.get("name") or "").strip(),
+        "page_url": page_url_of(slug) if slug else "",
+        "venue": (gallery.get("name_kr") or gallery.get("name_en") or "").strip(),
+        "start_date": norm_date(item.get("start_date")),
+        "end_date": norm_date(item.get("end_date")),
+        "artists": [],
+        "description": "",
+        "poster_url": item.get("image") or "",
+    }
 
-        keep = []
-        for it in listed:
-            if category_of(it) in SKIP_CATEGORIES:
-                continue
-            if set(it.get("tags") or []) & SKIP_GENRES:
-                continue
-            end = norm_date(it.get("end_date"))
-            if end and end < today:  # already over
-                continue
-            if region_of(it) != TARGET_REGION:
-                continue
-            keep.append(it)
-        log("candidates: %d (%s, current/upcoming, exhibition)" % (len(keep), TARGET_REGION))
 
-        results = {}
-        todo = [s for s in (it.get("slug") or "" for it in keep) if s]
+def row_from_detail(detail: dict, fallback: dict) -> dict:
+    """Full record for one exhibition. `fallback` is the listing row (may be {})."""
+    text = clean_text(detail.get("description") or "")
+    gallery = detail.get("gallery") or fallback.get("gallery") or {}
+    imgs = [x for x in (detail.get("images") or []) if isinstance(x, dict) and x.get("image")]
+    poster = detail.get("image") or fallback.get("image") or (imgs[0]["image"] if imgs else "")
+    slug = detail.get("slug") or fallback.get("slug") or ""
+    return {
+        "title": (detail.get("name") or fallback.get("name") or "").strip(),
+        "page_url": page_url_of(slug) if slug else (fallback.get("page_url") or ""),
+        "venue": (gallery.get("name_kr") or gallery.get("name_en") or "").strip(),
+        "start_date": norm_date(detail.get("start_date") or fallback.get("start_date")),
+        "end_date": norm_date(detail.get("end_date") or fallback.get("end_date")),
+        "artists": parse_artists(detail, text),
+        "description": text,
+        "poster_url": poster or "",
+    }
 
-        def work(slug):
-            return slug, fetch_detail(client, slug)
 
-        # The Pacer enforces a single global request gap, so a couple of workers
-        # only overlap network latency (~1.8 req/s overall, under the API's
-        # ~120 req/min cap). More workers do not raise throughput, they 429.
-        with ThreadPoolExecutor(max_workers=2) as pool:
-            for i, (slug, detail) in enumerate(pool.map(work, todo), 1):
-                results[slug] = detail
-                if i % 25 == 0:
-                    log("details: %d/%d" % (i, len(todo)))
-
-        missing = [s for s in todo if results.get(s) is None]
-        if missing:
-            log("retrying %d missing detail(s)" % len(missing))
-            for s in missing:
-                time.sleep(1.0)
-                results[s] = fetch_detail(client, s)
-
-        rows = []
-        for it in keep:
-            slug = it.get("slug") or ""
-            d = results.get(slug) or {}
-            text = clean_text(d.get("description") or "")
-            imgs = [x for x in (d.get("images") or []) if isinstance(x, dict) and x.get("image")]
-            poster = d.get("image") or it.get("image") or (imgs[0]["image"] if imgs else "")
-            gallery = d.get("gallery") or it.get("gallery") or {}
-            rows.append({
-                "title": (d.get("name") or it.get("name") or "").strip(),
-                "page_url": SITE + "/exhibits/" + urllib.parse.quote(slug, safe=""),
-                "venue": (gallery.get("name_kr") or gallery.get("name_en") or "").strip(),
-                "start_date": norm_date(d.get("start_date") or it.get("start_date")),
-                "end_date": norm_date(d.get("end_date") or it.get("end_date")),
-                "artists": parse_artists(d, text),
-                "description": text,
-                "poster_url": poster or "",
-            })
-
+def mode_list(client: httpx.Client) -> int:
+    today = today_seoul()
+    items, errors = fetch_listing(client)
+    if not items:
+        log("listing came back empty: %s" % "; ".join(errors) or "unknown reason")
+        return 1
+    rows = [row_from_listing(it) for it in items if wanted(it, today)]
     rows = [r for r in rows if r["title"] and r["page_url"]]
-    log("extracted: %d exhibition(s)" % len(rows))
-    payload = json.dumps(rows, ensure_ascii=False)
-    # The app may run us under a non-UTF-8 console (cp949 on Korean Windows):
-    # write UTF-8 bytes straight to the buffer so nothing is lost or crashes.
-    buf = getattr(sys.stdout, "buffer", None)
-    if buf is not None:
-        sys.stdout.flush()
-        buf.write(payload.encode("utf-8"))
-        buf.write(b"\n")
-        buf.flush()
-    else:  # pragma: no cover - fallback for wrapped stdout
-        sys.stdout.write(payload + "\n")
-        sys.stdout.flush()
+    log("kept %d of %d rows (%s, current/upcoming, exhibition)" % (len(rows), len(items), TARGET_REGION))
+    emit(rows)
+    return 0
+
+
+def mode_detail(client: httpx.Client, page_url: str) -> int:
+    slug = slug_from_url(page_url)
+    if not slug:
+        log("detail: no slug in %r" % page_url)
+        return 2
+    data, err = get_json(
+        client, DETAIL_API.format(slug=urllib.parse.quote(slug, safe="")), label="detail " + slug, budget=50.0
+    )
+    if data is None:
+        log("detail %s -> %s" % (slug, err))
+        return 1
+    emit(row_from_detail(data, {}))
+    return 0
+
+
+def main(argv) -> int:
+    mode = (argv[1].strip().lower() if len(argv) > 1 else "")
+    with httpx.Client(headers=HEADERS, timeout=25.0, follow_redirects=True) as client:
+        if mode == "list":
+            return mode_list(client)
+        if mode == "detail":
+            if len(argv) < 3 or not argv[2].strip():
+                log("usage: extract.py detail <page_url>")
+                return 2
+            return mode_detail(client, argv[2].strip())
+    log("usage: extract.py list | extract.py detail <page_url>")
+    return 2
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main(sys.argv))

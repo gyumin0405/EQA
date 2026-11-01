@@ -25,10 +25,6 @@ MERGE_SAME = 0.8         # 2026-09-24
 KIND = {'exhibition': 'An art exhibition',
         'other': 'Something else: a performance, screening, lecture, workshop, open call or magazine'}
 SKIP_OTHER = 0.8         # 2026-09-24
-REGION = {'seoul': 'Held in Seoul, South Korea',
-          'outside': 'Held outside Seoul: another Korean city or province, or abroad',
-          'unknown': 'The text does not say where it is held'}
-SKIP_OUTSIDE = 0.7       # 2026-09-23
 
 
 class Judge:
@@ -82,12 +78,6 @@ class Judge:
             'type': 'choice', 'criteria': KIND, 'instructions': 'What does this page announce?'}})
         return probability(answers.get('kind') or {}, 'other')
 
-    def outside_seoul(self, item):
-        """Probability that the exhibition is held outside Seoul."""
-        answers = self.decide({k: item.get(k) for k in ('title', 'venue', 'address')} | {
-            'text': (item.get('description') or '')[:1500]}, {'region': {
-                'type': 'choice', 'criteria': REGION, 'instructions': 'Where is this exhibition held?'}})
-        return probability(answers.get('region') or {}, 'outside')
 
 
 def probability(answer, option):
