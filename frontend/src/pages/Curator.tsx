@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
+import { useMemo, useRef, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api, type Message, type RunEvent } from '../api'
@@ -25,7 +25,6 @@ export default function Curator() {
   const client = useQueryClient()
   const [params, setParams] = useSearchParams()
   const open = Number(params.get('e')) || null
-  const [pendingRun, setPendingRun] = useState<number | null>(null)
 
   const threads = useQuery({ queryKey: ['threads'], queryFn: api.threads })
   const thread = useQuery({
@@ -35,17 +34,16 @@ export default function Curator() {
     // While the last word is the user's, the answer is on its way.
     refetchInterval: (query) => (query.state.data?.messages.at(-1)?.role === 'user' ? 1500 : false),
   })
-  const waiting = thread.data?.messages.at(-1)?.role === 'user'
+  const last = thread.data?.messages.at(-1)
+  const waiting = last?.role === 'user'
+  // The run answering the last question, kept on the question itself (survives a reload).
+  const pendingRun = waiting ? (last?.run_id ?? null) : null
   const run = useQuery({
     queryKey: ['run', pendingRun],
     queryFn: () => api.run(pendingRun!),
     enabled: waiting && pendingRun !== null,
     refetchInterval: 1500,
   })
-
-  useEffect(() => {
-    if (!waiting) setPendingRun(null)
-  }, [waiting])
 
   const stop = useMutation({
     mutationFn: (runId: number) => api.stopRun(runId),
@@ -54,8 +52,7 @@ export default function Curator() {
 
   const ask = useMutation({
     mutationFn: (question: string) => (current ? api.followUp(current, question) : api.ask(question)),
-    onSuccess: ({ thread_id, run_id }) => {
-      setPendingRun(run_id)
+    onSuccess: ({ thread_id }) => {
       client.invalidateQueries({ queryKey: ['threads'] })
       client.invalidateQueries({ queryKey: ['thread', thread_id] })
       if (thread_id !== current) navigate(`/curator/${thread_id}`)

@@ -88,8 +88,9 @@ class RunManager:
         store = Store(config.db_path())
         try:
             history = curator.history(store, thread_id)
-            curator.add_message(store, thread_id, 'user', question)
             run_id = store.start_run('curate')
+            # The question carries its run, so a reloaded page can still stop it.
+            curator.add_message(store, thread_id, 'user', question, run_id=run_id)
         finally:
             store.close()
         self._write_job(run_id, {'role': 'curator', 'prompt': question, 'history': history,
