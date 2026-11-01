@@ -11,9 +11,17 @@ const STATUS: Record<Source['status'], string> = {
   new: '새로 추가',
   learning: '읽는 법 익히는 중',
   active: '정상',
-  broken: '확인 실패',
+  broken: '탐색 실패',
   paused: '멈춤',
 }
+// How often the agent looks at a source again on its own (2026-11-01, the user picks it).
+const EVERY: [number, string][] = [
+  [1, '매일'],
+  [3, '3일마다'],
+  [7, '1주마다'],
+  [14, '2주마다'],
+  [30, '한 달마다'],
+]
 const RUN_KIND: Record<string, string> = { learn: '읽는 법 익히는 중', repair: '읽는 법 고치는 중' }
 
 type CheckResult = Awaited<ReturnType<typeof api.check>>
@@ -41,6 +49,10 @@ export default function Sources() {
       if (result.new) client.invalidateQueries({ queryKey: ['exhibitions'] })
     },
     onError: (error, id) => setResults((all) => ({ ...all, [id]: { failed: error.message } })),
+  })
+  const schedule = useMutation({
+    mutationFn: ({ id, days }: { id: number; days: number }) => api.setSchedule(id, days),
+    onSuccess: refresh,
   })
   const agent = useMutation({
     mutationFn: (id: number) => api.retry(id),
@@ -85,15 +97,17 @@ export default function Sources() {
       )}
       {sources.isSuccess && sources.data.length > 0 && (
         <div className="table-wrap">
-          {/* Fixed columns: a row's changing text (확인 중…, 방금) must not move the others. */}
+          {/* Fixed columns: a row's changing text (탐색 중…, 방금) must not move the others.
+              The name column is narrow and the slack goes to the last one (2026-11-01). */}
           <table className="fixed">
             <colgroup>
-              <col />
+              <col className="w-name" />
               <col className="w-kind" />
               <col className="w-status" />
               <col className="w-count" />
               <col className="w-when" />
-              <col className="w-actions" />
+              <col className="w-every" />
+              <col />
             </colgroup>
             <thead>
               <tr>
@@ -101,7 +115,8 @@ export default function Sources() {
                 <th scope="col">종류</th>
                 <th scope="col">상태</th>
                 <th scope="col" className="num">전시</th>
-                <th scope="col">마지막 확인</th>
+                <th scope="col">마지막 탐색</th>
+                <th scope="col">탐색 주기</th>
                 <th scope="col">
                   <span className="visually-hidden">동작</span>
                 </th>
@@ -117,6 +132,7 @@ export default function Sources() {
                   starting={agent.isPending && agent.variables === source.id}
                   onCheck={() => check.mutate(source.id)}
                   onRetry={() => agent.mutate(source.id)}
+                  onSchedule={(days) => schedule.mutate({ id: source.id, days })}
                   onWatch={(run) => setParams({ run: String(run) })}
                 />
               ))}
@@ -124,6 +140,7 @@ export default function Sources() {
           </table>
         </div>
       )}
+      {schedule.isError && <p role="alert" className="error">탐색 주기를 바꾸지 못했습니다. ({schedule.error.message})</p>}
       {agent.isError && <p role="alert" className="error">에이전트를 시작하지 못했습니다. ({agent.error.message})</p>}
 
       {watching && <RunLog id={watching} onClose={() => setParams({})} onEnded={refresh} />}
@@ -138,6 +155,7 @@ function SourceRow({
   starting,
   onCheck,
   onRetry,
+  onSchedule,
   onWatch,
 }: {
   source: Source
@@ -146,6 +164,7 @@ function SourceRow({
   starting: boolean
   onCheck: () => void
   onRetry: () => void
+  onSchedule: (days: number) => void
   onWatch: (run: number) => void
 }) {
   const busy = source.active_run !== null
@@ -156,7 +175,7 @@ function SourceRow({
     <>
       <tr>
         <th scope="row">
-          <a href={source.url} target="_blank" rel="noopener noreferrer" translate="no">
+          <a href={source.url} target="_blank" rel="noopener noreferrer" translate="no" title={source.name}>
             {source.name}
           </a>
         </th>
@@ -171,6 +190,22 @@ function SourceRow({
         </td>
         <td className="num">{source.exhibitions}</td>
         <td title={exact(source.last_fast_at)}>{when(source.last_fast_at)}</td>
+        <td>
+          <select
+            className="every"
+            aria-label={`${source.name} 탐색 주기`}
+            value={source.schedule_days}
+            onChange={(event) => onSchedule(Number(event.target.value))}
+          >
+            {/* A period set some other way still shows as itself. */}
+            {!EVERY.some(([days]) => days === source.schedule_days) && <option value={source.schedule_days}>{source.schedule_days}일마다</option>}
+            {EVERY.map(([days, label]) => (
+              <option key={days} value={days}>
+                {label}
+              </option>
+            ))}
+          </select>
+        </td>
         <td className="actions">
           {busy && (
             <button type="button" className="text-button" onClick={() => onWatch(source.active_run!)}>
@@ -179,7 +214,7 @@ function SourceRow({
           )}
           {!busy && learned && source.status !== 'broken' && (
             <button type="button" className="text-button" aria-disabled={checking || undefined} onClick={() => !checking && onCheck()}>
-              {checking ? '확인 중…' : '확인'}
+              {checking ? '탐색 중…' : '탐색'}
             </button>
           )}
           {failed && (
@@ -191,7 +226,7 @@ function SourceRow({
       </tr>
       {result && (
         <tr className="result-row">
-          <td colSpan={6}>
+          <td colSpan={7}>
             <CheckLine result={result} />
           </td>
         </tr>
@@ -201,8 +236,8 @@ function SourceRow({
 }
 
 function CheckLine({ result }: { result: CheckResult | { failed: string } }) {
-  if ('failed' in result) return <p className="error" role="alert">확인하지 못했습니다. ({result.failed})</p>
-  if (result.busy) return <p className="muted">이미 확인하는 중입니다.</p>
+  if ('failed' in result) return <p className="error" role="alert">탐색하지 못했습니다. ({result.failed})</p>
+  if (result.busy) return <p className="muted">이미 탐색하는 중입니다.</p>
   if (!result.ok)
     return (
       <p className="error">

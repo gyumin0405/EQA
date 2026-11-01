@@ -143,6 +143,8 @@ export const api = {
   learn: (id: number) => post<{ run_id: number }>(`/api/sources/${id}/learn`),
   repair: (id: number) => post<{ run_id: number }>(`/api/sources/${id}/repair`),
   retry: (id: number) => post<{ run_id: number }>(`/api/sources/${id}/retry`),
+  setSchedule: (id: number, days: number) =>
+    call<Source>(`/api/sources/${id}`, { method: 'PATCH', body: JSON.stringify({ schedule_days: days }) }),
 
   activeRuns: () => call<Run[]>('/api/runs'),
   run: (id: number) => call<Run & { events: RunEvent[] }>(`/api/runs/${id}`),

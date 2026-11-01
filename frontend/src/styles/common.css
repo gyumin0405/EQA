@@ -167,13 +167,16 @@ tr:has(+ .result-row) > * { border-bottom: 0; }
 .wordmark { white-space: nowrap; }
 .tabs { min-width: 0; max-width: 100%; }
 @media (max-width: 40rem) { .bar-inner { gap: 16px; } .bar nav { gap: 16px; } .label .days { font-size: inherit; } }
-table.fixed { table-layout: fixed; min-width: 640px; }
+table.fixed { table-layout: fixed; min-width: 860px; }
 table.fixed th, table.fixed td { overflow: hidden; text-overflow: ellipsis; }
 table.fixed .w-kind { width: 4.5em; }
 table.fixed .w-status { width: 10em; }
 table.fixed .w-count { width: 4.5em; }
 table.fixed .w-when { width: 7.5em; }
-table.fixed .w-actions { width: 9em; }
+table.fixed .w-name { width: 13em; }
+table.fixed .w-every { width: 8.5em; }
+/* A compact select inside a table row: the row keeps its height. */
+select.every { min-height: 32px; padding: 2px 6px; font-size: 14px; max-width: 100%; }
 table.fixed tbody th { white-space: nowrap; }
 /* A card never grows past its cell (2026-11-01: a long unbroken title or a poster's own width
    stretched the card's inner grid and the neighbour's rule cut off poster, title and D-day). */

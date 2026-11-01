@@ -79,6 +79,21 @@ def add_source(body: NewSource, s: Store = Depends(store)):
     return s.source(source_id)
 
 
+class SourceChange(BaseModel):
+    schedule_days: int
+
+
+@app.patch('/api/sources/{source_id}')
+def change_source(source_id: int, body: SourceChange, s: Store = Depends(store)):
+    """How often the scheduler looks at a source again (2026-11-01: the user picks it per source)."""
+    if s.source(source_id) is None:
+        raise HTTPException(404, 'no_source')
+    if not 1 <= body.schedule_days <= 30:
+        raise HTTPException(422, 'schedule_days 1-30')
+    s.update_source(source_id, schedule_days=body.schedule_days)
+    return s.source(source_id)
+
+
 @app.post('/api/sources/{source_id}/learn', status_code=202)
 def learn(source_id: int, limit: int = 8):
     return _start(lambda: runs.learn(source_id, limit=limit))

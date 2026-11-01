@@ -23,3 +23,18 @@ def test_actions_on_an_exhibition_return_the_detail_the_sheet_shows(tmp_path):
     finally:
         web.app.dependency_overrides.clear()
         store.close()
+
+
+def test_the_user_sets_how_often_a_source_is_looked_at_again(tmp_path):
+    store = Store(tmp_path / 'app.db')
+    source_id = store.add_source('https://example.org/a', 'a', 'portal')
+    web.app.dependency_overrides[web.store] = lambda: store
+    try:
+        client = TestClient(web.app)
+        assert client.patch('/api/sources/%d' % source_id, json={'schedule_days': 3}).json()['schedule_days'] == 3
+        assert store.source(source_id)['schedule_days'] == 3
+        assert client.patch('/api/sources/%d' % source_id, json={'schedule_days': 0}).status_code == 422
+        assert client.patch('/api/sources/99999', json={'schedule_days': 3}).status_code == 404
+    finally:
+        web.app.dependency_overrides.clear()
+        store.close()
