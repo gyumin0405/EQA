@@ -73,6 +73,8 @@ def main(db_file, places_file):
             found = {'region': region, 'address': None, 'by': 'address'} if region else looked.get(v['name'])
             if found:
                 store.set_venue_region(v['id'], found['region'], found['by'], found['address'], found.get('url'))
+                if found.get('from_name'):
+                    print('- 줄인 이름으로 찾음: %s -> %s (%s)' % (v['name'], found['from_name'], found['address']))
                 if found['region'] == 'outside':
                     print('- 서울 밖(목록에서 숨김): %s (%s, %s)' % (v['name'], found['address'] or '전시 페이지 주소',
                                                            found['by']))

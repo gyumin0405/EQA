@@ -43,3 +43,26 @@ def test_short_names_are_not_searched_on_the_web(monkeypatch):
     monkeypatch.setattr(places, 'secret', lambda name: 'k')
     page = {'title': '합', 'contents': '경상북도 김천시 대항면 합 마을', 'url': 'https://x'}
     assert places.locate('합', client=kakao([page])) is None
+
+
+def test_shorter_names_drop_rooms_and_generic_words():
+    assert places.shorter_names('갤러리현대 신관') == ['갤러리현대']
+    assert '국립중앙박물관' in places.shorter_names('국립중앙박물관 상설전시관 고대 그리스·로마실')
+    assert places.shorter_names('온라인 전시') == []
+
+
+def test_a_name_inside_the_name_is_believed_only_in_seoul(monkeypatch):
+    """A part may be a bigger place elsewhere; hiding a Seoul exhibition is the worse mistake."""
+    answers = {'갤러리현대 신관': None, '갤러리현대': {'region': 'seoul', 'address': '서울 종로구 삼청로 14', 'by': 'kakao'},
+               '북한산국립공원 나눔터 갤러리': None, '북한산국립공원 나눔터': None, '나눔터 갤러리': None,
+               '북한산국립공원': {'region': 'outside', 'address': '경기 고양시 덕양구', 'by': 'kakao'}}
+    monkeypatch.setattr(places, '_lookup', lambda client, name: answers.get(name))
+    assert places.locate('갤러리현대 신관', client=kakao([]))['from_name'] == '갤러리현대'
+    assert places.locate('북한산국립공원 나눔터 갤러리', client=kakao([])) is None
+
+
+def test_city_words_are_neither_names_nor_districts():
+    """2026-11-01: 'OKNP Seoul' was cut to 'Seoul', and '서울특별시 영어로' read as an address."""
+    assert places.shorter_names('OKNP Seoul') == ['OKNP']
+    assert places.addresses('서울특별시 영어로') == []
+    assert places.addresses('서울특별시 종로구 세종대로 175') == [('seoul', '서울특별시 종로구 세종대로 175')]

@@ -10,6 +10,7 @@ import html
 import re
 import threading
 import time
+import unicodedata
 from collections import Counter
 
 import httpx
@@ -23,7 +24,7 @@ OTHER = (r'경기도|경기|인천광역시|인천|부산광역시|부산|대구
          r'전라남도|전남|경상북도|경북|경상남도|경남|제주특별자치도|제주도|제주')
 # A province, a district and a road or neighbourhood, then the number if any:
 # '서울 종로구 율곡로 83', '경기도 용인시 처인구 에버랜드로562번길 38'.
-ADDRESS = re.compile(r'(?<![가-힣])(?P<sido>%s|%s)\s*[가-힣]{1,4}(?:구|시|군)\s+[가-힣A-Za-z0-9]+(?:로|길|동|읍|면|구)'
+ADDRESS = re.compile(r'(?<![가-힣])(?P<sido>%s|%s)\s*(?![가-힣]*(?:특별|광역|자치))[가-힣]{1,4}(?:구|시|군)\s+[가-힣A-Za-z0-9]+(?:로|길|동|읍|면|구)'
                      r'(?:\s*\d+(?:-\d+)?)?' % (SEOUL, OTHER))
 KAKAO_PLACES = 'https://dapi.kakao.com/v2/local/search/keyword.json'
 KAKAO_WEB = 'https://dapi.kakao.com/v2/search/web'
@@ -35,6 +36,10 @@ SHORT = 5
 ART_WORDS = ('미술', '갤러리', '화랑', '박물관', '전시', '문화', '예술', '아트')
 OSM_ART = {('tourism', 'museum'), ('tourism', 'gallery'), ('amenity', 'arts_centre'),
            ('amenity', 'exhibition_centre'), ('amenity', 'community_centre'), ('shop', 'art')}
+# Words that name no place on their own when a long name is cut down.
+GENERIC = {'서울', 'seoul', 'korea', '한국', '갤러리', '미술관', '박물관', '전시', '전시관', '아트', '센터', '공간', '스페이스', '홀', '본점', '본관', '신관',
+           '별관', '온라인', '일원', '내', '및', '야외', '외벽', '전면', '팝업존'}
+MAX_SHORTER = 6
 _osm_lock, _osm_last = threading.Lock(), [0.0]
 
 
@@ -67,21 +72,60 @@ def same_place_name(query, found):
     return q == f if len(q) < 3 else q in f
 
 
+def shorter_names(name):
+    """Names inside a long venue name, longest first: the building without the room, a part
+    before a comma ('갤러리현대 신관' -> '갤러리현대', '국립중앙박물관 상설전시관 고대 그리스·로마실'
+    -> ... '국립중앙박물관'). Generic words and names too short to mean one place are left out.
+    """
+    value = re.sub(r'[(\[（][^)\]）]*[)\]）]', ' ', unicodedata.normalize('NFKC', name or ''))
+    names = []
+    for part in re.split(r'[,/]', value):
+        words = part.split()
+        for i, word in enumerate(words):
+            if i and domain.ROOM.fullmatch(word.casefold().rstrip(',')):
+                words = words[:i]
+                break
+        for size in range(len(words), 0, -1):
+            for start in range(len(words) - size + 1):
+                candidate = ' '.join(words[start:start + size])
+                if (len(domain.venue_identity(candidate)) >= 3 and candidate not in names
+                        and not all(w.casefold() in GENERIC for w in words[start:start + size])):
+                    names.append(candidate)
+    full = domain.venue_identity(name)
+    return [n for n in names if domain.venue_identity(n) != full][:MAX_SHORTER]
+
+
 def locate(name, client=None):
-    """{'region', 'address', 'by', 'url'} for a venue name, or None when nothing trustworthy is found."""
+    """{'region', 'address', 'by', 'url'} for a venue name, or None when nothing trustworthy is found.
+
+    When the whole name finds nothing, names inside it are tried; what they find is believed
+    only when it is in Seoul, since a part ('북한산국립공원' of '북한산국립공원 나눔터 갤러리') may be a
+    bigger place whose address is elsewhere, and hiding a Seoul exhibition is the worse mistake.
+    """
     own = client is None
     client = client or httpx.Client(timeout=15, headers={'User-Agent': AGENT})
     try:
-        key = secret('KAKAO_REST_API_KEY')
-        if key:
-            # A short name is in too many pages to read an address from (2026-11-01: '합' gave 김천).
-            return _kakao_place(client, name, key) or (None if _short(name) else _web_search(client, name, key))
-        return _osm(client, name)
+        found = _lookup(client, name)
+        if found:
+            return found
+        for shorter in shorter_names(name):
+            found = _lookup(client, shorter)
+            if found:
+                return {**found, 'from_name': shorter} if found['region'] == 'seoul' else None
+        return None
     except httpx.HTTPError:
         return None
     finally:
         if own:
             client.close()
+
+
+def _lookup(client, name):
+    key = secret('KAKAO_REST_API_KEY')
+    if key:
+        # A short name is in too many pages to read an address from (2026-11-01: '합' gave 김천).
+        return _kakao_place(client, name, key) or (None if _short(name) else _web_search(client, name, key))
+    return _osm(client, name)
 
 
 def _short(name):
