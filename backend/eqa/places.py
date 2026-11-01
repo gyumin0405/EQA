@@ -74,7 +74,8 @@ def locate(name, client=None):
     try:
         key = secret('KAKAO_REST_API_KEY')
         if key:
-            return _kakao_place(client, name, key) or _web_search(client, name, key)
+            # A short name is in too many pages to read an address from (2026-11-01: '합' gave 김천).
+            return _kakao_place(client, name, key) or (None if _short(name) else _web_search(client, name, key))
         return _osm(client, name)
     except httpx.HTTPError:
         return None

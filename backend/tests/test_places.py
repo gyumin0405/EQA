@@ -37,3 +37,9 @@ def test_web_search_needs_two_results_that_name_the_venue_and_agree():
         {'title': '다른 곳', 'contents': '부산 해운대구 APEC로 58', 'url': 'https://c'}]), '페리지갤러리', 'k')
     assert found == {'region': 'seoul', 'address': '서울 서초구 반포대로 18', 'by': 'search', 'url': 'https://a'}
     assert places._web_search(kakao([hit('서울 서초구 반포대로 18', 'https://a')]), '페리지갤러리', 'k') is None
+
+
+def test_short_names_are_not_searched_on_the_web(monkeypatch):
+    monkeypatch.setattr(places, 'secret', lambda name: 'k')
+    page = {'title': '합', 'contents': '경상북도 김천시 대항면 합 마을', 'url': 'https://x'}
+    assert places.locate('합', client=kakao([page])) is None
