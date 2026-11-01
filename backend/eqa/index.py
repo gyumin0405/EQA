@@ -83,7 +83,8 @@ def digest(item):
 def refresh(store, embedder=None):
     """Bring the index in line with the list. Returns counts."""
     embedder = embedder or shared_embedder()
-    listed = {e['id']: e for e in store.exhibitions(status='candidate')}
+    outside = store.outside_venue_ids()
+    listed = {e['id']: e for e in store.exhibitions(status='candidate') if e['venue_id'] not in outside}
     indexed = {r['exhibition_id'] for r in store.db.execute('SELECT DISTINCT exhibition_id FROM chunks')}
     removed = 0
     for exhibition_id in indexed - set(listed):
@@ -120,7 +121,8 @@ def _drop(store, exhibition_id):
 def visible(store, *, when='now', within_days=None, venue=None, today=None):
     """Exhibition ids the curator may talk about under these conditions (listed, not ended)."""
     today = today or domain.seoul_today()
-    sql = "SELECT id, start_date, end_date FROM exhibitions WHERE status='candidate' AND (end_date IS NULL OR end_date>=?)"
+    sql = ("SELECT id, start_date, end_date FROM exhibitions WHERE status='candidate' AND (end_date IS NULL OR end_date>=?) "
+           "AND (venue_id IS NULL OR venue_id NOT IN (SELECT id FROM venues WHERE region='outside'))")
     args = [today.isoformat()]
     if venue:
         sql += ' AND venue_name LIKE ?'

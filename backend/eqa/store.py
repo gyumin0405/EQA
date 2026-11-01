@@ -73,6 +73,14 @@ SCHEMA = [
     """
     ALTER TABLE venues ADD COLUMN region TEXT CHECK (region IN ('seoul','outside'));
     """,
+    # version 5: how the region was decided, and the page the address was read from; a map, a
+    # search or the user replaces Jev's guess (2026-11-01)
+    """
+    ALTER TABLE venues ADD COLUMN region_by TEXT
+        CHECK (region_by IN ('address','kakao','search','osm','user','judge'));
+    ALTER TABLE venues ADD COLUMN address_url TEXT;
+    UPDATE venues SET region_by='judge' WHERE region IS NOT NULL;
+    """,
 ]
 
 
@@ -127,8 +135,16 @@ class Store:
         row = self.db.execute('SELECT * FROM venues WHERE id=?', (venue_id,)).fetchone()
         return dict(row) if row else None
 
-    def set_venue_region(self, venue_id, region):
-        self.db.execute('UPDATE venues SET region=? WHERE id=?', (region, venue_id))
+    def set_venue_region(self, venue_id, region, by, address=None, url=None):
+        """`by`: address | kakao | search | osm | user; `url` is the page the address was read from.
+        The user's choice is never replaced by a lookup."""
+        self.db.execute('UPDATE venues SET region=?, region_by=?, address=coalesce(?, address), '
+                        'address_url=coalesce(?, address_url) WHERE id=? '
+                        "AND (coalesce(region_by, '')<>'user' OR ?='user')", (region, by, address, url, venue_id, by))
+
+    def outside_venue_ids(self):
+        """Venues placed outside Seoul: their exhibitions are kept but not listed (reversible)."""
+        return {r['id'] for r in self.db.execute("SELECT id FROM venues WHERE region='outside'")}
 
     def related_venue_ids(self, venue_id):
         """This venue and those whose name extends it or that it extends (domain.related_venues)."""
@@ -154,8 +170,10 @@ class Store:
                                     (keep['id'], keep['name'], other['id']))
                     self.db.execute('UPDATE sources SET venue_id=? WHERE venue_id=?', (keep['id'], other['id']))
                     self.db.execute('UPDATE venue_keys SET venue_id=? WHERE venue_id=?', (keep['id'], other['id']))
-                    self.db.execute('UPDATE venues SET website=coalesce(website, ?), region=coalesce(region, ?) '
-                                    'WHERE id=?', (other['website'], other['region'], keep['id']))
+                    self.db.execute('UPDATE venues SET website=coalesce(website, ?), address=coalesce(address, ?) '
+                                    'WHERE id=?', (other['website'], other['address'], keep['id']))
+                    if other['region'] and not keep['region']:
+                        self.set_venue_region(keep['id'], other['region'], other['region_by'])
                     self.db.execute('DELETE FROM venues WHERE id=?', (other['id'],))
                 self.db.execute('INSERT OR REPLACE INTO venue_keys (key, venue_id) VALUES (?,?)', (key, keep['id']))
                 if rest:

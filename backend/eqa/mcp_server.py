@@ -8,7 +8,7 @@ from urllib.parse import unquote
 
 from mcp.server.mcpserver import MCPServer
 
-from . import runner
+from . import places, runner
 from .config import SKILLS, db_path
 from .ingest import canonical, ingest, judge_and_attach
 from .judge import Judge
@@ -60,7 +60,7 @@ def save_exhibition(source_url: str, page_url: str, title: str, venue: str = '',
         result = ingest(store(), source_for(source_url), {
             'page_url': page_url, 'title': title, 'venue': venue, 'start_date': start_date, 'end_date': end_date,
             'artists': artists or [], 'description': description, 'period_from_image': period_from_image},
-            judge=judge())
+            judge=judge(), locate=places.locate)
     except ValueError as exc:
         return {'ok': False, 'error': str(exc)}
     return {'ok': True, **result}

@@ -19,11 +19,13 @@ def exhibitions(store, view, today=None):
     """now: on view, ending soonest first. upcoming: not started, opening soonest first.
     review: proposed ones waiting for the user, newest first."""
     today = today or domain.seoul_today()
+    outside = store.outside_venue_ids()
     if view == 'review':
-        items = store.exhibitions(status='proposed')
+        items = [x for x in store.exhibitions(status='proposed') if x['venue_id'] not in outside]
         items.sort(key=lambda x: x['created_at'], reverse=True)
         return [card(x, today) for x in items]
-    items = [x for x in store.exhibitions(status='candidate') if not domain.has_ended(x, today)]
+    items = [x for x in store.exhibitions(status='candidate')
+             if not domain.has_ended(x, today) and x['venue_id'] not in outside]
     started = lambda x: x['start_date_assumed'] or not x['start_date'] or x['start_date'] <= today.isoformat()
     if view == 'now':
         items = sorted((x for x in items if started(x)), key=lambda x: (x['end_date'] or '9999', x['title']))
@@ -48,7 +50,16 @@ def detail(store, exhibition_id, today=None):
     return {**card(item, today), 'status': item['status'], 'artists': item['artists'],
             'title_aliases': item['title_aliases'], 'description': item['description'],
             'start_date_assumed': item['start_date_assumed'], 'period_from_image': item['period_from_image'],
-            'reviewed_at': item['reviewed_at'], 'pages': pages}
+            'reviewed_at': item['reviewed_at'], 'pages': pages, 'place': place(store, item['venue_id'])}
+
+
+def place(store, venue_id):
+    """Where the venue is, and how that was decided (address | kakao | osm | user | judge | None)."""
+    venue = store.venue(venue_id) if venue_id else None
+    if venue is None:
+        return None
+    return {'venue_id': venue['id'], 'region': venue['region'], 'region_by': venue['region_by'],
+            'address': venue['address'], 'address_url': venue['address_url']}
 
 
 def sources(store):

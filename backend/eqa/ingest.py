@@ -1,8 +1,8 @@
 """One way in for an exhibition reading, whether the agent read it or a venue script did."""
 from urllib.parse import unquote, urlparse
 
-from . import domain, posters
-from .judge import KNOWN_SEOUL, MERGE_SAME, SKIP_OTHER, SKIP_OUTSIDE
+from . import domain, places, posters
+from .judge import MERGE_SAME, SKIP_OTHER
 
 
 def public_url(value):
@@ -20,13 +20,14 @@ def canonical(page_url):
     return unquote(page_url)
 
 
-def ingest(store, source, raw, *, judge=None, check_kind=False, today=None):
+def ingest(store, source, raw, *, judge=None, check_kind=False, today=None, locate=None):
     """Save one reading. {'status': new|known|merged|skipped, 'id'?, 'reason'?, ...}.
 
     `check_kind` asks the judge whether the page is an exhibition at all; the agent path skips
     those itself, the script path relies on this. Where a venue is gets decided once and kept on
-    the venue; a venue site is asked too, since it can list branches elsewhere (2026-11-01:
-    국립현대미술관 과천·청주 came in through the MMCA site).
+    the venue, for venue sites too (2026-11-01: 국립현대미술관 과천·청주 came in through the MMCA
+    site): from an address in the reading, else `locate` (places.locate, a map search). Jev is
+    not asked; a venue still unknown stays on the list for the user to place.
     """
     today = today or domain.seoul_today()
     item = domain.clean_item(raw)
@@ -55,16 +56,22 @@ def ingest(store, source, raw, *, judge=None, check_kind=False, today=None):
                 store.merge_into(other['id'], item)
                 store.link(source['id'], page_url, other['id'])
                 return {'status': 'merged', 'id': other['id'], 'reason': 'same_metadata'}
-    if judge is not None:   # network calls stay outside the write transaction
+    # Network calls stay outside the write transaction.
+    if venue and venue['region_by'] in (None, 'judge'):
+        text = ' '.join(str(raw.get(k) or '') for k in ('address', 'venue_address', 'description'))
+        region = places.region_of_text(text)
+        found = {'region': region, 'address': None, 'by': 'address'} if region else (
+            locate(venue['name']) if locate else None)
+        if found:
+            with store.write():
+                store.set_venue_region(venue['id'], found['region'], found['by'], found['address'], found.get('url'))
+            if found['region'] == 'outside':
+                return {'status': 'skipped', 'reason': 'outside_seoul'}
+    elif not venue and places.region_of_text(item.get('description')) == 'outside':
+        return {'status': 'skipped', 'reason': 'outside_seoul'}
+    if judge is not None:
         if check_kind and judge.is_other_than_exhibition(item) >= SKIP_OTHER:
             return {'status': 'skipped', 'reason': 'not_an_exhibition'}
-        if not (venue and venue['region']) and (check_kind or source['kind'] == 'venue_site'):
-            outside = judge.outside_seoul({**raw, **item})
-            if venue and (outside >= SKIP_OUTSIDE or outside <= KNOWN_SEOUL):
-                with store.write():
-                    store.set_venue_region(venue['id'], 'outside' if outside >= SKIP_OUTSIDE else 'seoul')
-            if outside >= SKIP_OUTSIDE:
-                return {'status': 'skipped', 'reason': 'outside_seoul'}
         for other in neighbours:
             if domain.worth_asking_same(item, other) and judge.same_exhibition(item, other) >= MERGE_SAME:
                 with store.write():

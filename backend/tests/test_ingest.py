@@ -9,8 +9,8 @@ TODAY = date(2026, 11, 1)
 
 
 class FakeJudge:
-    def __init__(self, same=0.0, other=0.0, outside=0.0):
-        self.same, self.other, self.outside, self.asked = same, other, outside, []
+    def __init__(self, same=0.0, other=0.0):
+        self.same, self.other, self.asked = same, other, []
 
     def same_exhibition(self, a, b):
         self.asked.append(('same', a['title'], b['title']))
@@ -19,8 +19,15 @@ class FakeJudge:
     def is_other_than_exhibition(self, item):
         return self.other
 
-    def outside_seoul(self, item):
-        return self.outside
+
+class FakeMap:
+    """places.locate stand-in: a fixed answer, and a record of what was looked up."""
+    def __init__(self, region=None, address='서울 중구 덕수궁길 61'):
+        self.region, self.address, self.asked = region, address, []
+
+    def __call__(self, name):
+        self.asked.append(name)
+        return {'region': self.region, 'address': self.address, 'by': 'kakao'} if self.region else None
 
 
 @pytest.fixture
@@ -94,12 +101,18 @@ def test_incomplete_period_waits_for_review(store):
     assert item['status'] == 'proposed' and item['review_reasons'] == ['period_incomplete']
 
 
-def test_script_path_screens_kind_and_region(store):
+def test_script_path_screens_kind(store):
     src = source(store)
     assert ingest(store, src, reading(), judge=FakeJudge(other=0.9), check_kind=True,
                   today=TODAY)['reason'] == 'not_an_exhibition'
-    assert ingest(store, src, reading(), judge=FakeJudge(outside=0.9), check_kind=True,
-                  today=TODAY)['reason'] == 'outside_seoul'
+
+
+def test_address_in_the_text_places_the_venue(store):
+    result = ingest(store, source(store), reading(venue='호암미술관', description='경기도 용인시 처인구 에버랜드로 562번길 38'),
+                    locate=FakeMap('seoul'), today=TODAY)
+    assert result['reason'] == 'outside_seoul'
+    venue = store.venue_for('호암미술관')
+    assert (venue['region'], venue['region_by']) == ('outside', 'address')
 
 
 def test_private_urls_are_refused(store):
@@ -122,34 +135,46 @@ def test_same_page_saved_meanwhile_is_not_duplicated(store):
 
 
 def test_venue_site_branch_outside_seoul_is_skipped_and_remembered(store):
-    """2026-11-01: the MMCA site lists 과천 and 청주; a venue site is asked about region too."""
+    """2026-11-01: the MMCA site lists 과천 and 청주; venue sites are placed too, by the map."""
     src = source(store, kind='venue_site', name='mmca')
-    judge = FakeJudge(outside=0.95)
-    result = ingest(store, src, reading(venue='국립현대미술관 과천'), judge=judge, today=TODAY)
-    assert result['reason'] == 'outside_seoul'
-    assert store.venue_for('국립현대미술관 과천')['region'] == 'outside'
+    first_map = FakeMap('outside', '경기 과천시 광명로 313')
+    assert ingest(store, src, reading(venue='국립현대미술관 과천'), locate=first_map, today=TODAY)['reason'] == 'outside_seoul'
+    venue = store.venue_for('국립현대미술관 과천')
+    assert (venue['region'], venue['region_by'], venue['address']) == ('outside', 'kakao', '경기 과천시 광명로 313')
 
-    class NoAsking(FakeJudge):
-        def outside_seoul(self, item):
-            raise AssertionError('a venue known to be outside is not asked about again')
-
+    second_map = FakeMap('seoul')
     again = ingest(store, src, reading(venue='국립현대미술관 과천', page_url='https://example.org/e/2'),
-                   judge=NoAsking(), today=TODAY)
-    assert again['reason'] == 'outside_seoul'
+                   locate=second_map, today=TODAY)
+    assert again['reason'] == 'outside_seoul' and second_map.asked == []
 
 
-def test_venue_in_seoul_is_asked_once(store):
+def test_venue_is_looked_up_once_and_unknown_stays_listed(store):
     src = source(store)
-    ingest(store, src, reading(), judge=FakeJudge(outside=0.05), check_kind=True, today=TODAY)
-    assert store.venue_for('서울시립미술관')['region'] == 'seoul'
+    found = FakeMap('seoul')
+    ingest(store, src, reading(), locate=found, today=TODAY)
+    ingest(store, src, reading(title='다른 전시', page_url='https://example.org/e/2'), locate=found, today=TODAY)
+    assert found.asked == ['서울시립미술관']
 
-    class NoAsking(FakeJudge):
-        def outside_seoul(self, item):
-            raise AssertionError('asked again')
+    nowhere = FakeMap(None)
+    result = ingest(store, src, reading(venue='합', page_url='https://example.org/e/3'), locate=nowhere, today=TODAY)
+    assert result['status'] == 'new' and store.venue_for('합')['region'] is None
 
-    second = ingest(store, src, reading(title='다른 전시', page_url='https://example.org/e/2'),
-                    judge=NoAsking(), check_kind=True, today=TODAY)
-    assert second['status'] == 'new'
+
+def test_the_users_choice_is_not_replaced_by_a_lookup(store):
+    venue = store.venue_for('박서보미술관')
+    with store.write():
+        store.set_venue_region(venue['id'], 'seoul', 'user')
+        store.set_venue_region(venue['id'], 'outside', 'osm')
+    assert store.venue(venue['id'])['region'] == 'seoul'
+
+
+def test_exhibitions_at_a_venue_placed_outside_are_hidden_not_deleted(store):
+    from eqa import views
+    saved = ingest(store, source(store), reading(), today=TODAY)
+    with store.write():
+        store.set_venue_region(store.venue_for('서울시립미술관')['id'], 'outside', 'user')
+    assert views.exhibitions(store, 'now', TODAY) == []
+    assert store.exhibition(saved['id'])['status'] == 'candidate'
 
 
 def test_same_exhibition_under_a_branch_name_is_one(store):

@@ -51,8 +51,8 @@ export default function Sources() {
   return (
     <section className="sources" aria-labelledby="sources-title">
       <div className="page-head">
-        <h1 id="sources-title">출처</h1>
-        <p className="muted">추적하는 사이트입니다. 확인은 학습한 스크립트로 몇 초 안에 끝나고, 학습과 수리는 에이전트가 맡습니다.</p>
+        <h1 id="sources-title">관심 공간</h1>
+        <p className="muted">새 전시 소식을 받아 보는 곳입니다. 확인은 학습해 둔 스크립트로 몇 초 안에 끝나고, 학습과 수리는 에이전트가 맡습니다.</p>
       </div>
 
       <AddSource onAdded={refresh} />
@@ -68,7 +68,7 @@ export default function Sources() {
       {sources.isPending && <TableSkeleton />}
       {sources.isError && (
         <Notice
-          title="출처 목록을 불러오지 못했습니다."
+          title="관심 공간 목록을 불러오지 못했습니다."
           action={
             <button type="button" className="button" onClick={() => sources.refetch()}>
               다시 불러오기
@@ -79,7 +79,7 @@ export default function Sources() {
         </Notice>
       )}
       {sources.isSuccess && sources.data.length === 0 && (
-        <Notice title="아직 추적하는 출처가 없습니다.">위 칸에 전시 목록이 있는 페이지 주소를 넣으면 에이전트가 읽는 법을 배웁니다.</Notice>
+        <Notice title="아직 관심 공간이 없습니다.">위 칸에 전시 목록이 있는 페이지 주소를 넣으면 에이전트가 읽는 법을 배웁니다.</Notice>
       )}
       {sources.isSuccess && sources.data.length > 0 && (
         <div className="table-wrap">
@@ -233,7 +233,7 @@ function AddSource({ onAdded }: { onAdded: () => void }) {
     if (url.trim() && name.trim()) add.mutate()
   }
   return (
-    <form className="add-source" onSubmit={submit} aria-label="출처 추가">
+    <form className="add-source" onSubmit={submit} aria-label="관심 공간 추가">
       <div className="field grow">
         <label htmlFor="source-url">전시 목록 페이지 주소</label>
         <input

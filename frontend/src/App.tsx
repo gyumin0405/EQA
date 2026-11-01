@@ -1,4 +1,4 @@
-import { NavLink, Route, Routes } from 'react-router-dom'
+import { Navigate, NavLink, Route, Routes } from 'react-router-dom'
 import Exhibitions from './pages/Exhibitions'
 import Curator from './pages/Curator'
 import Sources from './pages/Sources'
@@ -20,7 +20,7 @@ export default function App() {
               전시
             </NavLink>
             <NavLink to="/curator">큐레이터</NavLink>
-            <NavLink to="/sources">출처</NavLink>
+            <NavLink to="/spaces">관심 공간</NavLink>
           </nav>
         </div>
       </header>
@@ -29,7 +29,8 @@ export default function App() {
           <Route path="/" element={<Exhibitions />} />
           <Route path="/curator" element={<Curator />} />
           <Route path="/curator/:threadId" element={<Curator />} />
-          <Route path="/sources" element={<Sources />} />
+          <Route path="/spaces" element={<Sources />} />
+          <Route path="/sources" element={<Navigate to="/spaces" replace />} />
           <Route path="*" element={<Notice title="없는 화면입니다." action={<NavLink to="/">전시로 가기</NavLink>} />} />
         </Routes>
       </main>

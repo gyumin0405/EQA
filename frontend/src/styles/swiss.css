@@ -85,3 +85,11 @@ tbody td.num { font-size: 20px; font-weight: 900; letter-spacing: -0.03em; }
 tbody th a { text-decoration: none; font-weight: 800; }
 @media (hover: hover) and (pointer: fine) { tbody th a:hover { color: var(--accent); } }
 .page-head > p { color: var(--fg-2); }
+
+/* placing a venue in or outside Seoul, inside the sheet's facts */
+.place-ask { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; }
+.place-ask .note { flex-basis: 100%; }
+.button.small { min-height: 32px; padding: 0 12px; font-size: 14px; }
+.button.ghost { background: #fff; color: var(--fg); box-shadow: inset 0 0 0 2px var(--fg); }
+@media (hover: hover) and (pointer: fine) { .button.ghost:hover:not(:disabled) { background: var(--accent); color: #fff; box-shadow: none; } }
+.text-button.inline { min-height: 0; padding: 0; font-size: inherit; }

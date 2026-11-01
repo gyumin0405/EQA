@@ -117,9 +117,9 @@ export default function Exhibitions() {
         {list.isSuccess && items.length === 0 && !q && (
           <Notice
             title={view === 'review' ? '확인할 전시가 없습니다.' : '아직 이 목록에 전시가 없습니다.'}
-            action={view === 'review' ? undefined : <Link to="/sources">출처 확인하기</Link>}
+            action={view === 'review' ? undefined : <Link to="/spaces">관심 공간 확인하기</Link>}
           >
-            {view === 'review' ? '기간과 장소가 확인된 전시는 바로 목록에 올라갑니다.' : '출처를 확인하면 새 전시가 이곳에 모입니다.'}
+            {view === 'review' ? '기간과 장소가 확인된 전시는 바로 목록에 올라갑니다.' : '관심 공간을 확인하면 새 전시가 이곳에 모입니다.'}
           </Notice>
         )}
         {items.length > 0 && (

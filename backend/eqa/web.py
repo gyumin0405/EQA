@@ -182,6 +182,27 @@ def restore(exhibition_id: int, s: Store = Depends(store)):
     return views.detail(s, exhibition_id)
 
 
+class Region(BaseModel):
+    region: str | None
+
+
+@app.post('/api/venues/{venue_id}/region')
+def set_region(venue_id: int, body: Region, s: Store = Depends(store)):
+    """The user places a venue in or outside Seoul; this outranks any lookup. Outside hides its
+    exhibitions; null (undo) makes it unknown again."""
+    if body.region not in ('seoul', 'outside', None):
+        raise HTTPException(422, 'region must be seoul|outside|null')
+    if s.venue(venue_id) is None:
+        raise HTTPException(404, 'no_venue')
+    with s.write():
+        if body.region is None:
+            s.db.execute('UPDATE venues SET region=NULL, region_by=NULL WHERE id=?', (venue_id,))
+        else:
+            s.set_venue_region(venue_id, body.region, 'user')
+    index.refresh(s)
+    return views.place(s, venue_id)
+
+
 class Question(BaseModel):
     question: str
 

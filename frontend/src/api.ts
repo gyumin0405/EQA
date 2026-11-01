@@ -23,6 +23,18 @@ export interface Exhibition extends Card {
   period_from_image: boolean
   reviewed_at: string | null
   pages: { url: string; source: string; last_seen_at: string }[]
+  place: Place | null
+}
+
+export type Region = 'seoul' | 'outside'
+
+/** Where the venue is and how that was decided: an address in the text, a map, a web search, the user, or (old) Jev. */
+export interface Place {
+  venue_id: number
+  region: Region | null
+  region_by: 'address' | 'kakao' | 'search' | 'osm' | 'user' | 'judge' | null
+  address: string | null
+  address_url: string | null
 }
 
 export interface Source {
@@ -119,6 +131,7 @@ export const api = {
   reviewed: (id: number) => post<Exhibition>(`/api/exhibitions/${id}/reviewed`),
   remove: (id: number) => call<{ deleted: number }>(`/api/exhibitions/${id}`, { method: 'DELETE' }),
   restore: (id: number) => post<Exhibition>(`/api/exhibitions/${id}/restore`),
+  setRegion: (venueId: number, region: Region | null) => post<Place>(`/api/venues/${venueId}/region`, { region }),
 
   sources: () => call<Source[]>('/api/sources'),
   addSource: (body: { url: string; name: string; kind: Source['kind'] }) => post<Source>('/api/sources', body),

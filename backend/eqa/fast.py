@@ -2,7 +2,7 @@
 import threading
 import time
 
-from . import domain, runner
+from . import domain, places, runner
 from .ingest import attach_poster, canonical, ingest
 from .store import now
 
@@ -45,7 +45,8 @@ def _check(store, source_id, *, judge=None, today=None):
         try:
             if mode == 'list' and not all(item.get(k) for k in NEEDS_DETAIL):
                 item = {**item, **runner.detail(source['skill_name'], item['page_url'])}
-            result = ingest(store, source, item, judge=judge, check_kind=judge is not None, today=today)
+            result = ingest(store, source, item, judge=judge, check_kind=judge is not None, today=today,
+                            locate=places.locate if judge is not None else None)
             if result['status'] == 'skipped' and result['reason'] in ('not_an_exhibition', 'outside_seoul'):
                 store.skip_page(source_id, canonical(item['page_url']), result['reason'])
             if result['status'] == 'new' and item.get('poster_url'):
