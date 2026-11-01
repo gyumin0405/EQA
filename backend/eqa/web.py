@@ -171,8 +171,12 @@ def exhibition(exhibition_id: int, s: Store = Depends(store)):
 
 @app.post('/api/exhibitions/{exhibition_id}/reviewed')
 def reviewed(exhibition_id: int, s: Store = Depends(store)):
+    """Returns the same detail as GET: the sheet replaces its data with this (2026-11-01: the raw
+    row had no pages, and the sheet went blank)."""
+    if s.exhibition(exhibition_id) is None:
+        raise HTTPException(404, 'no_exhibition')
     s.mark_reviewed(exhibition_id)
-    return s.exhibition(exhibition_id)
+    return views.detail(s, exhibition_id)
 
 
 @app.delete('/api/exhibitions/{exhibition_id}')

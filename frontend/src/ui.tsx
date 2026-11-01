@@ -1,4 +1,4 @@
-import { Fragment, type ReactNode, useEffect, useRef, useState } from 'react'
+import { Component, Fragment, type ReactNode, useEffect, useRef, useState } from 'react'
 
 /** One line naming what is empty or broken, why it matters, and the one action that helps. */
 export function Notice({ title, children, action }: { title: string; children?: ReactNode; action?: ReactNode }) {
@@ -9,6 +9,38 @@ export function Notice({ title, children, action }: { title: string; children?: 
       {action && <div className="notice-action">{action}</div>}
     </div>
   )
+}
+
+/**
+ * A part of the screen that failed to draw says so, instead of the whole page going blank
+ * (2026-11-01: one bad response emptied the screen). Changing `resetKey` tries again.
+ */
+export class Boundary extends Component<{ children: ReactNode; resetKey?: string }, { error: Error | null }> {
+  state = { error: null as Error | null }
+
+  static getDerivedStateFromError(error: Error) {
+    return { error }
+  }
+
+  componentDidUpdate(previous: { resetKey?: string }) {
+    if (previous.resetKey !== this.props.resetKey && this.state.error) this.setState({ error: null })
+  }
+
+  render() {
+    if (!this.state.error) return this.props.children
+    return (
+      <Notice
+        title="화면을 그리다 문제가 생겼습니다."
+        action={
+          <button type="button" className="button" onClick={() => window.location.reload()}>
+            다시 불러오기
+          </button>
+        }
+      >
+        {this.state.error.message}
+      </Notice>
+    )
+  }
 }
 
 /** A reversible action already done, with a few seconds to take it back. */
