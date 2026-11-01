@@ -93,3 +93,8 @@ tbody th a { text-decoration: none; font-weight: 800; }
 .button.ghost { background: #fff; color: var(--fg); box-shadow: inset 0 0 0 2px var(--fg); }
 @media (hover: hover) and (pointer: fine) { .button.ghost:hover:not(:disabled) { background: var(--accent); color: #fff; box-shadow: none; } }
 .text-button.inline { min-height: 0; padding: 0; font-size: inherit; }
+
+/* the curator's examples are things to read, not buttons; stop is the one red action while answering */
+.examples li { color: var(--fg-2); }
+.examples li::before { content: "“"; } .examples li::after { content: "”"; }
+.button.stop { background: var(--accent); }

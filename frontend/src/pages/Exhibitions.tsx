@@ -17,6 +17,9 @@ export default function Exhibitions() {
   const [params, setParams] = useSearchParams()
   const view = (VIEWS.find((v) => v.key === params.get('view'))?.key ?? 'now') as View
   const q = params.get('q') ?? ''
+  // What is typed is searched only on Enter (2026-11-01: searching on every key was restless).
+  const [draft, setDraft] = useState(q)
+  useEffect(() => setDraft(q), [q])
   const open = Number(params.get('e')) || null
   const search = useRef<HTMLInputElement>(null)
   const list = useQuery({ queryKey: ['exhibitions', view], queryFn: () => api.exhibitions(view) })
@@ -80,18 +83,28 @@ export default function Exhibitions() {
               </button>
             ))}
           </div>
-          <label className="search">
-            <span className="visually-hidden">제목이나 장소로 찾기</span>
-            <input
-              ref={search}
-              type="search"
-              name="q"
-              autoComplete="off"
-              placeholder="제목이나 장소, 예: 서도호…"
-              value={q}
-              onChange={(event) => set({ q: event.target.value || null }, true)}
-            />
-          </label>
+          <form
+            className="search"
+            role="search"
+            onSubmit={(event) => {
+              event.preventDefault()
+              set({ q: draft.trim() || null })
+            }}
+          >
+            <label>
+              <span className="visually-hidden">제목이나 장소로 찾기 (Enter)</span>
+              <input
+                ref={search}
+                type="search"
+                name="q"
+                autoComplete="off"
+                enterKeyHint="search"
+                placeholder="제목이나 장소"
+                value={draft}
+                onChange={(event) => setDraft(event.target.value)}
+              />
+            </label>
+          </form>
         </div>
       </div>
 

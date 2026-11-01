@@ -96,6 +96,9 @@ class RunManager:
                                  'system': curator.system_text(), 'task_id': 'eqa-curate-%d' % run_id})
 
         def done(store, status, final):
+            if status == 'stopped':
+                curator.add_message(store, thread_id, 'assistant', '질문을 멈췄습니다.', run_id=run_id)
+                return
             if status != 'completed':
                 curator.add_message(store, thread_id, 'assistant',
                                     '답변을 만들지 못했습니다 (%s). 다시 물어봐 주세요.' % status, run_id=run_id)

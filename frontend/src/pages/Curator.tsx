@@ -47,6 +47,11 @@ export default function Curator() {
     if (!waiting) setPendingRun(null)
   }, [waiting])
 
+  const stop = useMutation({
+    mutationFn: (runId: number) => api.stopRun(runId),
+    onSettled: () => client.invalidateQueries({ queryKey: ['thread', current] }),
+  })
+
   const ask = useMutation({
     mutationFn: (question: string) => (current ? api.followUp(current, question) : api.ask(question)),
     onSuccess: ({ thread_id, run_id }) => {
@@ -86,13 +91,10 @@ export default function Curator() {
           {current === null && (
             <div className="examples">
               <p>예를 들어 이렇게 물어볼 수 있습니다.</p>
+              {/* Plain text: clicking an example must not send it (2026-11-01, the user). */}
               <ul>
                 {EXAMPLES.map((example) => (
-                  <li key={example}>
-                    <button type="button" className="text-button" disabled={ask.isPending} onClick={() => ask.mutate(example)}>
-                      {example}
-                    </button>
-                  </li>
+                  <li key={example}>{example}</li>
                 ))}
               </ul>
             </div>
@@ -109,7 +111,14 @@ export default function Curator() {
             ),
           )}
           {waiting && <Progress events={run.data?.events ?? []} />}
-          <Composer busy={ask.isPending || waiting} onAsk={(q) => ask.mutate(q)} followUp={current !== null} />
+          <Composer
+            busy={ask.isPending || waiting}
+            onAsk={(q) => ask.mutate(q)}
+            onStop={pendingRun !== null && !stop.isPending ? () => stop.mutate(pendingRun) : undefined}
+            stopping={stop.isPending}
+            followUp={current !== null}
+          />
+          {stop.isError && <p role="alert" className="error">멈추지 못했습니다. ({stop.error.message})</p>}
           {ask.isError && <p role="alert" className="error">질문을 보내지 못했습니다. ({ask.error.message})</p>}
         </div>
       </div>
@@ -161,7 +170,19 @@ function Progress({ events }: { events: RunEvent[] }) {
   )
 }
 
-function Composer({ busy, onAsk, followUp }: { busy: boolean; onAsk: (q: string) => void; followUp: boolean }) {
+function Composer({
+  busy,
+  onAsk,
+  onStop,
+  stopping,
+  followUp,
+}: {
+  busy: boolean
+  onAsk: (q: string) => void
+  onStop?: () => void
+  stopping: boolean
+  followUp: boolean
+}) {
   const [text, setText] = useState('')
   const box = useRef<HTMLTextAreaElement>(null)
   const submit = (event?: FormEvent) => {
@@ -186,9 +207,15 @@ function Composer({ busy, onAsk, followUp }: { busy: boolean; onAsk: (q: string)
           if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) submit(event)
         }}
       />
-      <button type="submit" className="button" aria-disabled={busy || undefined}>
-        {busy ? '답을 기다리는 중…' : '보내기'}
-      </button>
+      {busy ? (
+        <button type="button" className="button stop" disabled={!onStop} onClick={onStop}>
+          {stopping ? '멈추는 중…' : '정지'}
+        </button>
+      ) : (
+        <button type="submit" className="button">
+          보내기
+        </button>
+      )}
     </form>
   )
 }

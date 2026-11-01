@@ -19,8 +19,8 @@ export default function App() {
             <NavLink to="/" end>
               전시
             </NavLink>
-            <NavLink to="/curator">큐레이터</NavLink>
             <NavLink to="/spaces">관심 공간</NavLink>
+            <NavLink to="/curator">큐레이터</NavLink>
           </nav>
         </div>
       </header>

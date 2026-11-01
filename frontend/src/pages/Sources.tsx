@@ -52,7 +52,7 @@ export default function Sources() {
     <section className="sources" aria-labelledby="sources-title">
       <div className="page-head">
         <h1 id="sources-title">관심 공간</h1>
-        <p className="muted">새 전시 소식을 받아 보는 곳입니다. 확인은 학습해 둔 스크립트로 몇 초 안에 끝나고, 학습과 수리는 에이전트가 맡습니다.</p>
+        <p className="muted">새 전시 소식을 받아 보는 곳입니다. 전시 페이지를 등록해두면 에이전트가 빠르게 확인합니다.</p>
       </div>
 
       <AddSource onAdded={refresh} />
