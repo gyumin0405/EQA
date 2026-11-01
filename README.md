@@ -7,6 +7,7 @@
 - 설계: [docs/design.md](docs/design.md)
 - Phase 0 검증: [docs/phase0-spike.md](docs/phase0-spike.md)
 - 진행 기록: [docs/progress.md](docs/progress.md)
+- 다음에 할 일: [docs/next.md](docs/next.md)
 
 ## 실행 (Windows)
 
