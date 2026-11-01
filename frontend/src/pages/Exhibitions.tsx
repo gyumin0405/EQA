@@ -3,6 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { api, type Card, type View } from '../api'
 import { daysLeftLabel, period } from '../format'
+import { paper } from '../paper'
 import { Notice } from '../ui'
 import ExhibitionSheet from './ExhibitionSheet'
 
@@ -188,7 +189,7 @@ function PosterCard({ item, eager, href, onOpen }: { item: Card; eager: boolean;
               onLoad={() => setLoaded(true)}
             />
           ) : (
-            <span className="no-poster" aria-hidden="true">
+            <span className="no-poster" aria-hidden="true" style={paper(item.id)}>
               {item.title}
             </span>
           )}
