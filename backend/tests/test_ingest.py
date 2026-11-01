@@ -119,3 +119,60 @@ def test_same_page_saved_meanwhile_is_not_duplicated(store):
     first = ingest(store, src, reading(), judge=RacingJudge(), check_kind=True, today=TODAY)
     assert first['status'] == 'known'
     assert len(store.exhibitions()) == 1
+
+
+def test_venue_site_branch_outside_seoul_is_skipped_and_remembered(store):
+    """2026-11-01: the MMCA site lists 과천 and 청주; a venue site is asked about region too."""
+    src = source(store, kind='venue_site', name='mmca')
+    judge = FakeJudge(outside=0.95)
+    result = ingest(store, src, reading(venue='국립현대미술관 과천'), judge=judge, today=TODAY)
+    assert result['reason'] == 'outside_seoul'
+    assert store.venue_for('국립현대미술관 과천')['region'] == 'outside'
+
+    class NoAsking(FakeJudge):
+        def outside_seoul(self, item):
+            raise AssertionError('a venue known to be outside is not asked about again')
+
+    again = ingest(store, src, reading(venue='국립현대미술관 과천', page_url='https://example.org/e/2'),
+                   judge=NoAsking(), today=TODAY)
+    assert again['reason'] == 'outside_seoul'
+
+
+def test_venue_in_seoul_is_asked_once(store):
+    src = source(store)
+    ingest(store, src, reading(), judge=FakeJudge(outside=0.05), check_kind=True, today=TODAY)
+    assert store.venue_for('서울시립미술관')['region'] == 'seoul'
+
+    class NoAsking(FakeJudge):
+        def outside_seoul(self, item):
+            raise AssertionError('asked again')
+
+    second = ingest(store, src, reading(title='다른 전시', page_url='https://example.org/e/2'),
+                    judge=NoAsking(), check_kind=True, today=TODAY)
+    assert second['status'] == 'new'
+
+
+def test_same_exhibition_under_a_branch_name_is_one(store):
+    """2026-11-01: '신한갤러리' and '신한갤러리_역삼' held one exhibition twice."""
+    first = ingest(store, source(store), reading(venue='신한갤러리'), today=TODAY)
+    second = ingest(store, source(store, name='culture'),
+                    reading(venue='신한갤러리_역삼', title='《오윤》', page_url='https://example.org/e/9'), today=TODAY)
+    assert second == {'status': 'merged', 'id': first['id'], 'reason': 'same_metadata'}
+    assert store.venue_for('신한갤러리')['id'] != store.venue_for('신한갤러리_역삼')['id']   # places stay apart
+
+
+def test_rekey_joins_rooms_of_one_venue_and_remove_skips_its_pages(store):
+    src = source(store)
+    # Rows written under the earlier key rule: a floor of the museum was its own venue.
+    with store.write():
+        store.db.execute("INSERT INTO venues (id, name, created_at) VALUES (90, '소마미술관 1관', 'x')")
+        store.db.execute("INSERT INTO venue_keys (key, venue_id) VALUES ('소마미술관1관', 90)")
+    lobby = ingest(store, src, reading(venue='소마미술관'), today=TODAY)
+    with store.write():
+        store.db.execute('UPDATE exhibitions SET venue_id=90 WHERE id=?', (lobby['id'],))
+    assert store.rekey_venues() == [('소마미술관 1관', ['소마미술관'])]
+    assert store.exhibition(lobby['id'])['venue_id'] == 90
+
+    store.remove_exhibition(lobby['id'], 'outside_seoul')
+    assert store.exhibition(lobby['id']) is None
+    assert store.skipped_pages(src['id']) == {'https://example.org/e/1'}

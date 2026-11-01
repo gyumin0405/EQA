@@ -29,6 +29,7 @@ REGION = {'seoul': 'Held in Seoul, South Korea',
           'outside': 'Held outside Seoul: another Korean city or province, or abroad',
           'unknown': 'The text does not say where it is held'}
 SKIP_OUTSIDE = 0.7       # 2026-09-23
+KNOWN_SEOUL = 0.2        # at or below, the venue is kept as in Seoul and not asked again (2026-11-01)
 
 
 class Judge:

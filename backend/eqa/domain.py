@@ -13,6 +13,9 @@ SEOUL = timezone(timedelta(hours=9))
 SHARED_TITLE_CHARACTERS = 4
 # Venue names carry only notation noise; anything needing meaning goes to an alias row.
 LEGAL_FORMS = ('주식회사', '재단법인', '사단법인', '유한회사', '(주)', '（주）')
+# A word naming a floor, room, wing or area inside one building. Bare numbers are not rooms
+# ('스페이스 458' is a name), numbered halls and floors are.
+ROOM = re.compile(r'지하|(?:지하|b)?\d+(?:[-–~]\d+)?(?:층|f)|l\d+층|제\d+|\d+관|전시\d+동|야외.*|.*(?:전시실|라운지|로비|쇼룸|일대).*')
 LEADING_TAG = re.compile(r'^\s*\[[^\]]{1,20}\]\s*')
 DATE = re.compile(r'\d{4}-\d{2}-\d{2}')
 
@@ -68,9 +71,29 @@ def venue_identity(name):
     value = re.sub(r'[(\[][^)\]]*[)\]]', '', value)   # parenthetical, incl. romanised pairing
     for form in LEGAL_FORMS:
         value = value.replace(unicodedata.normalize('NFKC', form).casefold(), '')
+    # Where inside the building is not another place (2026-11-01: '서울시립 북서울미술관 1층 라운지 1'
+    # and '서울시립 북서울미술관' were two venues). From the first such word on, the name is dropped.
+    words = value.split()
+    for i, word in enumerate(words[1:], start=1):
+        if ROOM.fullmatch(word.rstrip(',')):
+            words = words[:i]
+            break
     # Whitespace and separators only. Suffixes (갤러리/화랑) and branch marks (K1, 본관) stay,
     # because removing them would merge places that are not the same.
-    return re.sub(r'[\s·・\-_.,/]', '', value)
+    return re.sub(r'[\s·・\-_.,/]', '', ' '.join(words))
+
+
+def related_venues(a_key, b_key):
+    """Two places that may hold one exhibition: the same key, or one name extending the other.
+
+    A branch or wing is often named after its house ('신한갤러리' and '신한갤러리_역삼', 2026-11-01:
+    one exhibition was listed twice). The places stay apart; only an exhibition with the same
+    period and title is taken as one across them.
+    """
+    if not a_key or not b_key:
+        return False
+    short, long = sorted((a_key, b_key), key=len)
+    return short == long or (len(short) >= 3 and long.startswith(short))
 
 
 def identity(item):

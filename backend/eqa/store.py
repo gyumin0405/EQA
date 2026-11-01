@@ -69,6 +69,10 @@ SCHEMA = [
         role TEXT NOT NULL CHECK (role IN ('user','assistant')), text TEXT NOT NULL,
         citations TEXT NOT NULL DEFAULT '[]', run_id INTEGER REFERENCES runs(id), created_at TEXT NOT NULL);
     """,
+    # version 4: where a venue is, decided once (a venue site can list branches outside Seoul)
+    """
+    ALTER TABLE venues ADD COLUMN region TEXT CHECK (region IN ('seoul','outside'));
+    """,
 ]
 
 
@@ -122,6 +126,41 @@ class Store:
     def venue(self, venue_id):
         row = self.db.execute('SELECT * FROM venues WHERE id=?', (venue_id,)).fetchone()
         return dict(row) if row else None
+
+    def set_venue_region(self, venue_id, region):
+        self.db.execute('UPDATE venues SET region=? WHERE id=?', (region, venue_id))
+
+    def related_venue_ids(self, venue_id):
+        """This venue and those whose name extends it or that it extends (domain.related_venues)."""
+        keys = self.db.execute('SELECT key, venue_id FROM venue_keys').fetchall()
+        own = [r['key'] for r in keys if r['venue_id'] == venue_id]
+        return {r['venue_id'] for r in keys if any(domain.related_venues(k, r['key']) for k in own)} | {venue_id}
+
+    def rekey_venues(self):
+        """Apply the current venue_identity to stored venues; ones that now share a key become one.
+
+        The oldest keeps its name; exhibitions, sources and old keys move to it. Returns
+        [(kept name, [merged names])].
+        """
+        merged = []
+        with self.write():
+            groups = {}
+            for row in self.db.execute('SELECT * FROM venues ORDER BY id').fetchall():
+                groups.setdefault(domain.venue_identity(row['name']), []).append(dict(row))
+            for key, venues in groups.items():
+                keep, rest = venues[0], venues[1:]
+                for other in rest:
+                    self.db.execute('UPDATE exhibitions SET venue_id=?, venue_name=? WHERE venue_id=?',
+                                    (keep['id'], keep['name'], other['id']))
+                    self.db.execute('UPDATE sources SET venue_id=? WHERE venue_id=?', (keep['id'], other['id']))
+                    self.db.execute('UPDATE venue_keys SET venue_id=? WHERE venue_id=?', (keep['id'], other['id']))
+                    self.db.execute('UPDATE venues SET website=coalesce(website, ?), region=coalesce(region, ?) '
+                                    'WHERE id=?', (other['website'], other['region'], keep['id']))
+                    self.db.execute('DELETE FROM venues WHERE id=?', (other['id'],))
+                self.db.execute('INSERT OR REPLACE INTO venue_keys (key, venue_id) VALUES (?,?)', (key, keep['id']))
+                if rest:
+                    merged.append((keep['name'], [v['name'] for v in rest]))
+        return merged
 
     # sources ------------------------------------------------------------------------------
     def add_source(self, url, name, kind, *, venue_id=None, schedule_days=7):
@@ -244,6 +283,37 @@ class Store:
             self.db.execute('UPDATE exhibitions SET status=?, updated_at=? WHERE id=?', ('deleted', now(), exhibition_id))
             self.db.execute('INSERT OR IGNORE INTO suppressions (identity, title, created_at) VALUES (?,?,?)',
                             (domain.identity(item), item['title'], now()))
+
+    def remove_exhibition(self, exhibition_id, reason):
+        """Take out one that should never have been saved, as if it had been skipped then.
+
+        Unlike delete_exhibition this is not the user's dismissal: no identity record, the row goes,
+        and its pages are remembered as skipped so checks do not read them again.
+        """
+        with self.write():
+            for link in self.db.execute('SELECT source_id, page_url FROM exhibition_links WHERE exhibition_id=?',
+                                        (exhibition_id,)).fetchall():
+                self.db.execute('INSERT OR REPLACE INTO skipped_pages (source_id, page_url, reason, skipped_at) '
+                                'VALUES (?,?,?,?)', (link['source_id'], link['page_url'], reason, now()))
+            self.db.execute('DELETE FROM exhibition_links WHERE exhibition_id=?', (exhibition_id,))
+            self._forget(exhibition_id)
+
+    def absorb_exhibition(self, keep_id, drop_id):
+        """Two rows found to be one exhibition: the second's reading, pages and poster join the first."""
+        drop = self.exhibition(drop_id)
+        with self.write():
+            self.merge_into(keep_id, drop)
+            self.db.execute('UPDATE exhibition_links SET exhibition_id=? WHERE exhibition_id=?', (keep_id, drop_id))
+            self.db.execute('UPDATE exhibitions SET poster_id=coalesce(poster_id, ?) WHERE id=?',
+                            (drop['poster_id'], keep_id))
+            self._forget(drop_id)
+
+    def _forget(self, exhibition_id):
+        for (chunk_id,) in self.db.execute('SELECT id FROM chunks WHERE exhibition_id=?', (exhibition_id,)).fetchall():
+            self.db.execute('DELETE FROM chunks_vec WHERE rowid=?', (chunk_id,))
+            self.db.execute('DELETE FROM chunks_fts WHERE rowid=?', (chunk_id,))
+        self.db.execute('DELETE FROM chunks WHERE exhibition_id=?', (exhibition_id,))
+        self.db.execute('DELETE FROM exhibitions WHERE id=?', (exhibition_id,))
 
     def restore_exhibition(self, exhibition_id):
         """Undo a delete: back on the list, and the identity record that blocked it is removed."""
