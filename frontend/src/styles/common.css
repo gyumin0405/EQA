@@ -150,7 +150,8 @@ thead th { font-size: 13px; font-weight: 500; color: var(--muted); white-space: 
 tbody th { font-weight: 700; }
 th.num, td.num { text-align: right; }
 td.num, td[title], td:nth-child(2), .status { white-space: nowrap; }
-td.actions { display: flex; gap: 8px; justify-content: flex-end; padding-right: 0; white-space: nowrap; }
+td.actions { text-align: right; padding-right: 0; white-space: nowrap; }
+td.actions .text-button + .text-button { margin-left: 8px; }
 .status-broken { color: var(--error); font-weight: 700; }
 .status-why { display: block; max-width: 28ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; }
 .result-row td { padding-top: 0; font-size: 14px; }
@@ -166,3 +167,22 @@ tr:has(+ .result-row) > * { border-bottom: 0; }
 .wordmark { white-space: nowrap; }
 .tabs { min-width: 0; max-width: 100%; }
 @media (max-width: 40rem) { .bar-inner { gap: 16px; } .bar nav { gap: 16px; } .label .days { font-size: inherit; } }
+table.fixed { table-layout: fixed; min-width: 640px; }
+table.fixed th, table.fixed td { overflow: hidden; text-overflow: ellipsis; }
+table.fixed .w-kind { width: 4.5em; }
+table.fixed .w-status { width: 10em; }
+table.fixed .w-count { width: 4.5em; }
+table.fixed .w-when { width: 7.5em; }
+table.fixed .w-actions { width: 9em; }
+table.fixed tbody th { white-space: nowrap; }
+/* A card never grows past its cell (2026-11-01: a long unbroken title or a poster's own width
+   stretched the card's inner grid and the neighbour's rule cut off poster, title and D-day). */
+.card, .card > a { grid-template-columns: minmax(0, 1fr); min-width: 0; max-width: 100%; }
+.card > a > *, .card > .label { min-width: 0; max-width: 100%; }
+.mat { width: 100%; }
+.threads li { position: relative; }
+.threads li a { padding-right: 3.5em; }
+.thread-delete { position: absolute; right: 0; top: 8px; min-height: 28px; font-size: 13px; }
+@media (hover: hover) and (pointer: fine) { .thread-delete { opacity: 0; } .threads li:hover .thread-delete, .thread-delete:focus-visible { opacity: 1; } }
+.undo-float { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 500; width: min(420px, calc(100vw - 32px)); }
+.undo-float .undo { position: static; margin: 0; }

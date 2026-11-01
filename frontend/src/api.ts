@@ -1,6 +1,6 @@
 // The backend's API (backend/eqa/web.py, views.py). Types mirror its JSON.
 
-export type View = 'now' | 'upcoming' | 'review'
+export type View = 'now' | 'upcoming' | 'permanent' | 'review'
 
 export interface Card {
   id: number
@@ -12,6 +12,7 @@ export interface Card {
   poster: string | null
   auto_registered: boolean
   review_reasons: string[]
+  permanent: boolean
 }
 
 export interface Exhibition extends Card {
@@ -136,11 +137,12 @@ export const api = {
   sources: () => call<Source[]>('/api/sources'),
   addSource: (body: { url: string; name: string; kind: Source['kind'] }) => post<Source>('/api/sources', body),
   check: (id: number) =>
-    post<{ ok: boolean; listed?: number; new?: number; seconds?: number; error?: string; busy?: boolean }>(
+    post<{ ok: boolean; listed?: number; new?: number; seconds?: number; error?: string; busy?: boolean; repair_run?: number }>(
       `/api/sources/${id}/check`,
     ),
   learn: (id: number) => post<{ run_id: number }>(`/api/sources/${id}/learn`),
   repair: (id: number) => post<{ run_id: number }>(`/api/sources/${id}/repair`),
+  retry: (id: number) => post<{ run_id: number }>(`/api/sources/${id}/retry`),
 
   activeRuns: () => call<Run[]>('/api/runs'),
   run: (id: number) => call<Run & { events: RunEvent[] }>(`/api/runs/${id}`),
@@ -148,6 +150,8 @@ export const api = {
 
   threads: () => call<{ id: number; title: string; updated_at: string }[]>('/api/curator/threads'),
   thread: (id: number) => call<Thread>(`/api/curator/threads/${id}`),
+  deleteThread: (id: number) => call<{ deleted: number }>(`/api/curator/threads/${id}`, { method: 'DELETE' }),
+  restoreThread: (id: number) => post<{ restored: number }>(`/api/curator/threads/${id}/restore`),
   ask: (question: string) => post<{ thread_id: number; run_id: number }>('/api/curator/threads', { question }),
   followUp: (threadId: number, question: string) =>
     post<{ thread_id: number; run_id: number }>(`/api/curator/threads/${threadId}`, { question }),

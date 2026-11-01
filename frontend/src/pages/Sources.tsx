@@ -6,14 +6,15 @@ import { elapsed, exact, when } from '../format'
 import { Notice, useTick } from '../ui'
 
 const KIND: Record<Source['kind'], string> = { portal: '포털', venue_site: '공간' }
+// Plain words for what the agent does (2026-11-01: '학습'·'수리' did not say what happens).
 const STATUS: Record<Source['status'], string> = {
   new: '새로 추가',
-  learning: '학습 중',
+  learning: '읽는 법 익히는 중',
   active: '정상',
-  broken: '고장',
+  broken: '확인 실패',
   paused: '멈춤',
 }
-const RUN_KIND: Record<string, string> = { learn: '학습 중', repair: '수리 중' }
+const RUN_KIND: Record<string, string> = { learn: '읽는 법 익히는 중', repair: '읽는 법 고치는 중' }
 
 type CheckResult = Awaited<ReturnType<typeof api.check>>
 
@@ -36,12 +37,13 @@ export default function Sources() {
     onSuccess: (result, id) => {
       setResults((all) => ({ ...all, [id]: result }))
       refresh()
+      if (result.repair_run) setParams({ run: String(result.repair_run) })
       if (result.new) client.invalidateQueries({ queryKey: ['exhibitions'] })
     },
     onError: (error, id) => setResults((all) => ({ ...all, [id]: { failed: error.message } })),
   })
   const agent = useMutation({
-    mutationFn: ({ id, kind }: { id: number; kind: 'learn' | 'repair' }) => (kind === 'learn' ? api.learn(id) : api.repair(id)),
+    mutationFn: (id: number) => api.retry(id),
     onSuccess: ({ run_id }) => {
       refresh()
       setParams({ run: String(run_id) })
@@ -83,7 +85,16 @@ export default function Sources() {
       )}
       {sources.isSuccess && sources.data.length > 0 && (
         <div className="table-wrap">
-          <table>
+          {/* Fixed columns: a row's changing text (확인 중…, 방금) must not move the others. */}
+          <table className="fixed">
+            <colgroup>
+              <col />
+              <col className="w-kind" />
+              <col className="w-status" />
+              <col className="w-count" />
+              <col className="w-when" />
+              <col className="w-actions" />
+            </colgroup>
             <thead>
               <tr>
                 <th scope="col">이름</th>
@@ -103,9 +114,9 @@ export default function Sources() {
                   source={source}
                   result={results[source.id]}
                   checking={check.isPending && check.variables === source.id}
-                  starting={agent.isPending && agent.variables?.id === source.id}
+                  starting={agent.isPending && agent.variables === source.id}
                   onCheck={() => check.mutate(source.id)}
-                  onAgent={(kind) => agent.mutate({ id: source.id, kind })}
+                  onRetry={() => agent.mutate(source.id)}
                   onWatch={(run) => setParams({ run: String(run) })}
                 />
               ))}
@@ -126,7 +137,7 @@ function SourceRow({
   checking,
   starting,
   onCheck,
-  onAgent,
+  onRetry,
   onWatch,
 }: {
   source: Source
@@ -134,11 +145,13 @@ function SourceRow({
   checking: boolean
   starting: boolean
   onCheck: () => void
-  onAgent: (kind: 'learn' | 'repair') => void
+  onRetry: () => void
   onWatch: (run: number) => void
 }) {
   const busy = source.active_run !== null
   const learned = source.skill_name !== null
+  // Learning and repairing start on their own; this shows only when that work failed.
+  const failed = !busy && (source.status === 'broken' || !learned)
   return (
     <>
       <tr>
@@ -159,21 +172,20 @@ function SourceRow({
         <td className="num">{source.exhibitions}</td>
         <td title={exact(source.last_fast_at)}>{when(source.last_fast_at)}</td>
         <td className="actions">
-          {busy ? (
+          {busy && (
             <button type="button" className="text-button" onClick={() => onWatch(source.active_run!)}>
-              실행 보기
+              작업 보기
             </button>
-          ) : (
-            <>
-              {learned && (
-                <button type="button" className="text-button" aria-disabled={checking || undefined} onClick={() => !checking && onCheck()}>
-                  {checking ? '확인하는 중…' : '확인'}
-                </button>
-              )}
-              <button type="button" className="text-button" disabled={starting} onClick={() => onAgent(learned ? 'repair' : 'learn')}>
-                {learned ? '수리' : '학습'}
-              </button>
-            </>
+          )}
+          {!busy && learned && source.status !== 'broken' && (
+            <button type="button" className="text-button" aria-disabled={checking || undefined} onClick={() => !checking && onCheck()}>
+              {checking ? '확인 중…' : '확인'}
+            </button>
+          )}
+          {failed && (
+            <button type="button" className="text-button" disabled={starting} onClick={onRetry}>
+              다시 시도
+            </button>
           )}
         </td>
       </tr>
@@ -191,7 +203,12 @@ function SourceRow({
 function CheckLine({ result }: { result: CheckResult | { failed: string } }) {
   if ('failed' in result) return <p className="error" role="alert">확인하지 못했습니다. ({result.failed})</p>
   if (result.busy) return <p className="muted">이미 확인하는 중입니다.</p>
-  if (!result.ok) return <p className="error">스크립트가 실패했습니다. 수리를 맡겨 보세요. ({result.error})</p>
+  if (!result.ok)
+    return (
+      <p className="error">
+        {result.repair_run ? '사이트를 읽지 못해 에이전트가 읽는 법을 고치고 있습니다.' : '사이트를 읽지 못했습니다.'} ({result.error})
+      </p>
+    )
   return (
     <p className="muted" role="status">
       <span className="num">{result.seconds?.toFixed(1)}</span>초, 목록 <span className="num">{result.listed ?? 0}</span>건 중 새 전시{' '}

@@ -32,6 +32,8 @@ def ingest(store, source, raw, *, judge=None, check_kind=False, today=None, loca
     today = today or domain.seoul_today()
     item = domain.clean_item(raw)
     page_url = canonical(public_url(item.pop('page_url')))
+    if domain.is_permanent(item):
+        domain.keep_permanent_for_a_month(item, today)
     if domain.has_ended(item, today) or not domain.assume_start(item, today):
         return {'status': 'skipped', 'reason': 'already_ended'}
     name = item['venue'] or (source['name'] if source['kind'] == 'venue_site' else '')

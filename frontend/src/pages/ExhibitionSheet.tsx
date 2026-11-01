@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api, type Place, type Region } from '../api'
-import { daysLeftLabel, period, when } from '../format'
+import { dateLong, daysLeftLabel, period, when } from '../format'
 import { Notice, Sheet, UndoBar } from '../ui'
 
 const REASONS: Record<string, string> = {
@@ -109,9 +109,22 @@ export default function ExhibitionSheet({ id, onClose }: { id: number; onClose: 
           <dl className="facts">
             <dt>기간</dt>
             <dd>
-              <span className="num">{period(item.start_date, item.end_date)}</span>
-              {daysLeftLabel(item.days_left) && <span className="days num"> {daysLeftLabel(item.days_left)}</span>}
-              {item.start_date_assumed && <span className="note">시작일은 발견한 날로 채웠습니다. 실제 시작일은 전시 페이지에서 확인하세요.</span>}
+              {item.permanent && !item.start_date ? (
+                <>
+                  <span>상설</span>
+                  <span className="note">
+                    기간이 정해지지 않은 전시라, 마지막으로 확인된 날부터 한 달({dateLong(item.end_date!)}까지) 보여 줍니다. 다시
+                    확인되면 한 달이 이어집니다.
+                  </span>
+                </>
+              ) : (
+                <>
+                  <span className="num">{period(item.start_date, item.end_date)}</span>
+                  {item.permanent && <span className="days"> 상설</span>}
+                  {!item.permanent && daysLeftLabel(item.days_left) && <span className="days num"> {daysLeftLabel(item.days_left)}</span>}
+                  {item.start_date_assumed && <span className="note">시작일은 발견한 날로 채웠습니다. 실제 시작일은 전시 페이지에서 확인하세요.</span>}
+                </>
+              )}
               {item.period_from_image && <span className="note">기간을 포스터에서 읽었습니다. 전시 페이지에서 확인하세요.</span>}
             </dd>
             <dt>장소</dt>

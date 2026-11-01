@@ -96,9 +96,37 @@ def test_ended_and_deleted_are_not_saved(store):
 
 
 def test_incomplete_period_waits_for_review(store):
-    result = ingest(store, source(store), reading(start_date='', end_date=''), today=TODAY)
+    result = ingest(store, source(store), reading(end_date=''), today=TODAY)   # a start without an end
     item = store.exhibition(result['id'])
     assert item['status'] == 'proposed' and item['review_reasons'] == ['period_incomplete']
+
+
+def test_no_period_at_all_is_permanent_for_a_month(store):
+    """2026-11-01, the user: 상설·상시 displays print no period; list them for a month from the sighting."""
+    result = ingest(store, source(store), reading(title='야외조각전시', start_date='', end_date=''), today=TODAY)
+    item = store.exhibition(result['id'])
+    assert item['status'] == 'candidate' and item['permanent']
+    assert (item['start_date'], item['start_date_assumed'], item['end_date']) == ('2026-11-01', True, '2026-12-01')
+
+
+def test_permanent_display_seen_again_runs_another_month(store):
+    from datetime import timedelta
+    from eqa import fast
+    src = source(store)
+    saved = ingest(store, src, reading(start_date='', end_date=''), today=TODAY)
+    later = TODAY + timedelta(days=20)
+    ingest(store, source(store, name='culture'), reading(start_date='', end_date='', page_url='https://example.org/e/4'),
+           today=later)
+    assert store.exhibition(saved['id'])['end_date'] == '2026-12-21'
+    with store.write():
+        store.extend_permanent(saved['id'], '2027-01-15')
+    assert store.exhibition(saved['id'])['end_date'] == '2027-01-15'
+
+
+def test_title_calling_itself_permanent_keeps_its_printed_end(store):
+    result = ingest(store, source(store), reading(title='레픽 아나돌의 최초 상설전시', end_date='2099-12-31'), today=TODAY)
+    item = store.exhibition(result['id'])
+    assert item['permanent'] and item['end_date'] == '2099-12-31'
 
 
 def test_script_path_screens_kind(store):

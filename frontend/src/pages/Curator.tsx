@@ -1,9 +1,9 @@
-import { useMemo, useRef, useState, type FormEvent } from 'react'
+import { useCallback, useMemo, useRef, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api, type Message, type RunEvent } from '../api'
 import { when } from '../format'
-import { AnswerText, Notice } from '../ui'
+import { AnswerText, Notice, UndoBar } from '../ui'
 import ExhibitionSheet from './ExhibitionSheet'
 
 const EXAMPLES = [
@@ -45,10 +45,30 @@ export default function Curator() {
     refetchInterval: 1500,
   })
 
+  // Deleting a question: gone from the list at once, with a few seconds to undo (2026-11-01).
+  const [removed, setRemoved] = useState<number | null>(null)
+  const remove = useMutation({
+    mutationFn: (id: number) => api.deleteThread(id),
+    onSuccess: (_, id) => {
+      setRemoved(id)
+      client.invalidateQueries({ queryKey: ['threads'] })
+      if (id === current) navigate('/curator')
+    },
+  })
+  const unremove = useMutation({
+    mutationFn: (id: number) => api.restoreThread(id),
+    onSuccess: () => {
+      setRemoved(null)
+      client.invalidateQueries({ queryKey: ['threads'] })
+    },
+  })
+
   const stop = useMutation({
     mutationFn: (runId: number) => api.stopRun(runId),
     onSettled: () => client.invalidateQueries({ queryKey: ['thread', current] }),
   })
+
+  const clearRemoved = useCallback(() => setRemoved(null), [])
 
   const ask = useMutation({
     mutationFn: (question: string) => (current ? api.followUp(current, question) : api.ask(question)),
@@ -79,6 +99,15 @@ export default function Curator() {
                   <span className="thread-title">{t.title}</span>
                   <span className="muted thread-when">{when(t.updated_at)}</span>
                 </Link>
+                <button
+                  type="button"
+                  className="text-button thread-delete"
+                  aria-label={`'${t.title}' 질문 지우기`}
+                  disabled={remove.isPending}
+                  onClick={() => remove.mutate(t.id)}
+                >
+                  지우기
+                </button>
               </li>
             ))}
           </ul>
@@ -119,6 +148,12 @@ export default function Curator() {
           {ask.isError && <p role="alert" className="error">질문을 보내지 못했습니다. ({ask.error.message})</p>}
         </div>
       </div>
+      {removed !== null && (
+        <div className="undo-float">
+          <UndoBar message="질문을 지웠습니다." onUndo={() => unremove.mutate(removed)} onDone={clearRemoved} />
+        </div>
+      )}
+      {remove.isError && <p role="alert" className="error">지우지 못했습니다. ({remove.error.message})</p>}
       {open && (
         <ExhibitionSheet
           id={open}

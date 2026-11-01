@@ -58,12 +58,14 @@ def _check(store, source_id, *, judge=None, today=None):
             results.append({'title': item.get('title'), **result})
         except Exception as exc:
             failures.append({'title': item.get('title'), 'error': '%s: %s' % (type(exc).__name__, str(exc)[:200])})
+    until = ((today or domain.seoul_today()) + domain.timedelta(days=domain.PERMANENT_DAYS)).isoformat()
     with store.write():
         for item in items:
             page = canonical(item['page_url'])
             exhibition_id = store.linked(source_id, page)
             if exhibition_id:
                 store.link(source_id, page, exhibition_id)
+                store.extend_permanent(exhibition_id, until)   # still listed: another month
     store.update_source(source_id, status='active', last_fast_at=now(), last_error=None)
     return {'ok': True, 'mode': mode, 'listed': len(items), 'new': len(new), 'list_seconds': list_seconds,
             'seconds': round(time.monotonic() - started, 2), 'results': results, 'failures': failures,

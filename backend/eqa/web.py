@@ -72,8 +72,11 @@ def add_source(body: NewSource, s: Store = Depends(store)):
     if body.kind == 'venue_site':
         with s.write():
             venue_id = s.venue_for(body.name, website=str(body.url))['id']
-    return s.source(s.add_source(str(body.url), body.name.strip(), body.kind, venue_id=venue_id,
-                                 schedule_days=body.schedule_days))
+    source_id = s.add_source(str(body.url), body.name.strip(), body.kind, venue_id=venue_id,
+                             schedule_days=body.schedule_days)
+    if not s.source(source_id)['skill_name']:   # a new source starts learning at once
+        runs.learn(source_id)
+    return s.source(source_id)
 
 
 @app.post('/api/sources/{source_id}/learn', status_code=202)
@@ -84,6 +87,15 @@ def learn(source_id: int, limit: int = 8):
 @app.post('/api/sources/{source_id}/repair', status_code=202)
 def repair(source_id: int):
     return _start(lambda: runs.repair(source_id))
+
+
+@app.post('/api/sources/{source_id}/retry', status_code=202)
+def retry(source_id: int, s: Store = Depends(store)):
+    """The one button the user sees when automatic work failed: learn again if never learned, else repair."""
+    source = s.source(source_id)
+    if source is None:
+        raise HTTPException(404, 'no_source')
+    return _start(lambda: runs.learn(source_id) if not source['skill_name'] else runs.repair(source_id))
 
 
 def _start(begin):
@@ -100,6 +112,8 @@ def check(source_id: int, s: Store = Depends(store)):
         result = fast.check(s, source_id, judge=Judge())
     except ValueError as exc:
         raise HTTPException(409, str(exc))
+    if result.get('needs_repair'):   # a failed check is repaired without being asked, as on schedule
+        result['repair_run'] = runs.repair(source_id)
     result['index'] = index.refresh(s)
     return result
 
@@ -143,7 +157,7 @@ async def run_events(run_id: int):
 @app.get('/api/exhibitions')
 def exhibitions(view: str = 'now', s: Store = Depends(store)):
     if view not in views.VIEWS:
-        raise HTTPException(422, 'view must be now, upcoming or review')
+        raise HTTPException(422, 'view must be now, upcoming, permanent or review')
     return {'view': view, 'counts': views.counts(s), 'items': views.exhibitions(s, view)}
 
 
@@ -239,6 +253,21 @@ def follow_up(thread_id: int, body: Question, s: Store = Depends(store)):
     if not body.question.strip():
         raise HTTPException(422, 'empty question')
     return {'thread_id': thread_id, 'run_id': runs.curate(thread_id, body.question.strip())}
+
+
+@app.delete('/api/curator/threads/{thread_id}')
+def delete_thread(thread_id: int, s: Store = Depends(store)):
+    """Out of the list at once; restorable for the undo window (and kept, not purged)."""
+    if not curator.set_deleted(s, thread_id, True):
+        raise HTTPException(404, 'no_thread')
+    return {'deleted': thread_id}
+
+
+@app.post('/api/curator/threads/{thread_id}/restore')
+def restore_thread(thread_id: int, s: Store = Depends(store)):
+    if not curator.set_deleted(s, thread_id, False):
+        raise HTTPException(404, 'no_thread')
+    return {'restored': thread_id}
 
 
 @app.get('/api/curator/threads/{thread_id}')

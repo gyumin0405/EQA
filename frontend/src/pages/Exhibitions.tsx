@@ -9,6 +9,7 @@ import ExhibitionSheet from './ExhibitionSheet'
 const VIEWS: { key: View; label: string; hint: string }[] = [
   { key: 'now', label: '지금 볼 수 있음', hint: '끝나는 날이 가까운 순서' },
   { key: 'upcoming', label: '곧 시작', hint: '여는 날이 가까운 순서' },
+  { key: 'permanent', label: '상설', hint: '기간이 정해지지 않은 상설·상시 전시. 확인된 날부터 한 달씩 보여 줍니다' },
   { key: 'review', label: '확인 필요', hint: '기간이나 장소를 확인하지 못해 목록에 올리지 않은 전시' },
 ]
 const EAGER = 6
@@ -129,7 +130,7 @@ export default function Exhibitions() {
         )}
         {list.isSuccess && items.length === 0 && !q && (
           <Notice
-            title={view === 'review' ? '확인할 전시가 없습니다.' : '아직 이 목록에 전시가 없습니다.'}
+            title={view === 'review' ? '확인할 전시가 없습니다.' : view === 'permanent' ? '상설 전시가 없습니다.' : '아직 이 목록에 전시가 없습니다.'}
             action={view === 'review' ? undefined : <Link to="/spaces">관심 공간 확인하기</Link>}
           >
             {view === 'review' ? '기간과 장소가 확인된 전시는 바로 목록에 올라갑니다.' : '관심 공간을 확인하면 새 전시가 이곳에 모입니다.'}
@@ -162,7 +163,7 @@ function hrefWith(params: URLSearchParams, id: number) {
 
 function PosterCard({ item, eager, href, onOpen }: { item: Card; eager: boolean; href: string; onOpen: () => void }) {
   const [loaded, setLoaded] = useState(false)
-  const left = daysLeftLabel(item.days_left)
+  const left = item.permanent ? '상설' : daysLeftLabel(item.days_left)
   return (
     <li className="card">
       <a
@@ -201,7 +202,10 @@ function PosterCard({ item, eager, href, onOpen }: { item: Card; eager: boolean;
           {item.venue ?? '장소 미확인'}
         </span>
         {left && (
-          <span className={`days num${item.days_left !== null && item.days_left <= 7 ? ' soon' : ''}`} title={period(item.start_date, item.end_date)}>
+          <span
+            className={`days num${!item.permanent && item.days_left !== null && item.days_left <= 7 ? ' soon' : ''}`}
+            title={item.permanent ? '상설 전시' : period(item.start_date, item.end_date)}
+          >
             {left}
           </span>
         )}

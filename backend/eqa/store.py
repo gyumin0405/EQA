@@ -81,6 +81,11 @@ SCHEMA = [
     ALTER TABLE venues ADD COLUMN address_url TEXT;
     UPDATE venues SET region_by='judge' WHERE region IS NOT NULL;
     """,
+    # version 6: permanent displays roll a month at a time; questions can be deleted (2026-11-01)
+    """
+    ALTER TABLE exhibitions ADD COLUMN permanent INTEGER NOT NULL DEFAULT 0;
+    ALTER TABLE curator_threads ADD COLUMN deleted_at TEXT;
+    """,
 ]
 
 
@@ -263,12 +268,13 @@ class Store:
         return self.db.execute(
             'INSERT INTO exhibitions (venue_id, venue_name, title, title_aliases, artists, start_date, end_date, '
             'start_date_assumed, period_from_image, description, status, review_reasons, auto_registered_at, '
-            'created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
+            'created_at, updated_at, permanent) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
             (item.get('venue_id'), item.get('venue'), item['title'], json.dumps(item.get('title_aliases') or [],
              ensure_ascii=False), json.dumps(item.get('artists') or [], ensure_ascii=False),
              item.get('start_date'), item.get('end_date'), int(bool(item.get('start_date_assumed'))),
              int(bool(item.get('period_from_image'))), item.get('description') or '', status,
-             json.dumps(review_reasons), stamp if auto_registered else None, stamp, stamp)).lastrowid
+             json.dumps(review_reasons), stamp if auto_registered else None, stamp, stamp,
+             int(bool(item.get('permanent'))))).lastrowid
 
     def merge_into(self, exhibition_id, item):
         """A new reading of a known exhibition: fill gaps, keep its review state.
@@ -281,11 +287,14 @@ class Store:
         start, assumed = old['start_date'], old['start_date_assumed']
         if assumed and domain.read_start(item):
             start, assumed = item['start_date'], False
+        end = old['end_date'] or item.get('end_date')
+        if old['permanent'] and assumed and item.get('end_date'):   # seen again: another month
+            end = max(end, item['end_date'])
         self.db.execute(
             'UPDATE exhibitions SET title_aliases=?, artists=?, start_date=?, start_date_assumed=?, end_date=?, '
             'description=?, updated_at=? WHERE id=?',
             (json.dumps(aliases, ensure_ascii=False), json.dumps(old['artists'] or item.get('artists') or [],
-             ensure_ascii=False), start, int(assumed), old['end_date'] or item.get('end_date'),
+             ensure_ascii=False), start, int(assumed), end,
              old['description'] if len(old['description']) >= len(item.get('description') or '') else item['description'],
              now(), exhibition_id))
 
@@ -362,6 +371,11 @@ class Store:
             self.db.execute("UPDATE exhibitions SET status='candidate', updated_at=? WHERE id=?", (now(), exhibition_id))
             self.db.execute('DELETE FROM suppressions WHERE identity=?', (domain.identity(item),))
 
+    def extend_permanent(self, exhibition_id, until):
+        """A permanent display seen again runs to `until` (a month from the sighting)."""
+        self.db.execute('UPDATE exhibitions SET end_date=max(coalesce(end_date, ?), ?) '
+                        'WHERE id=? AND permanent=1 AND start_date_assumed=1', (until, until, exhibition_id))
+
     def mark_reviewed(self, exhibition_id):
         with self.write():
             self.db.execute('UPDATE exhibitions SET reviewed_at=? WHERE id=?', (now(), exhibition_id))
@@ -432,5 +446,6 @@ def _exhibition(row):
         item[key] = json.loads(item[key])
     item['start_date_assumed'] = bool(item['start_date_assumed'])
     item['period_from_image'] = bool(item['period_from_image'])
+    item['permanent'] = bool(item['permanent'])
     item['venue'] = item['venue_name']
     return item

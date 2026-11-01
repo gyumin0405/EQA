@@ -91,4 +91,12 @@ def thread(store, thread_id):
 
 
 def threads(store):
-    return [dict(r) for r in store.db.execute('SELECT * FROM curator_threads ORDER BY updated_at DESC LIMIT 100')]
+    return [dict(r) for r in store.db.execute(
+        'SELECT * FROM curator_threads WHERE deleted_at IS NULL ORDER BY updated_at DESC LIMIT 100')]
+
+
+def set_deleted(store, thread_id, deleted):
+    """Delete (or undo deleting) a question thread. False when there is no such thread."""
+    with store.write():
+        return store.db.execute('UPDATE curator_threads SET deleted_at=? WHERE id=?',
+                                (now() if deleted else None, thread_id)).rowcount == 1

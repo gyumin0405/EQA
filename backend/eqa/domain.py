@@ -96,12 +96,38 @@ def related_venues(a_key, b_key):
     return short == long or (len(short) >= 3 and long.startswith(short))
 
 
+PERMANENT_WORDS = re.compile(r'상설|상시')
+PERMANENT_DAYS = 30
+
+
+def is_permanent(item):
+    """A standing or ongoing display (2026-11-01, the user): no period printed at all, or one that
+    calls itself 상설/상시. It is shown for a month from the day it is seen, and every sighting
+    extends that month, so one that disappears from its site leaves the list within a month.
+    """
+    if item.get('permanent'):
+        return True
+    return (not item.get('start_date') and not item.get('end_date')) or bool(PERMANENT_WORDS.search(item.get('title') or ''))
+
+
+def keep_permanent_for_a_month(item, today):
+    """Mark a permanent reading; without a printed end it runs to a month from today."""
+    item['permanent'] = True
+    if not item.get('end_date'):
+        if not item.get('start_date'):
+            item['start_date'], item['start_date_assumed'] = today.isoformat(), True
+        item['end_date'] = (today + timedelta(days=PERMANENT_DAYS)).isoformat()
+
+
 def identity(item):
     """Conservative exact metadata baseline, not general semantic deduplication.
 
-    An assumed start is the day it was found, not the exhibition's, so it is left out.
+    An assumed start is the day it was found, not the exhibition's, so it is left out; so is a
+    permanent one's rolling end.
     """
-    return json.dumps([str((read_start(item) if k == 'start_date' else item.get(k)) or '').strip().casefold()
+    rolling = item.get('permanent') and item.get('start_date_assumed')
+    return json.dumps([str((read_start(item) if k == 'start_date' else None if (k == 'end_date' and rolling)
+                            else item.get(k)) or '').strip().casefold()
                        for k in ('title', 'venue', 'start_date', 'end_date')]
                       + [sorted(str(x).strip().casefold() for x in item.get('artists') or [])],
                       ensure_ascii=False)

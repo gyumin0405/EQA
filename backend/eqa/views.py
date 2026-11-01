@@ -1,7 +1,7 @@
 """Read models for the screens: what each list shows, already filtered and ordered."""
 from . import domain
 
-VIEWS = ('now', 'upcoming', 'review')
+VIEWS = ('now', 'upcoming', 'permanent', 'review')
 
 
 def card(item, today):
@@ -12,11 +12,12 @@ def card(item, today):
             'start_date': None if item['start_date_assumed'] else item['start_date'], 'end_date': end,
             'days_left': days_left, 'poster': '/posters/%s.webp' % item['poster_id'] if item['poster_id'] else None,
             'auto_registered': bool(item['auto_registered_at']) and not item['reviewed_at'],
-            'review_reasons': item['review_reasons']}
+            'review_reasons': item['review_reasons'], 'permanent': item['permanent']}
 
 
 def exhibitions(store, view, today=None):
     """now: on view, ending soonest first. upcoming: not started, opening soonest first.
+    permanent: standing displays, by title (2026-11-01: kept apart from the dated ones).
     review: proposed ones waiting for the user, newest first."""
     today = today or domain.seoul_today()
     outside = store.outside_venue_ids()
@@ -26,6 +27,9 @@ def exhibitions(store, view, today=None):
         return [card(x, today) for x in items]
     items = [x for x in store.exhibitions(status='candidate')
              if not domain.has_ended(x, today) and x['venue_id'] not in outside]
+    if view == 'permanent':
+        return [card(x, today) for x in sorted((x for x in items if x['permanent']), key=lambda x: x['title'])]
+    items = [x for x in items if not x['permanent']]
     started = lambda x: x['start_date_assumed'] or not x['start_date'] or x['start_date'] <= today.isoformat()
     if view == 'now':
         items = sorted((x for x in items if started(x)), key=lambda x: (x['end_date'] or '9999', x['title']))
