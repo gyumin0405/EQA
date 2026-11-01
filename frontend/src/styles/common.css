@@ -181,8 +181,13 @@ table.fixed tbody th { white-space: nowrap; }
 .card > a > *, .card > .label { min-width: 0; max-width: 100%; }
 .mat { width: 100%; }
 .threads li { position: relative; }
-.threads li a { padding-right: 3.5em; }
-.thread-delete { position: absolute; right: 0; top: 8px; min-height: 28px; font-size: 13px; }
-@media (hover: hover) and (pointer: fine) { .thread-delete { opacity: 0; } .threads li:hover .thread-delete, .thread-delete:focus-visible { opacity: 1; } }
+.threads li a { padding-right: 36px; }
+/* An × at the middle right of each question (2026-11-01, the user: plainer than an underlined word). */
+.thread-delete { position: absolute; right: 0; top: 50%; transform: translateY(-50%); display: grid; place-items: center; width: 32px; height: 32px; min-height: 0; padding: 0; border: 0; background: none; color: var(--fg-2); cursor: pointer; }
+.thread-delete:hover, .thread-delete:focus-visible { color: var(--fg); }
+.thread-delete:disabled { cursor: default; }
+/* The undo word stays on one line ('되돌리/기' broke on narrow bars). */
+.undo > span { min-width: 0; }
+.undo .text-button { flex: none; white-space: nowrap; }
 .undo-float { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 500; width: min(420px, calc(100vw - 32px)); }
 .undo-float .undo { position: static; margin: 0; }
