@@ -131,6 +131,12 @@ class Store:
         self.db.execute('INSERT INTO venue_keys (key, venue_id) VALUES (?,?)', (key, cur.lastrowid))
         return dict(self.db.execute('SELECT * FROM venues WHERE id=?', (cur.lastrowid,)).fetchone())
 
+    def find_venue(self, name):
+        """The venue a name finds, without creating one."""
+        row = self.db.execute('SELECT v.* FROM venue_keys k JOIN venues v ON v.id=k.venue_id WHERE k.key=?',
+                              (domain.venue_identity(name),)).fetchone()
+        return dict(row) if row else None
+
     def venue(self, venue_id):
         row = self.db.execute('SELECT * FROM venues WHERE id=?', (venue_id,)).fetchone()
         return dict(row) if row else None
@@ -223,6 +229,12 @@ class Store:
             sql += ' AND venue_id=?'
             args.append(venue_id)
         return [_exhibition(r) for r in self.db.execute(sql + ' ORDER BY end_date, id', args)]
+
+    def same_period(self, start_date, end_date):
+        """Exhibitions anywhere printed with exactly this period (not deleted)."""
+        return [_exhibition(r) for r in self.db.execute(
+            "SELECT * FROM exhibitions WHERE start_date=? AND end_date=? AND start_date_assumed=0 "
+            "AND status<>'deleted' ORDER BY id", (start_date, end_date))]
 
     def linked(self, source_id, page_url):
         row = self.db.execute('SELECT exhibition_id FROM exhibition_links WHERE source_id=? AND page_url=?',
@@ -318,9 +330,17 @@ class Store:
 
     def absorb_exhibition(self, keep_id, drop_id):
         """Two rows found to be one exhibition: the second's reading, pages and poster join the first."""
-        drop = self.exhibition(drop_id)
+        keep, drop = self.exhibition(keep_id), self.exhibition(drop_id)
         with self.write():
             self.merge_into(keep_id, drop)
+            title = domain.plain_title(keep['title'], drop['title'])
+            if title != keep['title']:   # show the plain one; the tagged one stays an alias
+                aliases = [t for t in self.exhibition(keep_id)['title_aliases'] if t != title] + [keep['title']]
+                self.db.execute('UPDATE exhibitions SET title=?, title_aliases=? WHERE id=?',
+                                (title, json.dumps(aliases, ensure_ascii=False), keep_id))
+            if not keep['venue_id'] and drop['venue_id']:
+                self.db.execute('UPDATE exhibitions SET venue_id=?, venue_name=? WHERE id=?',
+                                (drop['venue_id'], drop['venue_name'], keep_id))
             self.db.execute('UPDATE exhibition_links SET exhibition_id=? WHERE exhibition_id=?', (keep_id, drop_id))
             self.db.execute('UPDATE exhibitions SET poster_id=coalesce(poster_id, ?) WHERE id=?',
                             (drop['poster_id'], keep_id))

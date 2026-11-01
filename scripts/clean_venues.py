@@ -33,28 +33,36 @@ def main(db_file, places_file):
     for kept, names in store.rekey_venues():
         print('-', kept, '<=', ', '.join(names))
 
-    print('\n## 2. 본관·분관 이름으로 두 번 저장된 같은 전시')
-    live = [e for e in store.exhibitions() if e['status'] != 'deleted' and e['venue_id']]
-    gone = set()
-    for e in live:
-        if e['id'] in gone:
-            continue
-        for v in store.related_venue_ids(e['venue_id']) - {e['venue_id']}:
-            for other in store.exhibitions(venue_id=v):
-                if other['status'] == 'deleted' or other['id'] in gone or other['id'] == e['id']:
-                    continue
-                here = {**other, 'venue_id': e['venue_id']}
-                same = domain.same_exhibition(e, here)
-                if not same and domain.worth_asking_same(e, here):   # as ingest does: the judge decides
-                    same = Judge().same_exhibition(e, other) >= MERGE_SAME
-                if same:
-                    keep, drop = sorted((e['id'], other['id']))
-                    print('- #%d %s (%s) <= #%d (%s)' % (keep, store.exhibition(keep)['title'],
-                                                         store.exhibition(keep)['venue'], drop,
-                                                         store.exhibition(drop)['venue']))
-                    store.absorb_exhibition(keep, drop)
-                    gone.add(drop)
-                    break
+    print('\n## 2. 두 번 저장된 같은 전시')
+    # A place named only in a leading title tag ('[서울시립미술관 서소문본관] ...').
+    with store.write():
+        for e in store.exhibitions():
+            tagged = store.find_venue(domain.venue_from_title(e['title'])) if not e['venue_id'] else None
+            if tagged:
+                store.db.execute('UPDATE exhibitions SET venue_id=?, venue_name=? WHERE id=?',
+                                 (tagged['id'], tagged['name'], e['id']))
+    # Every pair, the same venue included: rooms that became one venue left twins in it
+    # (2026-11-01: 군락, 소장품 시대의 장면들, ...). Same rules as ingest; doubtful pairs go to the judge.
+    live = [e for e in store.exhibitions() if e['status'] != 'deleted']
+    related = {e['venue_id']: store.related_venue_ids(e['venue_id']) for e in live if e['venue_id']}
+    gone, judge = set(), Judge()
+    for i, e in enumerate(live):
+        for other in live[i + 1:]:
+            if e['id'] in gone or other['id'] in gone:
+                continue
+            near = e['venue_id'] and other['venue_id'] in related[e['venue_id']]
+            here = {**other, 'venue_id': e['venue_id']} if near else other
+            same = near and domain.same_exhibition(e, here)
+            if not same and ((near and domain.worth_asking_same(e, here)) or domain.worth_asking_anywhere(e, other)):
+                same = judge.same_exhibition(e, other) >= MERGE_SAME
+            if same:
+                # The listed one stays (a proposed twin joins it), else the older.
+                keep, drop = sorted((e, other), key=lambda x: (x['status'] != 'candidate', x['id']))
+                print('- #%d %s (%s) <= #%d %s (%s)' % (keep['id'], keep['title'], keep['venue'], drop['id'],
+                                                        drop['title'], drop['venue']))
+                store.absorb_exhibition(keep['id'], drop['id'])
+                gone.add(drop['id'])
+    print('합친 쌍 %d, 판정 비용 $%.4f' % (len(gone), judge.spent_usd))
 
     print('\n## 3. 장소마다 서울 안인지 (주소, 지도)')
     venues = store.db.execute(

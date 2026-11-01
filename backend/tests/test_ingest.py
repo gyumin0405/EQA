@@ -201,3 +201,31 @@ def test_rekey_joins_rooms_of_one_venue_and_remove_skips_its_pages(store):
     store.remove_exhibition(lobby['id'], 'outside_seoul')
     assert store.exhibition(lobby['id']) is None
     assert store.skipped_pages(src['id']) == {'https://example.org/e/1'}
+
+
+def test_same_period_elsewhere_is_asked_about(store):
+    """2026-11-01: 《시선의 결》 at two spellings of one place stayed two exhibitions."""
+    first = ingest(store, source(store), reading(venue='노원아트뮤지엄 노원 문화예술회관', title='자치구 협력전시 《SeMA Collection: 시선의 결》'),
+                   today=TODAY)
+    judge = FakeJudge(same=0.95)
+    second = ingest(store, source(store, name='culture'),
+                    reading(venue='노원문화예술회관', title='서울시립미술관 & 노원문화재단 협력전시 《SeMA Collection: 시선의 결》',
+                            page_url='https://example.org/e/7'), judge=judge, check_kind=True, today=TODAY)
+    assert second == {'status': 'merged', 'id': first['id'], 'reason': 'judged_same'}
+
+
+def test_a_leading_place_tag_names_the_venue(store):
+    ingest(store, source(store), reading(venue='서울공예박물관', title='안동별궁, 시간의 겹'), today=TODAY)
+    tagged = ingest(store, source(store, name='culture'), reading(venue='', title='[서울공예박물관] 공예협력전시 [안동별궁, 시간의 겹]',
+                    page_url='https://example.org/e/8', start_date='2026-04-28'), today=TODAY)
+    assert store.exhibition(tagged['id'])['venue'] == '서울공예박물관'
+
+
+def test_absorbing_shows_the_title_without_a_place_tag(store):
+    a = ingest(store, source(store), reading(title='[서울기록원] 전시 [어느 도시의 탑승록]', venue='서울기록원'), today=TODAY)
+    b = ingest(store, source(store, name='visit'), reading(title='서울기록원 전시 : 어느 도시의 탑승록', venue='서울기록원',
+               page_url='https://example.org/e/5', start_date='2026-10-02'), today=TODAY)
+    store.absorb_exhibition(a['id'], b['id'])
+    kept = store.exhibition(a['id'])
+    assert kept['title'] == '서울기록원 전시 : 어느 도시의 탑승록'
+    assert '[서울기록원] 전시 [어느 도시의 탑승록]' in kept['title_aliases']

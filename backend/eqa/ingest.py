@@ -35,6 +35,8 @@ def ingest(store, source, raw, *, judge=None, check_kind=False, today=None, loca
     if domain.has_ended(item, today) or not domain.assume_start(item, today):
         return {'status': 'skipped', 'reason': 'already_ended'}
     name = item['venue'] or (source['name'] if source['kind'] == 'venue_site' else '')
+    if not name and store.find_venue(domain.venue_from_title(item['title'])):   # '[서울공예박물관] ...'
+        name = domain.venue_from_title(item['title'])
     with store.write():
         venue = store.venue_for(name) if name else None
         item['venue_id'] = venue['id'] if venue else None
@@ -74,6 +76,15 @@ def ingest(store, source, raw, *, judge=None, check_kind=False, today=None, loca
             return {'status': 'skipped', 'reason': 'not_an_exhibition'}
         for other in neighbours:
             if domain.worth_asking_same(item, other) and judge.same_exhibition(item, other) >= MERGE_SAME:
+                with store.write():
+                    store.merge_into(other['id'], item)
+                    store.link(source['id'], page_url, other['id'])
+                return {'status': 'merged', 'id': other['id'], 'reason': 'judged_same'}
+        # The same printed period elsewhere: places are written too many ways to trust apart.
+        near = {other['id'] for other in neighbours}
+        for other in store.same_period(item.get('start_date'), item.get('end_date')):
+            if (other['id'] not in near and domain.worth_asking_anywhere(item, other)
+                    and judge.same_exhibition(item, other) >= MERGE_SAME):
                 with store.write():
                     store.merge_into(other['id'], item)
                     store.link(source['id'], page_url, other['id'])

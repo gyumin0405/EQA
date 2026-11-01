@@ -159,6 +159,30 @@ def worth_asking_same(item, other):
     return other.get('end_date') == item['end_date'] and shared_title(item, other)
 
 
+def worth_asking_anywhere(item, other):
+    """The very same printed period and a shared piece of title: worth asking even when the
+    places read differently (2026-11-01: '노원아트뮤지엄 노원 문화예술회관 노원아트 갤러리' and
+    '노원문화예술회관' held one 《시선의 결》). Both dates must be printed, not assumed; the judge decides.
+    """
+    if not (read_start(item) and item.get('end_date')) or same_exhibition(item, other):
+        return False
+    return ((read_start(other), other.get('end_date')) == (read_start(item), item['end_date'])
+            and shared_title(item, other))
+
+
+def venue_from_title(title):
+    """'[서울공예박물관] 공예협력전시 [...]' -> '서울공예박물관': a portal's leading tag naming the place."""
+    match = LEADING_TAG.match(title or '')
+    return match.group(0).strip()[1:-1].strip() if match else ''
+
+
+def plain_title(a, b):
+    """Of two titles for one exhibition, the one to show: without a leading place tag if possible."""
+    if LEADING_TAG.match(a or '') and not LEADING_TAG.match(b or ''):
+        return b
+    return a
+
+
 def auto_register_blockers(item, *, venue_known, dismissed_before, today):
     """Why an exhibition may not go on the list unreviewed; empty when it may.
 
