@@ -84,4 +84,12 @@ python extract.py detail <url>    -> stdout: JSON object for one exhibition page
 - Portals list nationwide; artbava's `tags[0]` is the region. Filter by Seoul in the script when the
   source exposes it.
 - An end date with no start date is fine: leave the start empty.
+- **Listings filed by month** (네오룩 `archives/YYYYMM`, 서울 관광 포털 `selectedMonth=YYYYMM`): the
+  script computes this month (and next month, for upcoming shows) from today's date in Seoul
+  (`datetime.now(timezone(timedelta(hours=9)))`). Never hard-code the month of the day you learned it.
+- **Filter at the source when it can:** if the listing has a region, category or "current" filter
+  in its URL or endpoint, use it in the script (Seoul only, exhibitions only, current + upcoming)
+  instead of fetching everything and filtering afterwards.
+- **`list` must never fan out to detail pages.** When the listing row already carries title, URL, venue, dates and poster, emit them and leave `description` / `artists` empty — the app fetches `detail` only for exhibitions it has not seen yet. A `list` that re-reads every detail page is the most common way a working skill turns slow and rate-limited.
+- Cut-off dates are Korean dates: compare `end_date` with today in Seoul, not the host clock, or a UTC runner drops shows that end today. Use `timezone(timedelta(hours=9))` (Korea has no daylight saving); `zoneinfo` fails on Windows, which ships without tzdata.
 - `skill_manage create` refuses descriptions over 60 characters.

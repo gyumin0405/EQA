@@ -226,10 +226,27 @@ class Store:
             self.db.execute('UPDATE exhibitions SET reviewed_at=? WHERE id=?', (now(), exhibition_id))
 
     # runs ---------------------------------------------------------------------------------
-    def start_run(self, kind, source_id=None):
+    def start_run(self, kind, source_id=None, *, status='running'):
         with self.write():
             return self.db.execute('INSERT INTO runs (kind, source_id, status, started_at) VALUES (?,?,?,?)',
-                                   (kind, source_id, 'running', now())).lastrowid
+                                   (kind, source_id, status, now())).lastrowid
+
+    def set_run_status(self, run_id, status):
+        with self.write():
+            self.db.execute('UPDATE runs SET status=?, started_at=? WHERE id=?', (status, now(), run_id))
+
+    def pending_run(self, source_id):
+        row = self.db.execute("SELECT id FROM runs WHERE source_id=? AND status IN ('queued','running') "
+                              "AND kind IN ('learn','repair') ORDER BY id DESC LIMIT 1", (source_id,)).fetchone()
+        return row['id'] if row else None
+
+    def interrupt_unfinished_runs(self):
+        """At start-up nothing is running yet: runs left queued or running belong to a stopped app."""
+        with self.write():
+            self.db.execute("UPDATE runs SET status='failed', ended_at=?, error='app_restarted' "
+                            "WHERE status IN ('queued','running')", (now(),))
+            self.db.execute("UPDATE sources SET status=CASE WHEN skill_name IS NULL THEN 'new' ELSE 'broken' END, "
+                            "last_error='app restarted during an agent run' WHERE status='learning'")
 
     def add_event(self, run_id, seq, t, kind, tool=None, text=None):
         with self.write():

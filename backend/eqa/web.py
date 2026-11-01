@@ -8,8 +8,8 @@ from fastapi import Depends, FastAPI, HTTPException
 from fastapi.responses import FileResponse, StreamingResponse
 from pydantic import BaseModel, HttpUrl
 
-from . import config, fast
-from .hermes.runs import Busy, RunManager
+from . import config, fast, scheduler
+from .hermes.runs import RunManager
 from .judge import Judge
 from .store import Store
 
@@ -19,8 +19,13 @@ runs = RunManager()
 @asynccontextmanager
 async def lifespan(app):
     config.DATA.mkdir(parents=True, exist_ok=True)
-    Store(config.db_path()).close()   # migrate once at start
+    s = Store(config.db_path())   # migrate once at start
+    s.interrupt_unfinished_runs()
+    s.close()
+    task = asyncio.create_task(scheduler.loop(runs)) if config.SCHEDULE else None
     yield
+    if task:
+        task.cancel()
 
 
 app = FastAPI(title='EQA', lifespan=lifespan)
@@ -76,8 +81,6 @@ def repair(source_id: int):
 def _start(begin):
     try:
         return {'run_id': begin()}
-    except Busy as exc:
-        raise HTTPException(409, str(exc))
     except ValueError as exc:
         raise HTTPException(404, str(exc))
 

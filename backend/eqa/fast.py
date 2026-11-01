@@ -19,7 +19,8 @@ def check(store, source_id, *, judge=None, today=None):
         if not items:
             raise runner.ScriptError('script returned no exhibitions')
     except runner.ScriptError as exc:
-        store.update_source(source_id, status='broken', last_error=str(exc)[:500])
+        # The attempt counts as this period's check; the repair run takes it from here.
+        store.update_source(source_id, status='broken', last_error=str(exc)[:500], last_fast_at=now())
         return {'ok': False, 'needs_repair': True, 'error': str(exc)[:500]}
     known = store.known_pages(source_id) | store.skipped_pages(source_id)
     new = [i for i in items if canonical(i['page_url']) not in known]

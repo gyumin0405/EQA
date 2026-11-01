@@ -14,9 +14,6 @@ from . import prompts
 WORKER = Path(__file__).with_name('worker.py')
 
 
-class Busy(Exception):
-    pass
-
 
 @lru_cache(maxsize=1)
 def hermes_runtime():
@@ -32,52 +29,76 @@ def hermes_runtime():
     return str(python), env
 
 
+LANGUAGE_HOSTS = {'www', 'korean', 'kr', 'ko', 'en', 'eng', 'm'}
+PUBLIC_SUFFIXES = {'com', 'net', 'org', 'kr', 'co', 'go', 'or', 'ac', 're', 'ne'}
+
+
 def skill_name_for(source):
-    host = re.sub(r'^www\.', '', re.sub(r'^https?://', '', source['url']).split('/')[0])
-    slug = re.sub(r'[^a-z0-9]+', '-', host.split('.')[0].lower()).strip('-')[:40] or 'source'
+    """venue-<site>: korean.visitseoul.net -> visitseoul, culture.seoul.go.kr -> culture-seoul."""
+    host = re.sub(r'^https?://', '', source['url']).split('/')[0].split(':')[0].lower()
+    labels = [x for x in host.split('.') if x not in LANGUAGE_HOSTS]
+    while len(labels) > 1 and labels[-1] in PUBLIC_SUFFIXES:
+        labels.pop()
+    slug = re.sub(r'[^a-z0-9]+', '-', '-'.join(labels)).strip('-')[:40] or 'source'
     return 'venue-' + slug
 
 
 class RunManager:
-    """Scout runs one at a time: two agents must not share one Hermes home."""
+    """Scout runs one at a time (two agents must not share one Hermes home); the rest wait in a queue."""
 
     def __init__(self):
         self.lock = threading.Lock()
         self.active = {}   # run_id -> Popen
+        self.queue = []    # run_ids waiting, oldest first
 
     def learn(self, source_id, *, limit=8):
-        return self._start('learn', source_id, lambda source: prompts.learn(source, skill_name_for(source), limit))
+        return self._enqueue('learn', source_id, lambda source: prompts.learn(source, skill_name_for(source), limit))
 
     def repair(self, source_id):
-        return self._start('repair', source_id, lambda source: prompts.repair(source, source['last_error']))
+        return self._enqueue('repair', source_id, lambda source: prompts.repair(source, source['last_error']))
 
-    def _start(self, kind, source_id, prompt_for):
-        with self.lock:
-            if self.active:
-                raise Busy('another agent run is in progress')
-            store = Store(config.db_path())
+    def _enqueue(self, kind, source_id, prompt_for):
+        """The run id; an existing waiting or running run of this source is returned instead of a second one."""
+        store = Store(config.db_path())
+        try:
             source = store.source(source_id)
             if source is None:
-                store.close()
                 raise ValueError('no_source')
-            run_id = store.start_run(kind, source_id)
-            store.update_source(source_id, status='learning')
+            pending = store.pending_run(source_id)
+            if pending:
+                return pending
+            run_id = store.start_run(kind, source_id, status='queued')
             job = {'role': 'scout', 'prompt': prompt_for(source), 'task_id': 'eqa-run-%d' % run_id}
+        finally:
+            store.close()
+        folder = config.DATA / 'runs'
+        folder.mkdir(parents=True, exist_ok=True)
+        (folder / ('%d.job.json' % run_id)).write_text(json.dumps(job, ensure_ascii=False), encoding='utf-8')
+        with self.lock:
+            self.queue.append(run_id)
+        self._launch_next()
+        return run_id
+
+    def _launch_next(self):
+        with self.lock:
+            if self.active or not self.queue:
+                return
+            run_id = self.queue.pop(0)
+            store = Store(config.db_path())
+            run = store.run(run_id)
+            store.set_run_status(run_id, 'running')
+            store.update_source(run['source_id'], status='learning')
             store.close()
             folder = config.DATA / 'runs'
-            folder.mkdir(parents=True, exist_ok=True)
-            job_file = folder / ('%d.job.json' % run_id)
-            job_file.write_text(json.dumps(job, ensure_ascii=False), encoding='utf-8')
             python, env = hermes_runtime()
             work = config.DATA / 'work'
             work.mkdir(parents=True, exist_ok=True)
             stderr = open(folder / ('%d.stderr.log' % run_id), 'w', encoding='utf-8')
-            process = subprocess.Popen([python, str(WORKER), str(job_file)], stdin=subprocess.DEVNULL,
-                                       stdout=subprocess.PIPE, stderr=stderr, env=env, cwd=work,
-                                       encoding='utf-8', errors='replace')
+            process = subprocess.Popen([python, str(WORKER), str(folder / ('%d.job.json' % run_id))],
+                                       stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=stderr, env=env,
+                                       cwd=work, encoding='utf-8', errors='replace')
             self.active[run_id] = process
-        threading.Thread(target=self._follow, args=(run_id, source_id, process, stderr), daemon=True).start()
-        return run_id
+        threading.Thread(target=self._follow, args=(run_id, run['source_id'], process, stderr), daemon=True).start()
 
     def _follow(self, run_id, source_id, process, stderr):
         store = Store(config.db_path())
@@ -111,9 +132,16 @@ class RunManager:
             stderr.close()
             with self.lock:
                 self.active.pop(run_id, None)
+            self._launch_next()
 
     def stop(self, run_id):
         with self.lock:
+            if run_id in self.queue:
+                self.queue.remove(run_id)
+                store = Store(config.db_path())
+                store.finish_run(run_id, 'stopped', error='removed from the queue')
+                store.close()
+                return True
             process = self.active.get(run_id)
         if process is None:
             return False

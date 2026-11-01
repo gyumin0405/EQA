@@ -6,6 +6,7 @@ ROOT = Path(__file__).resolve().parents[2]
 DATA = Path(os.environ.get('EQA_DATA') or ROOT / 'data')
 SKILLS = Path(os.environ.get('EQA_SKILLS') or ROOT / 'skills')
 HERMES_HOME = Path(os.environ.get('EQA_HERMES_HOME') or ROOT / '.hermes-home')
+SCHEDULE = os.environ.get('EQA_SCHEDULE', '1') != '0'
 HERMES_INSTALL = Path(os.environ.get('EQA_HERMES_INSTALL') or Path(os.environ.get('LOCALAPPDATA', '')) / 'hermes')
 
 
