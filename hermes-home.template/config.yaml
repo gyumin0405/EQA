@@ -1,0 +1,33 @@
+# EQA's own Hermes home. Only what EQA changes; Hermes fills the rest from its defaults.
+# scripts/setup_hermes_home.py copies this to .hermes-home/config.yaml and replaces {ROOT} and {PYTHON}.
+model:
+  default: "deepseek-ai/deepseek-v4.1-flash-1017"
+  provider: "custom"
+  base_url: "https://api-sf1.deploy.com/api/v1"
+  # The key is passed by the worker from DEPLOY_API_KEY, never guessed from fallbacks.
+
+terminal:
+  # Scratch work stays inside the project (Phase 0: an inherited C:\workspace leaked files there).
+  cwd: "{ROOT}/data/work"
+
+skills:
+  # Skills the agent creates land in the repository, under git.
+  create_dir: "{ROOT}/skills"
+  creation_nudge_interval: 0
+
+curator:
+  # Venue skills run from the app, not from chat, so Hermes would see them as unused and archive them.
+  enabled: false
+
+memory:
+  memory_enabled: false
+  user_profile_enabled: false
+
+mcp_servers:
+  eqa:
+    command: "{PYTHON}"
+    args: ["-X", "utf8", "-m", "eqa.mcp_server"]
+    env:
+      PYTHONUTF8: "1"
+      EQA_DATA: "{ROOT}/data"
+      EQA_SKILLS: "{ROOT}/skills"

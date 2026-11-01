@@ -1,0 +1,11 @@
+.env
+.venv/
+.hermes-home/
+data/
+spike/data/
+__pycache__/
+*.egg-info/
+.pytest_cache/
+*.log
+skills/*/scripts/*.json
+skills/*/scripts/*.bak.py

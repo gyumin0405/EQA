@@ -1,0 +1,278 @@
+"""SQLite store. One file shared by the web app and the MCP server process (WAL mode)."""
+import json
+import sqlite3
+from datetime import datetime, timezone
+
+from . import domain
+
+SCHEMA = [
+    # version 1
+    """
+    CREATE TABLE venues (
+        id INTEGER PRIMARY KEY, name TEXT NOT NULL, website TEXT, address TEXT, district TEXT,
+        created_at TEXT NOT NULL, dismissed_at TEXT);
+    CREATE TABLE venue_keys (key TEXT PRIMARY KEY, venue_id INTEGER NOT NULL REFERENCES venues(id));
+    CREATE TABLE sources (
+        id INTEGER PRIMARY KEY, kind TEXT NOT NULL CHECK (kind IN ('portal','venue_site')),
+        url TEXT NOT NULL UNIQUE, name TEXT NOT NULL, venue_id INTEGER REFERENCES venues(id),
+        schedule_days INTEGER NOT NULL DEFAULT 7,
+        status TEXT NOT NULL DEFAULT 'new' CHECK (status IN ('new','learning','active','broken','paused')),
+        skill_name TEXT, last_fast_at TEXT, last_learn_at TEXT, last_error TEXT, created_at TEXT NOT NULL);
+    CREATE TABLE posters (
+        id TEXT PRIMARY KEY, width INTEGER, height INTEGER, origin_url TEXT, phash TEXT,
+        confidence REAL, created_at TEXT NOT NULL);
+    CREATE TABLE exhibitions (
+        id INTEGER PRIMARY KEY, venue_id INTEGER REFERENCES venues(id), venue_name TEXT,
+        title TEXT NOT NULL, title_aliases TEXT NOT NULL DEFAULT '[]', artists TEXT NOT NULL DEFAULT '[]',
+        start_date TEXT, end_date TEXT, start_date_assumed INTEGER NOT NULL DEFAULT 0,
+        period_from_image INTEGER NOT NULL DEFAULT 0, description TEXT NOT NULL DEFAULT '',
+        status TEXT NOT NULL CHECK (status IN ('proposed','candidate','deleted')),
+        review_reasons TEXT NOT NULL DEFAULT '[]', auto_registered_at TEXT, reviewed_at TEXT,
+        poster_id TEXT REFERENCES posters(id), created_at TEXT NOT NULL, updated_at TEXT NOT NULL);
+    CREATE TABLE exhibition_links (
+        source_id INTEGER NOT NULL REFERENCES sources(id), page_url TEXT NOT NULL,
+        exhibition_id INTEGER NOT NULL REFERENCES exhibitions(id),
+        first_seen_at TEXT NOT NULL, last_seen_at TEXT NOT NULL, PRIMARY KEY (source_id, page_url));
+    CREATE TABLE suppressions (identity TEXT PRIMARY KEY, title TEXT, created_at TEXT NOT NULL);
+    CREATE TABLE runs (
+        id INTEGER PRIMARY KEY, kind TEXT NOT NULL CHECK (kind IN ('learn','repair','fast','curate')),
+        source_id INTEGER REFERENCES sources(id),
+        status TEXT NOT NULL CHECK (status IN ('queued','running','completed','failed','stopped')),
+        started_at TEXT NOT NULL, ended_at TEXT, tool_calls INTEGER NOT NULL DEFAULT 0,
+        summary TEXT, error TEXT);
+    CREATE TABLE run_events (
+        run_id INTEGER NOT NULL REFERENCES runs(id), seq INTEGER NOT NULL, t REAL NOT NULL,
+        type TEXT NOT NULL, tool TEXT, text TEXT, PRIMARY KEY (run_id, seq));
+    CREATE INDEX exhibitions_venue ON exhibitions(venue_id, end_date);
+    """,
+    # version 2: pages judged not worth saving are not asked about again on every check
+    """
+    CREATE TABLE skipped_pages (
+        source_id INTEGER NOT NULL REFERENCES sources(id), page_url TEXT NOT NULL, reason TEXT NOT NULL,
+        skipped_at TEXT NOT NULL, PRIMARY KEY (source_id, page_url));
+    """,
+]
+
+
+def now():
+    return datetime.now(timezone.utc).isoformat(timespec='seconds')
+
+
+class Store:
+    def __init__(self, path):
+        self.db = sqlite3.connect(str(path), timeout=30, isolation_level=None, check_same_thread=False)
+        self.db.row_factory = sqlite3.Row
+        self.db.execute('PRAGMA journal_mode=WAL')
+        self.db.execute('PRAGMA foreign_keys=ON')
+        self.migrate()
+
+    def migrate(self):
+        version = self.db.execute('PRAGMA user_version').fetchone()[0]
+        for number, script in enumerate(SCHEMA[version:], start=version + 1):
+            self.db.executescript('BEGIN IMMEDIATE;' + script + 'PRAGMA user_version=%d; COMMIT;' % number)
+
+    def write(self):
+        """`with store.write():` — one immediate transaction, safe across processes."""
+        return _Transaction(self.db)
+
+    def close(self):
+        self.db.close()
+
+    # venues -------------------------------------------------------------------------------
+    def venue_for(self, name, *, website=None):
+        """The venue a name finds, creating it on first sight. None for an empty name."""
+        key = domain.venue_identity(name)
+        if not key:
+            return None
+        row = self.db.execute('SELECT v.* FROM venue_keys k JOIN venues v ON v.id=k.venue_id WHERE k.key=?',
+                              (key,)).fetchone()
+        if row:
+            if website and not row['website']:
+                self.db.execute('UPDATE venues SET website=? WHERE id=?', (website, row['id']))
+            return dict(row)
+        cur = self.db.execute('INSERT INTO venues (name, website, created_at) VALUES (?,?,?)',
+                              (name.strip(), website, now()))
+        self.db.execute('INSERT INTO venue_keys (key, venue_id) VALUES (?,?)', (key, cur.lastrowid))
+        return dict(self.db.execute('SELECT * FROM venues WHERE id=?', (cur.lastrowid,)).fetchone())
+
+    def venue(self, venue_id):
+        row = self.db.execute('SELECT * FROM venues WHERE id=?', (venue_id,)).fetchone()
+        return dict(row) if row else None
+
+    # sources ------------------------------------------------------------------------------
+    def add_source(self, url, name, kind, *, venue_id=None, schedule_days=7):
+        with self.write():
+            row = self.db.execute('SELECT id FROM sources WHERE url=?', (url,)).fetchone()
+            if row:
+                return row['id']
+            return self.db.execute(
+                'INSERT INTO sources (kind,url,name,venue_id,schedule_days,created_at) VALUES (?,?,?,?,?,?)',
+                (kind, url, name, venue_id, schedule_days, now())).lastrowid
+
+    def source(self, source_id):
+        row = self.db.execute('SELECT * FROM sources WHERE id=?', (source_id,)).fetchone()
+        return dict(row) if row else None
+
+    def source_by_url(self, url):
+        row = self.db.execute('SELECT * FROM sources WHERE url=?', (url,)).fetchone()
+        return dict(row) if row else None
+
+    def sources(self):
+        return [dict(r) for r in self.db.execute('SELECT * FROM sources ORDER BY id')]
+
+    def update_source(self, source_id, **fields):
+        allowed = {'status', 'skill_name', 'last_fast_at', 'last_learn_at', 'last_error', 'schedule_days', 'name'}
+        if not fields or set(fields) - allowed:
+            raise ValueError('unknown_source_field')
+        with self.write():
+            self.db.execute('UPDATE sources SET %s WHERE id=?' % ','.join('%s=?' % k for k in fields),
+                            (*fields.values(), source_id))
+
+    # exhibitions --------------------------------------------------------------------------
+    def exhibition(self, exhibition_id):
+        row = self.db.execute('SELECT * FROM exhibitions WHERE id=?', (exhibition_id,)).fetchone()
+        return _exhibition(row) if row else None
+
+    def exhibitions(self, *, status=None, venue_id=None):
+        sql, args = 'SELECT * FROM exhibitions WHERE 1=1', []
+        if status:
+            sql += ' AND status=?'
+            args.append(status)
+        if venue_id:
+            sql += ' AND venue_id=?'
+            args.append(venue_id)
+        return [_exhibition(r) for r in self.db.execute(sql + ' ORDER BY end_date, id', args)]
+
+    def linked(self, source_id, page_url):
+        row = self.db.execute('SELECT exhibition_id FROM exhibition_links WHERE source_id=? AND page_url=?',
+                              (source_id, page_url)).fetchone()
+        return row['exhibition_id'] if row else None
+
+    def known_pages(self, source_id):
+        return {r['page_url'] for r in self.db.execute('SELECT page_url FROM exhibition_links WHERE source_id=?',
+                                                       (source_id,))}
+
+    def skip_page(self, source_id, page_url, reason):
+        with self.write():
+            self.db.execute('INSERT OR REPLACE INTO skipped_pages (source_id, page_url, reason, skipped_at) '
+                            'VALUES (?,?,?,?)', (source_id, page_url, reason, now()))
+
+    def skipped_pages(self, source_id):
+        return {r['page_url'] for r in self.db.execute('SELECT page_url FROM skipped_pages WHERE source_id=?',
+                                                       (source_id,))}
+
+    def is_suppressed(self, item):
+        return self.db.execute('SELECT 1 FROM suppressions WHERE identity=?',
+                               (domain.identity(item),)).fetchone() is not None
+
+    def insert_exhibition(self, item, *, status, review_reasons, auto_registered):
+        stamp = now()
+        return self.db.execute(
+            'INSERT INTO exhibitions (venue_id, venue_name, title, title_aliases, artists, start_date, end_date, '
+            'start_date_assumed, period_from_image, description, status, review_reasons, auto_registered_at, '
+            'created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
+            (item.get('venue_id'), item.get('venue'), item['title'], json.dumps(item.get('title_aliases') or [],
+             ensure_ascii=False), json.dumps(item.get('artists') or [], ensure_ascii=False),
+             item.get('start_date'), item.get('end_date'), int(bool(item.get('start_date_assumed'))),
+             int(bool(item.get('period_from_image'))), item.get('description') or '', status,
+             json.dumps(review_reasons), stamp if auto_registered else None, stamp, stamp)).lastrowid
+
+    def merge_into(self, exhibition_id, item):
+        """A new reading of a known exhibition: fill gaps, keep its review state.
+
+        A real start replaces an assumed one (2026-10-17); a reading under another title is kept
+        as an alias (2026-09-24).
+        """
+        old = self.exhibition(exhibition_id)
+        aliases = list(dict.fromkeys(old['title_aliases'] + ([item['title']] if item['title'] != old['title'] else [])))
+        start, assumed = old['start_date'], old['start_date_assumed']
+        if assumed and domain.read_start(item):
+            start, assumed = item['start_date'], False
+        self.db.execute(
+            'UPDATE exhibitions SET title_aliases=?, artists=?, start_date=?, start_date_assumed=?, end_date=?, '
+            'description=?, updated_at=? WHERE id=?',
+            (json.dumps(aliases, ensure_ascii=False), json.dumps(old['artists'] or item.get('artists') or [],
+             ensure_ascii=False), start, int(assumed), old['end_date'] or item.get('end_date'),
+             old['description'] if len(old['description']) >= len(item.get('description') or '') else item['description'],
+             now(), exhibition_id))
+
+    def link(self, source_id, page_url, exhibition_id):
+        stamp = now()
+        self.db.execute(
+            'INSERT INTO exhibition_links (source_id, page_url, exhibition_id, first_seen_at, last_seen_at) '
+            'VALUES (?,?,?,?,?) ON CONFLICT (source_id, page_url) DO UPDATE SET last_seen_at=excluded.last_seen_at',
+            (source_id, page_url, exhibition_id, stamp, stamp))
+
+    def set_poster(self, exhibition_id, poster):
+        with self.write():
+            self.db.execute('INSERT OR IGNORE INTO posters (id,width,height,origin_url,phash,confidence,created_at) '
+                            'VALUES (?,?,?,?,?,?,?)', (poster['id'], poster['width'], poster['height'],
+                                                       poster['origin_url'], poster['phash'], poster.get('confidence'), now()))
+            self.db.execute('UPDATE exhibitions SET poster_id=? WHERE id=? AND poster_id IS NULL',
+                            (poster['id'], exhibition_id))
+
+    def delete_exhibition(self, exhibition_id):
+        """Deleting is not a dislike; a minimal identity record stops it coming back."""
+        item = self.exhibition(exhibition_id)
+        if item is None:
+            raise ValueError('no_exhibition')
+        with self.write():
+            self.db.execute('UPDATE exhibitions SET status=?, updated_at=? WHERE id=?', ('deleted', now(), exhibition_id))
+            self.db.execute('INSERT OR IGNORE INTO suppressions (identity, title, created_at) VALUES (?,?,?)',
+                            (domain.identity(item), item['title'], now()))
+
+    def mark_reviewed(self, exhibition_id):
+        with self.write():
+            self.db.execute('UPDATE exhibitions SET reviewed_at=? WHERE id=?', (now(), exhibition_id))
+
+    # runs ---------------------------------------------------------------------------------
+    def start_run(self, kind, source_id=None):
+        with self.write():
+            return self.db.execute('INSERT INTO runs (kind, source_id, status, started_at) VALUES (?,?,?,?)',
+                                   (kind, source_id, 'running', now())).lastrowid
+
+    def add_event(self, run_id, seq, t, kind, tool=None, text=None):
+        with self.write():
+            self.db.execute('INSERT INTO run_events (run_id, seq, t, type, tool, text) VALUES (?,?,?,?,?,?)',
+                            (run_id, seq, t, kind, tool, (text or '')[:2000]))
+
+    def finish_run(self, run_id, status, *, tool_calls=0, summary=None, error=None):
+        with self.write():
+            self.db.execute('UPDATE runs SET status=?, ended_at=?, tool_calls=?, summary=?, error=? WHERE id=?',
+                            (status, now(), tool_calls, json.dumps(summary, ensure_ascii=False) if summary else None,
+                             error, run_id))
+
+    def run(self, run_id):
+        row = self.db.execute('SELECT * FROM runs WHERE id=?', (run_id,)).fetchone()
+        return dict(row) if row else None
+
+    def events(self, run_id, after=-1):
+        return [dict(r) for r in self.db.execute('SELECT * FROM run_events WHERE run_id=? AND seq>? ORDER BY seq',
+                                                 (run_id, after))]
+
+
+class _Transaction:
+    def __init__(self, db):
+        self.db = db
+
+    def __enter__(self):
+        if not self.db.in_transaction:
+            self.db.execute('BEGIN IMMEDIATE')
+            self.owner = True
+        else:
+            self.owner = False
+        return self.db
+
+    def __exit__(self, kind, value, trace):
+        if self.owner:
+            self.db.execute('ROLLBACK' if kind else 'COMMIT')
+
+
+def _exhibition(row):
+    item = dict(row)
+    for key in ('title_aliases', 'artists', 'review_reasons'):
+        item[key] = json.loads(item[key])
+    item['start_date_assumed'] = bool(item['start_date_assumed'])
+    item['period_from_image'] = bool(item['period_from_image'])
+    item['venue'] = item['venue_name']
+    return item
