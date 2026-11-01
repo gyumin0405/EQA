@@ -8,12 +8,13 @@ from fastapi import Depends, FastAPI, HTTPException
 from fastapi.responses import FileResponse, StreamingResponse
 from pydantic import BaseModel, HttpUrl
 
-from . import config, fast, scheduler
+from . import config, curator, fast, index, scheduler
 from .hermes.runs import RunManager
 from .judge import Judge
 from .store import Store
 
 runs = RunManager()
+runs.on_learned = lambda store: index.refresh(store)
 
 
 @asynccontextmanager
@@ -89,9 +90,11 @@ def _start(begin):
 def check(source_id: int, s: Store = Depends(store)):
     """The fast path: the source's script, no agent. Runs in FastAPI's thread pool."""
     try:
-        return fast.check(s, source_id, judge=Judge())
+        result = fast.check(s, source_id, judge=Judge())
     except ValueError as exc:
         raise HTTPException(409, str(exc))
+    result['index'] = index.refresh(s)
+    return result
 
 
 @app.get('/api/runs/{run_id}')
@@ -148,6 +151,52 @@ def delete(exhibition_id: int, s: Store = Depends(store)):
     except ValueError:
         raise HTTPException(404, 'no_exhibition')
     return {'deleted': exhibition_id}
+
+
+class Question(BaseModel):
+    question: str
+
+
+@app.post('/api/index')
+def refresh_index(s: Store = Depends(store)):
+    return index.refresh(s)
+
+
+@app.get('/api/search')
+def search(q: str, when: str = 'any', within_days: int | None = None, venue: str | None = None,
+           s: Store = Depends(store)):
+    """The same search the curator uses, for the frontend and for checking it directly."""
+    return index.search(s, q, when=when, within_days=within_days, venue=venue)
+
+
+@app.get('/api/curator/threads')
+def list_threads(s: Store = Depends(store)):
+    return curator.threads(s)
+
+
+@app.post('/api/curator/threads', status_code=202)
+def new_thread(body: Question, s: Store = Depends(store)):
+    if not body.question.strip():
+        raise HTTPException(422, 'empty question')
+    thread_id = curator.new_thread(s, body.question)
+    return {'thread_id': thread_id, 'run_id': runs.curate(thread_id, body.question.strip())}
+
+
+@app.post('/api/curator/threads/{thread_id}', status_code=202)
+def follow_up(thread_id: int, body: Question, s: Store = Depends(store)):
+    if curator.thread(s, thread_id) is None:
+        raise HTTPException(404, 'no_thread')
+    if not body.question.strip():
+        raise HTTPException(422, 'empty question')
+    return {'thread_id': thread_id, 'run_id': runs.curate(thread_id, body.question.strip())}
+
+
+@app.get('/api/curator/threads/{thread_id}')
+def get_thread(thread_id: int, s: Store = Depends(store)):
+    found = curator.thread(s, thread_id)
+    if found is None:
+        raise HTTPException(404, 'no_thread')
+    return found
 
 
 @app.get('/posters/{name}.webp')

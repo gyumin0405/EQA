@@ -7,7 +7,7 @@ import asyncio
 import logging
 from datetime import datetime, timedelta, timezone
 
-from . import config, fast
+from . import config, fast, index
 from .judge import Judge
 from .store import Store
 
@@ -37,6 +37,8 @@ def check_due(runs, *, at=None, judge=None):
             if result.get('needs_repair'):
                 result['repair_run'] = runs.repair(source['id'])
             done[source['id']] = {k: result.get(k) for k in ('ok', 'new', 'seconds', 'error', 'repair_run')}
+        if any(d.get('new') for d in done.values()):
+            index.refresh(store)
     finally:
         store.close()
     return done

@@ -1,6 +1,8 @@
 """SQLite store. One file shared by the web app and the MCP server process (WAL mode)."""
 import json
 import sqlite3
+
+import sqlite_vec
 from datetime import datetime, timezone
 
 from . import domain
@@ -51,6 +53,22 @@ SCHEMA = [
         source_id INTEGER NOT NULL REFERENCES sources(id), page_url TEXT NOT NULL, reason TEXT NOT NULL,
         skipped_at TEXT NOT NULL, PRIMARY KEY (source_id, page_url));
     """,
+    # version 3: the curator's index and conversations
+    """
+    ALTER TABLE exhibitions ADD COLUMN indexed_digest TEXT;
+    CREATE TABLE chunks (
+        id INTEGER PRIMARY KEY, exhibition_id INTEGER NOT NULL REFERENCES exhibitions(id),
+        ord INTEGER NOT NULL, kind TEXT NOT NULL CHECK (kind IN ('text','meta')), text TEXT NOT NULL);
+    CREATE INDEX chunks_exhibition ON chunks(exhibition_id);
+    CREATE VIRTUAL TABLE chunks_vec USING vec0(embedding float[384] distance_metric=cosine);
+    CREATE VIRTUAL TABLE chunks_fts USING fts5(text, tokenize='trigram');
+    CREATE TABLE curator_threads (
+        id INTEGER PRIMARY KEY, title TEXT NOT NULL, created_at TEXT NOT NULL, updated_at TEXT NOT NULL);
+    CREATE TABLE curator_messages (
+        id INTEGER PRIMARY KEY, thread_id INTEGER NOT NULL REFERENCES curator_threads(id),
+        role TEXT NOT NULL CHECK (role IN ('user','assistant')), text TEXT NOT NULL,
+        citations TEXT NOT NULL DEFAULT '[]', run_id INTEGER REFERENCES runs(id), created_at TEXT NOT NULL);
+    """,
 ]
 
 
@@ -62,7 +80,13 @@ class Store:
     def __init__(self, path):
         self.db = sqlite3.connect(str(path), timeout=30, isolation_level=None, check_same_thread=False)
         self.db.row_factory = sqlite3.Row
-        self.db.execute('PRAGMA journal_mode=WAL')
+        self.db.enable_load_extension(True)
+        sqlite_vec.load(self.db)
+        self.db.enable_load_extension(False)
+        # WAL is a property of the file; switching it needs an exclusive lock, which another
+        # process may hold (Windows then reports "disk I/O error"), so only switch once.
+        if self.db.execute('PRAGMA journal_mode').fetchone()[0].lower() != 'wal':
+            self.db.execute('PRAGMA journal_mode=WAL')
         self.db.execute('PRAGMA foreign_keys=ON')
         self.migrate()
 

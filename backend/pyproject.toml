@@ -13,6 +13,8 @@ dependencies = [
     "lxml>=5",
     "pillow>=12",
     "imagehash>=4.3",
+    "sqlite-vec>=0.1.9",
+    "sentence-transformers>=6",
 ]
 
 [project.optional-dependencies]

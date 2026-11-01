@@ -7,12 +7,11 @@ import threading
 from functools import lru_cache
 from pathlib import Path
 
-from .. import config
+from .. import config, curator
 from ..store import Store
 from . import prompts
 
 WORKER = Path(__file__).with_name('worker.py')
-
 
 
 @lru_cache(maxsize=1)
@@ -44,12 +43,19 @@ def skill_name_for(source):
 
 
 class RunManager:
-    """Scout runs one at a time (two agents must not share one Hermes home); the rest wait in a queue."""
+    """Scout runs one at a time (they write skills and drive a browser); the rest wait in a queue.
+
+    Curator answers run beside them in the same Hermes home. Hermes advises against two agent
+    processes on one profile; a curator run only reads through MCP, so the exposure is Hermes's
+    own session records (not seen to fail so far).
+    """
 
     def __init__(self):
         self.lock = threading.Lock()
-        self.active = {}   # run_id -> Popen
-        self.queue = []    # run_ids waiting, oldest first
+        self.active = {}     # run_id -> Popen, the one scout run
+        self.queue = []      # scout run_ids waiting, oldest first
+        self.curating = {}   # run_id -> Popen, curator answers
+        self.on_learned = None   # called with a store after each scout run (e.g. refresh the index)
 
     def learn(self, source_id, *, limit=8):
         return self._enqueue('learn', source_id, lambda source: prompts.learn(source, skill_name_for(source), limit))
@@ -71,13 +77,54 @@ class RunManager:
             job = {'role': 'scout', 'prompt': prompt_for(source), 'task_id': 'eqa-run-%d' % run_id}
         finally:
             store.close()
-        folder = config.DATA / 'runs'
-        folder.mkdir(parents=True, exist_ok=True)
-        (folder / ('%d.job.json' % run_id)).write_text(json.dumps(job, ensure_ascii=False), encoding='utf-8')
+        self._write_job(run_id, job)
         with self.lock:
             self.queue.append(run_id)
         self._launch_next()
         return run_id
+
+    def curate(self, thread_id, question):
+        """One curator answer in a thread. Not queued: it is short and touches no skills or browser."""
+        store = Store(config.db_path())
+        try:
+            history = curator.history(store, thread_id)
+            curator.add_message(store, thread_id, 'user', question)
+            run_id = store.start_run('curate')
+        finally:
+            store.close()
+        self._write_job(run_id, {'role': 'curator', 'prompt': question, 'history': history,
+                                 'system': curator.system_text(), 'task_id': 'eqa-curate-%d' % run_id})
+
+        def done(store, status, final):
+            if status != 'completed':
+                curator.add_message(store, thread_id, 'assistant',
+                                    '답변을 만들지 못했습니다 (%s). 다시 물어봐 주세요.' % status, run_id=run_id)
+                return
+            text, citations = curator.check_citations(store, (final or {}).get('final_response') or '')
+            curator.add_message(store, thread_id, 'assistant', text, citations=citations, run_id=run_id)
+        process, stderr = self._spawn(run_id)
+        with self.lock:
+            self.curating[run_id] = process
+        threading.Thread(target=self._follow, args=(run_id, process, stderr, done), daemon=True).start()
+        return run_id
+
+    @staticmethod
+    def _write_job(run_id, job):
+        folder = config.DATA / 'runs'
+        folder.mkdir(parents=True, exist_ok=True)
+        (folder / ('%d.job.json' % run_id)).write_text(json.dumps(job, ensure_ascii=False), encoding='utf-8')
+
+    @staticmethod
+    def _spawn(run_id):
+        folder = config.DATA / 'runs'
+        python, env = hermes_runtime()
+        work = config.DATA / 'work'
+        work.mkdir(parents=True, exist_ok=True)
+        stderr = open(folder / ('%d.stderr.log' % run_id), 'w', encoding='utf-8')
+        process = subprocess.Popen([python, str(WORKER), str(folder / ('%d.job.json' % run_id))],
+                                   stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=stderr, env=env,
+                                   cwd=work, encoding='utf-8', errors='replace')
+        return process, stderr
 
     def _launch_next(self):
         with self.lock:
@@ -89,18 +136,20 @@ class RunManager:
             store.set_run_status(run_id, 'running')
             store.update_source(run['source_id'], status='learning')
             store.close()
-            folder = config.DATA / 'runs'
-            python, env = hermes_runtime()
-            work = config.DATA / 'work'
-            work.mkdir(parents=True, exist_ok=True)
-            stderr = open(folder / ('%d.stderr.log' % run_id), 'w', encoding='utf-8')
-            process = subprocess.Popen([python, str(WORKER), str(folder / ('%d.job.json' % run_id))],
-                                       stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=stderr, env=env,
-                                       cwd=work, encoding='utf-8', errors='replace')
+            process, stderr = self._spawn(run_id)
             self.active[run_id] = process
-        threading.Thread(target=self._follow, args=(run_id, run['source_id'], process, stderr), daemon=True).start()
+        source_id = run['source_id']
 
-    def _follow(self, run_id, source_id, process, stderr):
+        def done(store, status, final):
+            source = store.source(source_id)
+            if source and source['status'] == 'learning':   # register_skill did not happen
+                store.update_source(source_id, status='broken' if source['skill_name'] else 'new',
+                                    last_error='agent run %s ended without a registered skill' % status)
+            if self.on_learned:
+                self.on_learned(store)
+        threading.Thread(target=self._follow, args=(run_id, process, stderr, done), daemon=True).start()
+
+    def _follow(self, run_id, process, stderr, done):
         store = Store(config.db_path())
         seq, calls, final, status = 0, 0, None, 'failed'
         try:
@@ -124,15 +173,15 @@ class RunManager:
                              summary={'final_response': (final or {}).get('final_response')},
                              error=None if status == 'completed' else (final or {}).get('detail') or 'exit %s' % process.returncode)
         finally:
-            source = store.source(source_id)
-            if source and source['status'] == 'learning':   # register_skill did not happen
-                store.update_source(source_id, status='broken' if source['skill_name'] else 'new',
-                                    last_error='agent run %s ended without a registered skill' % status)
-            store.close()
-            stderr.close()
-            with self.lock:
-                self.active.pop(run_id, None)
-            self._launch_next()
+            try:
+                done(store, status, final)
+            finally:
+                store.close()
+                stderr.close()
+                with self.lock:
+                    self.active.pop(run_id, None)
+                    self.curating.pop(run_id, None)
+                self._launch_next()
 
     def stop(self, run_id):
         with self.lock:
@@ -142,7 +191,7 @@ class RunManager:
                 store.finish_run(run_id, 'stopped', error='removed from the queue')
                 store.close()
                 return True
-            process = self.active.get(run_id)
+            process = self.active.get(run_id) or self.curating.get(run_id)
         if process is None:
             return False
         process.eqa_stopped = True

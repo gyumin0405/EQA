@@ -1,4 +1,5 @@
 """The fast path: re-check a learned source with its script. No agent, no chat model."""
+import threading
 import time
 
 from . import domain, runner
@@ -6,10 +7,25 @@ from .ingest import attach_poster, canonical, ingest
 from .store import now
 
 NEEDS_DETAIL = ('start_date', 'end_date', 'description')
+_checking = set()
+_guard = threading.Lock()
 
 
 def check(store, source_id, *, judge=None, today=None):
-    """Run the source's script and save what is new. Never concludes 'nothing new' on a failure."""
+    """Run the source's script and save what is new. One check per source at a time."""
+    with _guard:
+        if source_id in _checking:
+            return {'ok': False, 'busy': True, 'error': 'this source is already being checked'}
+        _checking.add(source_id)
+    try:
+        return _check(store, source_id, judge=judge, today=today)
+    finally:
+        with _guard:
+            _checking.discard(source_id)
+
+
+def _check(store, source_id, *, judge=None, today=None):
+    """Never concludes 'nothing new' on a failure."""
     source = store.source(source_id)
     if not source or not source['skill_name']:
         raise ValueError('source_not_learned')

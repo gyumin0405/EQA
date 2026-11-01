@@ -17,8 +17,10 @@ sys.stdout = sys.stderr
 ROLES = {
     # Role boundaries live here, in code: what each agent may touch.
     # Phase 0: a SeMA learn needed more than 80 iterations.
-    'scout': {'toolsets': ['browser', 'web', 'skills', 'file', 'terminal', 'mcp-eqa'], 'max_iterations': 120},
-    'curator': {'toolsets': ['mcp-eqa', 'clarify'], 'max_iterations': 15},
+    'scout': {'toolsets': ['browser', 'web', 'skills', 'file', 'terminal', 'mcp-eqa'], 'max_iterations': 120,
+              'mcp': ['eqa']},
+    # Read-only: the curator MCP server has no saving, judging or skill tools.
+    'curator': {'toolsets': ['mcp-curator'], 'max_iterations': 15, 'mcp': ['curator']},
 }
 STARTED = time.monotonic()
 
@@ -45,7 +47,7 @@ def main():
     from run_agent import AIAgent
     from tools.mcp_tool_discovery import discover_mcp_tools
 
-    mcp = discover_mcp_tools(allowed_mcp_names=['eqa'])
+    mcp = discover_mcp_tools(allowed_mcp_names=role['mcp'])
     runtime = resolve_runtime_provider()
     model = job.get('model') or runtime.get('model') or _configured_model()
     emit('run.started', role=job['role'], model=model, mcp_tools=len(mcp), toolsets=role['toolsets'])
@@ -56,6 +58,7 @@ def main():
         enabled_toolsets=role['toolsets'],
         max_iterations=job.get('max_iterations') or role['max_iterations'],
         quiet_mode=True, skip_memory=True, skip_context_files=True,
+        ephemeral_system_prompt=job.get('system'),
         tool_progress_callback=on_tool,
     )
     result = agent.run_conversation(user_message=job['prompt'], conversation_history=job.get('history'),

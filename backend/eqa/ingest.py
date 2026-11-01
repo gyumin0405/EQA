@@ -62,6 +62,12 @@ def ingest(store, source, raw, *, judge=None, check_kind=False, today=None):
                 return {'status': 'merged', 'id': other['id'], 'reason': 'judged_same'}
     blockers = domain.auto_register_blockers(item, venue_known=bool(venue), dismissed_before=False, today=today)
     with store.write():
+        # The judge calls above happen outside any transaction; another reader of this source
+        # may have saved the page meanwhile (2026-11-01: a scheduled and a manual check raced).
+        existing = store.linked(source['id'], page_url)
+        if existing:
+            store.merge_into(existing, item)
+            return {'status': 'known', 'id': existing}
         exhibition_id = store.insert_exhibition(item, status='proposed' if blockers else 'candidate',
                                                 review_reasons=blockers, auto_registered=not blockers)
         store.link(source['id'], page_url, exhibition_id)

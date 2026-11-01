@@ -105,3 +105,17 @@ def test_script_path_screens_kind_and_region(store):
 def test_private_urls_are_refused(store):
     with pytest.raises(ValueError):
         ingest(store, source(store), reading(page_url='http://127.0.0.1/x'), today=TODAY)
+
+
+def test_same_page_saved_meanwhile_is_not_duplicated(store):
+    """2026-11-01: a scheduled and a manual check raced while the judge was being asked."""
+    src = source(store)
+
+    class RacingJudge(FakeJudge):
+        def is_other_than_exhibition(self, item):
+            ingest(store, src, reading(), today=TODAY)   # the other check saves the page now
+            return 0.0
+
+    first = ingest(store, src, reading(), judge=RacingJudge(), check_kind=True, today=TODAY)
+    assert first['status'] == 'known'
+    assert len(store.exhibitions()) == 1
