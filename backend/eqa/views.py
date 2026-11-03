@@ -12,7 +12,8 @@ def card(item, today):
             'start_date': None if item['start_date_assumed'] else item['start_date'], 'end_date': end,
             'days_left': days_left, 'poster': '/posters/%s.webp' % item['poster_id'] if item['poster_id'] else None,
             'auto_registered': bool(item['auto_registered_at']) and not item['reviewed_at'],
-            'review_reasons': item['review_reasons'], 'permanent': item['permanent']}
+            'review_reasons': item['review_reasons'], 'permanent': item['permanent'],
+            'bookmarked': bool(item['bookmarked_at']), 'new': not item['opened_at']}
 
 
 def exhibitions(store, view, today=None):
@@ -36,6 +37,12 @@ def exhibitions(store, view, today=None):
     else:
         items = sorted((x for x in items if not started(x)), key=lambda x: (x['start_date'], x['title']))
     return [card(x, today) for x in items]
+
+
+def bookmarks(store, today=None):
+    """Starred exhibitions, ended ones too (the user chose them; the card says they ended)."""
+    today = today or domain.seoul_today()
+    return [card(x, today) for x in store.bookmarked()]
 
 
 def counts(store, today=None):
@@ -73,6 +80,13 @@ def sources(store):
         "(SELECT r.id FROM runs r WHERE r.source_id=s.id AND r.status IN ('queued','running') "
         "ORDER BY r.id DESC LIMIT 1) AS active_run FROM sources s ORDER BY s.id")
     return [dict(r) for r in rows]
+
+
+def exhibition_count(store, source_id):
+    """What the sources table's 전시 column shows for one source."""
+    return store.db.execute(
+        "SELECT count(DISTINCT l.exhibition_id) FROM exhibition_links l JOIN exhibitions e ON e.id=l.exhibition_id "
+        "WHERE l.source_id=? AND e.status<>'deleted'", (source_id,)).fetchone()[0]
 
 
 def active_runs(store):

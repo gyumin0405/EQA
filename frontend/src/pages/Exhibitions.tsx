@@ -156,13 +156,13 @@ export default function Exhibitions() {
   )
 }
 
-function hrefWith(params: URLSearchParams, id: number) {
+export function hrefWith(params: URLSearchParams, id: number) {
   const next = new URLSearchParams(params)
   next.set('e', String(id))
   return `?${next}`
 }
 
-function PosterCard({ item, eager, href, onOpen }: { item: Card; eager: boolean; href: string; onOpen: () => void }) {
+export function PosterCard({ item, eager, href, onOpen }: { item: Card; eager: boolean; href: string; onOpen: () => void }) {
   const [loaded, setLoaded] = useState(false)
   const left = item.permanent ? '상설' : daysLeftLabel(item.days_left)
   return (
@@ -194,6 +194,7 @@ function PosterCard({ item, eager, href, onOpen }: { item: Card; eager: boolean;
             </span>
           )}
         </span>
+        {item.new && <span className="new-mark">새로 찾은 전시</span>}
         <span className="card-title" title={item.title} translate="no">
           {item.title}
         </span>
@@ -215,7 +216,7 @@ function PosterCard({ item, eager, href, onOpen }: { item: Card; eager: boolean;
   )
 }
 
-function GridSkeleton() {
+export function GridSkeleton() {
   return (
     <ul className="grid" aria-label="불러오는 중…">
       {Array.from({ length: 12 }, (_, i) => (

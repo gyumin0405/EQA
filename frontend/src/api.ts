@@ -13,6 +13,9 @@ export interface Card {
   auto_registered: boolean
   review_reasons: string[]
   permanent: boolean
+  bookmarked: boolean
+  /** Found by a check and not opened yet. */
+  new: boolean
 }
 
 export interface Exhibition extends Card {
@@ -129,6 +132,9 @@ export const api = {
   exhibitions: (view: View) =>
     call<{ view: View; counts: Record<View, number>; items: Card[] }>(`/api/exhibitions?view=${view}`),
   exhibition: (id: number) => call<Exhibition>(`/api/exhibitions/${id}`),
+  bookmarks: () => call<Card[]>('/api/bookmarks'),
+  bookmark: (id: number, on: boolean) => call<Exhibition>(`/api/exhibitions/${id}/bookmark`, { method: on ? 'PUT' : 'DELETE' }),
+  opened: (id: number) => post<{ opened: number }>(`/api/exhibitions/${id}/opened`),
   reviewed: (id: number) => post<Exhibition>(`/api/exhibitions/${id}/reviewed`),
   remove: (id: number) => call<{ deleted: number }>(`/api/exhibitions/${id}`, { method: 'DELETE' }),
   restore: (id: number) => post<Exhibition>(`/api/exhibitions/${id}/restore`),
@@ -137,7 +143,7 @@ export const api = {
   sources: () => call<Source[]>('/api/sources'),
   addSource: (body: { url: string; name: string; kind: Source['kind'] }) => post<Source>('/api/sources', body),
   check: (id: number) =>
-    post<{ ok: boolean; listed?: number; new?: number; seconds?: number; error?: string; busy?: boolean; repair_run?: number }>(
+    post<{ ok: boolean; listed?: number; new?: number; added?: number; seconds?: number; error?: string; busy?: boolean; repair_run?: number }>(
       `/api/sources/${id}/check`,
     ),
   learn: (id: number) => post<{ run_id: number }>(`/api/sources/${id}/learn`),

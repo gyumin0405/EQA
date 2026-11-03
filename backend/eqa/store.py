@@ -86,6 +86,13 @@ SCHEMA = [
     ALTER TABLE exhibitions ADD COLUMN permanent INTEGER NOT NULL DEFAULT 0;
     ALTER TABLE curator_threads ADD COLUMN deleted_at TEXT;
     """,
+    # version 7: the user stars exhibitions to keep; one not opened yet is marked new on the grid
+    # (2026-11-03). Everything found before this counts as already seen.
+    """
+    ALTER TABLE exhibitions ADD COLUMN bookmarked_at TEXT;
+    ALTER TABLE exhibitions ADD COLUMN opened_at TEXT;
+    UPDATE exhibitions SET opened_at=created_at;
+    """,
 ]
 
 
@@ -351,8 +358,9 @@ class Store:
                 self.db.execute('UPDATE exhibitions SET venue_id=?, venue_name=? WHERE id=?',
                                 (drop['venue_id'], drop['venue_name'], keep_id))
             self.db.execute('UPDATE exhibition_links SET exhibition_id=? WHERE exhibition_id=?', (keep_id, drop_id))
-            self.db.execute('UPDATE exhibitions SET poster_id=coalesce(poster_id, ?) WHERE id=?',
-                            (drop['poster_id'], keep_id))
+            self.db.execute('UPDATE exhibitions SET poster_id=coalesce(poster_id, ?), '
+                            'bookmarked_at=coalesce(bookmarked_at, ?) WHERE id=?',
+                            (drop['poster_id'], drop['bookmarked_at'], keep_id))
             self._forget(drop_id)
 
     def _forget(self, exhibition_id):
@@ -375,6 +383,23 @@ class Store:
         """A permanent display seen again runs to `until` (a month from the sighting)."""
         self.db.execute('UPDATE exhibitions SET end_date=max(coalesce(end_date, ?), ?) '
                         'WHERE id=? AND permanent=1 AND start_date_assumed=1', (until, until, exhibition_id))
+
+    def set_bookmark(self, exhibition_id, on):
+        with self.write():
+            if on:   # starring twice keeps the first time
+                self.db.execute('UPDATE exhibitions SET bookmarked_at=coalesce(bookmarked_at, ?) WHERE id=?',
+                                (now(), exhibition_id))
+            else:
+                self.db.execute('UPDATE exhibitions SET bookmarked_at=NULL WHERE id=?', (exhibition_id,))
+
+    def bookmarked(self):
+        """Starred and not deleted, the latest star first."""
+        return [_exhibition(r) for r in self.db.execute(
+            "SELECT * FROM exhibitions WHERE bookmarked_at IS NOT NULL AND status<>'deleted' ORDER BY bookmarked_at DESC, id DESC")]
+
+    def mark_opened(self, exhibition_id):
+        with self.write():
+            self.db.execute('UPDATE exhibitions SET opened_at=? WHERE id=? AND opened_at IS NULL', (now(), exhibition_id))
 
     def mark_reviewed(self, exhibition_id):
         with self.write():

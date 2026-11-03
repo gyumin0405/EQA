@@ -122,11 +122,14 @@ def _start(begin):
 
 @app.post('/api/sources/{source_id}/check')
 def check(source_id: int, s: Store = Depends(store)):
-    """The fast path: the source's script, no agent. Runs in FastAPI's thread pool."""
+    """The fast path: the source's script, no agent. Runs in FastAPI's thread pool.
+    `added` is how much the source's exhibition count changed, for the table's "22 (+2)"."""
+    before = views.exhibition_count(s, source_id)
     try:
         result = fast.check(s, source_id, judge=Judge())
     except ValueError as exc:
         raise HTTPException(409, str(exc))
+    result['added'] = views.exhibition_count(s, source_id) - before
     if result.get('needs_repair'):   # a failed check is repaired without being asked, as on schedule
         result['repair_run'] = runs.repair(source_id)
     result['index'] = index.refresh(s)
@@ -174,6 +177,37 @@ def exhibitions(view: str = 'now', s: Store = Depends(store)):
     if view not in views.VIEWS:
         raise HTTPException(422, 'view must be now, upcoming, permanent or review')
     return {'view': view, 'counts': views.counts(s), 'items': views.exhibitions(s, view)}
+
+
+@app.get('/api/bookmarks')
+def bookmarks(s: Store = Depends(store)):
+    return views.bookmarks(s)
+
+
+@app.put('/api/exhibitions/{exhibition_id}/bookmark')
+def bookmark(exhibition_id: int, s: Store = Depends(store)):
+    return _set_bookmark(s, exhibition_id, True)
+
+
+@app.delete('/api/exhibitions/{exhibition_id}/bookmark')
+def unbookmark(exhibition_id: int, s: Store = Depends(store)):
+    return _set_bookmark(s, exhibition_id, False)
+
+
+def _set_bookmark(s, exhibition_id, on):
+    if s.exhibition(exhibition_id) is None:
+        raise HTTPException(404, 'no_exhibition')
+    s.set_bookmark(exhibition_id, on)
+    return views.detail(s, exhibition_id)
+
+
+@app.post('/api/exhibitions/{exhibition_id}/opened')
+def opened(exhibition_id: int, s: Store = Depends(store)):
+    """The sheet was opened: no longer marked as newly found."""
+    if s.exhibition(exhibition_id) is None:
+        raise HTTPException(404, 'no_exhibition')
+    s.mark_opened(exhibition_id)
+    return {'opened': exhibition_id}
 
 
 @app.get('/api/exhibitions/{exhibition_id}')

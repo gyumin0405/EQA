@@ -2,6 +2,7 @@ import { Navigate, NavLink, Route, Routes, useLocation } from 'react-router-dom'
 import Exhibitions from './pages/Exhibitions'
 import Curator from './pages/Curator'
 import Sources from './pages/Sources'
+import Bookmarks from './pages/Bookmarks'
 import { Boundary, Notice } from './ui'
 
 export default function App() {
@@ -21,6 +22,7 @@ export default function App() {
               전시
             </NavLink>
             <NavLink to="/spaces">관심 공간</NavLink>
+            <NavLink to="/starred">관심 전시</NavLink>
             <NavLink to="/curator">큐레이터</NavLink>
           </nav>
         </div>
@@ -32,6 +34,7 @@ export default function App() {
             <Route path="/curator" element={<Curator />} />
             <Route path="/curator/:threadId" element={<Curator />} />
             <Route path="/spaces" element={<Sources />} />
+            <Route path="/starred" element={<Bookmarks />} />
             <Route path="/sources" element={<Navigate to="/spaces" replace />} />
             <Route path="*" element={<Notice title="없는 화면입니다." action={<NavLink to="/">전시로 가기</NavLink>} />} />
           </Routes>

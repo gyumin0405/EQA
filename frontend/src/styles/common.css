@@ -1,7 +1,7 @@
 /* Structure: layout, controls, sheet, states. swiss.css sets the tokens and the signature. */
 :root {
   --bg: #fff; --fg: #000; --fg-2: #333; --muted: #666; --line: #ddd; --line-strong: #000; --surface: #f4f4f4;
-  --accent: #000; --accent-fg: #fff; --focus: #000; --error: #c00; --scrim: rgb(0 0 0 / 0.5);
+  --accent: #000; --accent-fg: #fff; --star: #ffc800; --star-line: #d9a400; --new: #1f5bd8; --focus: #000; --error: #c00; --scrim: rgb(0 0 0 / 0.5);
   --font: "Pretendard Variable", Pretendard, system-ui, -apple-system, "Malgun Gothic", sans-serif;
   --radius: 0; --bar-h: 56px; --container: 1360px; --gutter: 40px;
   --micro: 120ms; --short: 220ms; --out: cubic-bezier(0.16, 1, 0.3, 1); --sheet: cubic-bezier(0.32, 0.72, 0, 1);
@@ -187,7 +187,7 @@ table.fixed th, table.fixed td { overflow: hidden; text-overflow: ellipsis; vert
    its select at the right, so the facts stay together on the left and the controls on the right. */
 table.fixed .w-name { width: clamp(200px, 24vw, 300px); }
 table.fixed .w-kind { width: 72px; }
-table.fixed .w-count { width: 72px; }
+table.fixed .w-count { width: 96px; }
 table.fixed .w-when { width: 112px; }
 table.fixed .w-status { width: 144px; }
 table.fixed .w-actions { width: 104px; }
@@ -219,3 +219,19 @@ table.fixed tbody th { white-space: nowrap; }
 .undo .text-button { flex: none; white-space: nowrap; }
 .undo-float { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 500; width: min(420px, calc(100vw - 32px)); }
 .undo-float .undo { position: static; margin: 0; }
+
+/* 관심 전시: the star beside a sheet's title; filled yellow when starred (2026-11-03). */
+.detail-title { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; align-items: start; }
+.star { display: grid; place-items: center; width: 44px; height: 44px; margin-top: -6px; padding: 0; border: 0; background: none; color: var(--fg); cursor: pointer; }
+.star svg { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linejoin: round; transition: fill var(--micro) var(--out), transform var(--short) var(--out); }
+.star[aria-pressed="true"] svg { fill: var(--star); stroke: var(--star-line); transform: scale(1.12); }
+@media (hover: hover) and (pointer: fine) { .star:hover svg { stroke: var(--star-line); } }
+.star:disabled { cursor: progress; }
+
+/* A card found by a check and not opened yet (2026-11-03). */
+.new-mark { font-size: 13px; font-weight: 800; color: var(--new); }
+@media (hover: hover) and (pointer: fine) { .card:hover .new-mark { color: #fff; } }
+
+/* 관심 공간: how many a check added, shown for a few seconds beside the count (2026-11-03). */
+.delta { margin-left: 4px; font-size: 13px; font-weight: 800; color: var(--new); }
+.delta.none { color: var(--muted); font-weight: 500; }
