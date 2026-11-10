@@ -29,6 +29,47 @@ const DISTRICTS = seoul.districts.map((d) => ({ name: d.name, at: km(d.at), d: d
 const RIVER = seoul.river.map(line).join('')
 const BAR_STEPS = [0.1, 0.2, 0.5, 1, 2, 5, 10]
 
+interface Mark {
+  place: MapPlace
+  at: [number, number]
+}
+/** One circle on the map: a venue, or venues too close to tell apart at this zoom, with their exhibitions counted together. */
+interface Group {
+  at: [number, number]
+  n: number
+  members: Mark[]
+}
+/** Radius in screen pixels: a plain dot for one exhibition, else a circle that holds its number and grows slowly with it. */
+const radius = (n: number) => (n === 1 ? 5 : Math.min(26, 7.5 + 2.4 * Math.sqrt(n)))
+
+/**
+ * Marks whose circles would overlap at this scale become one, placed at their middle (weighted by
+ * exhibitions) and counted together; merging repeats until no two circles overlap. It depends on
+ * the scale only, so panning never regroups, and zooming in pulls groups apart again.
+ */
+function gather(marks: Mark[], scale: number, small: number): Group[] {
+  const groups: Group[] = marks.map((m) => ({ at: m.at, n: m.place.exhibitions.length, members: [m] }))
+  for (let merged = true; merged; ) {
+    merged = false
+    search: for (let i = 0; i < groups.length; i++) {
+      for (let j = i + 1; j < groups.length; j++) {
+        const a = groups[i]
+        const b = groups[j]
+        const apart = Math.hypot(a.at[0] - b.at[0], a.at[1] - b.at[1]) * scale
+        if (apart >= (radius(a.n) + radius(b.n)) * small * OVERLAP) continue
+        const n = a.n + b.n
+        groups[i] = { at: [(a.at[0] * a.n + b.at[0] * b.n) / n, (a.at[1] * a.n + b.at[1] * b.n) / n], n, members: [...a.members, ...b.members] }
+        groups.splice(j, 1)
+        merged = true
+        break search
+      }
+    }
+  }
+  return groups
+}
+// Circles may touch and overlap a little before they are merged; 1 would merge at first contact.
+const OVERLAP = 0.8
+
 interface Camera {
   k: number
   x: number
@@ -141,7 +182,6 @@ export default function SeoulMap() {
     [places.data],
   )
   const total = marks.reduce((sum, m) => sum + m.place.exhibitions.length, 0)
-  const pointed = marks.find((m) => m.place.venue_id === hover)
 
   const choose = (id: number | null, focusMap: boolean) => {
     set({ v: id ? String(id) : null, e: null })
@@ -162,6 +202,10 @@ export default function SeoulMap() {
   const barKm = [...BAR_STEPS].reverse().find((step) => step * scale <= 140) ?? BAR_STEPS[0]
   const px = (n: number) => n / scale // a length in screen pixels, in the drawing's kilometres
   const small = Math.min(1, Math.max(0.7, size.w / 640)) // marks shrink a little on a narrow map
+  const groups = useMemo(() => gather(marks, scale, small), [marks, scale, small])
+  const has = (group: Group, id: number | null) => id !== null && group.members.some((m) => m.place.venue_id === id)
+  const pointed = groups.find((g) => has(g, hover))
+  const pointedPlace = pointed?.members.find((m) => m.place.venue_id === hover)?.place
 
   return (
     <section className="map-page" aria-labelledby="map-title">
@@ -220,23 +264,28 @@ export default function SeoulMap() {
               </g>
               <g aria-hidden="true">
                 {/* The chosen or pointed mark is drawn last, on top of its neighbours. */}
-                {[...marks.filter((m) => m.place.venue_id !== chosen && m.place.venue_id !== hover), ...marks.filter((m) => m.place.venue_id === chosen || m.place.venue_id === hover)].map(({ place, at }) => {
-                  const many = place.exhibitions.length > 1
-                  const active = place.venue_id === chosen || place.venue_id === hover
+                {[...groups.filter((g) => !has(g, chosen) && !has(g, hover)), ...groups.filter((g) => has(g, chosen) || has(g, hover))].map((group) => {
+                  const first = group.members[0].place
+                  const alone = group.members.length === 1
                   return (
                     <g
-                      key={place.venue_id}
-                      className={`mark${active ? ' active' : ''}`}
-                      transform={`translate(${at[0]} ${at[1]})`}
-                      onPointerEnter={() => !drag.current?.moved && setHover(place.venue_id)}
+                      key={`${first.venue_id}-${group.members.length}`}
+                      className={`mark${has(group, chosen) || has(group, hover) ? ' active' : ''}`}
+                      transform={`translate(${group.at[0]} ${group.at[1]})`}
+                      onPointerEnter={() => !drag.current?.moved && setHover(first.venue_id)}
                       onPointerLeave={() => setHover(null)}
-                      onClick={() => !drag.current?.moved && choose(place.venue_id === chosen ? null : place.venue_id, false)}
+                      onClick={() => {
+                        if (drag.current?.moved) return
+                        // A venue is chosen; a group is opened by zooming in on it until it comes apart.
+                        if (alone || camera.k >= MAX_ZOOM) choose(first.venue_id === chosen ? null : first.venue_id, false)
+                        else setCamera((c) => clamp({ k: c.k * 2.5, x: group.at[0], y: group.at[1] }))
+                      }}
                     >
-                      <circle className="hit" r={px(14)} />
-                      <circle className="dot" r={px((many ? 10 : 5) * small)} strokeWidth={px(2 * small)} />
-                      {many && (
-                        <text fontSize={px(12 * small)} dy="0.36em">
-                          {place.exhibitions.length}
+                      <circle className="hit" r={px(Math.max(14, radius(group.n) * small))} />
+                      <circle className="dot" r={px(radius(group.n) * small)} strokeWidth={px(2 * small)} />
+                      {group.n > 1 && (
+                        <text fontSize={px((group.n > 99 ? 11 : 12) * small)} dy="0.36em">
+                          {group.n}
                         </text>
                       )}
                     </g>
@@ -246,10 +295,11 @@ export default function SeoulMap() {
             </svg>
           )}
 
-          {pointed && (
-            <p className="map-tip" style={{ left: (pointed.at[0] - left) * scale, top: (pointed.at[1] - top) * scale }} translate="no">
-              {pointed.place.name}
-              {pointed.place.exhibitions.length === 1 && <span>{pointed.place.exhibitions[0].title}</span>}
+          {pointed && pointedPlace && (
+            <p className="map-tip" style={{ left: (pointed.at[0] - left) * scale, top: (pointed.at[1] - top) * scale - radius(pointed.n) * small }} translate="no">
+              {pointedPlace.name}
+              {pointed.members.length > 1 ? ` 외 ${pointed.members.length - 1}곳` : ''}
+              {pointed.members.length > 1 ? <span>전시 {pointed.n}개. 누르면 가까이 봅니다</span> : pointed.n === 1 && <span>{pointedPlace.exhibitions[0].title}</span>}
             </p>
           )}
 
