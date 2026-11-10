@@ -20,14 +20,16 @@ def canonical(page_url):
     return unquote(page_url)
 
 
-def ingest(store, source, raw, *, judge=None, check_kind=False, today=None, locate=None):
+def ingest(store, source, raw, *, judge=None, check_kind=False, today=None, locate=None, point=None):
     """Save one reading. {'status': new|known|merged|skipped, 'id'?, 'reason'?, ...}.
 
     `check_kind` asks the judge whether the page is an exhibition at all; the agent path skips
     those itself, the script path relies on this. Where a venue is gets decided once and kept on
     the venue, for venue sites too (2026-11-01: 국립현대미술관 과천·청주 came in through the MMCA
     site): from an address in the reading, else `locate` (places.locate, a map search). Jev is
-    not asked; a venue still unknown stays on the list for the user to place.
+    not asked; a venue still unknown stays on the list for the user to place. An address the
+    source gives for the venue itself ('address') is kept, and `point` (places.point_of_address)
+    turns it into the venue's place on the map.
     """
     today = today or domain.seoul_today()
     item = domain.clean_item(raw)
@@ -61,11 +63,17 @@ def ingest(store, source, raw, *, judge=None, check_kind=False, today=None, loca
                 store.link(source['id'], page_url, other['id'])
                 return {'status': 'merged', 'id': other['id'], 'reason': 'same_metadata'}
     # Network calls stay outside the write transaction.
+    # The venue's own address as the source prints it (not one that merely appears in the intro).
+    printed = next((a for _, a in places.addresses(' '.join(str(raw.get(k) or '') for k in ('address', 'venue_address')))), None)
     if venue and venue['region_by'] in (None, 'judge'):
         text = ' '.join(str(raw.get(k) or '') for k in ('address', 'venue_address', 'description'))
         region = places.region_of_text(text)
-        found = {'region': region, 'address': None, 'by': 'address'} if region else (
+        found = {'region': region, 'address': printed, 'by': 'address'} if region else (
             locate(venue['name']) if locate else None)
+        if found and found.get('lat') is None and printed and point:
+            at = point(printed)
+            if at:
+                found = {**found, 'lat': at[0], 'lng': at[1]}
         if found:
             with store.write():
                 store.set_venue_region(venue['id'], found['region'], found['by'], found['address'], found.get('url'))
@@ -73,6 +81,12 @@ def ingest(store, source, raw, *, judge=None, check_kind=False, today=None, loca
                     store.set_venue_point(venue['id'], found['lat'], found['lng'])
             if found['region'] == 'outside':
                 return {'status': 'skipped', 'reason': 'outside_seoul'}
+    elif venue and venue.get('lat') is None and printed and point:
+        at = point(printed)   # placed before, but never given a point
+        if at:
+            with store.write():
+                store.set_venue_point(venue['id'], *at)
+                store.db.execute('UPDATE venues SET address=coalesce(address, ?) WHERE id=?', (printed, venue['id']))
     elif not venue and places.region_of_text(item.get('description')) == 'outside':
         return {'status': 'skipped', 'reason': 'outside_seoul'}
     if judge is not None:

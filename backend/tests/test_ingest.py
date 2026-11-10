@@ -257,3 +257,18 @@ def test_absorbing_shows_the_title_without_a_place_tag(store):
     kept = store.exhibition(a['id'])
     assert kept['title'] == '서울기록원 전시 : 어느 도시의 탑승록'
     assert '[서울기록원] 전시 [어느 도시의 탑승록]' in kept['title_aliases']
+
+
+def test_address_the_source_prints_is_kept_with_its_point(store):
+    src = source(store)
+    asked = []
+
+    def point(address):
+        asked.append(address)
+        return 37.5727, 126.9881
+
+    ingest(store, src, reading(venue='낙원412', address='서울 종로구 삼일대로 428, 낙원상가 412호'),
+           locate=FakeMap(None), point=point, today=TODAY)
+    venue = store.venue_for('낙원412')
+    assert (venue['region'], venue['region_by'], venue['address']) == ('seoul', 'address', '서울 종로구 삼일대로 428')
+    assert (venue['lat'], venue['lng']) == (37.5727, 126.9881) and asked == ['서울 종로구 삼일대로 428']

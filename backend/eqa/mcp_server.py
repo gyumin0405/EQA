@@ -50,17 +50,18 @@ def source_for(source_url):
 @server.tool()
 def save_exhibition(source_url: str, page_url: str, title: str, venue: str = '', start_date: str = '',
                     end_date: str = '', artists: list[str] | None = None, description: str = '',
-                    period_from_image: bool = False) -> dict:
+                    period_from_image: bool = False, address: str = '') -> dict:
     """Save one exhibition you actually read on its own detail page.
     source_url: the source address from your task. page_url: the exhibition's own page.
     Dates YYYY-MM-DD, empty when the page does not print them. description: the exhibition's own
     intro text copied from the page, not a summary. period_from_image: true when you read the
-    dates from an image rather than page text. Returns status new|known|merged|skipped and the id."""
+    dates from an image rather than page text. address: the venue's street address when the page
+    prints it ('서울 종로구 율곡로 83'), else empty. Returns status new|known|merged|skipped and the id."""
     try:
         result = ingest(store(), source_for(source_url), {
             'page_url': page_url, 'title': title, 'venue': venue, 'start_date': start_date, 'end_date': end_date,
-            'artists': artists or [], 'description': description, 'period_from_image': period_from_image},
-            judge=judge(), locate=places.locate)
+            'artists': artists or [], 'description': description, 'period_from_image': period_from_image, 'address': address},
+            judge=judge(), locate=places.locate, point=places.point_of_address)
     except ValueError as exc:
         return {'ok': False, 'error': str(exc)}
     return {'ok': True, **result}
