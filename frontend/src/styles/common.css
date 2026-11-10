@@ -278,3 +278,10 @@ table.fixed tbody th { white-space: nowrap; }
   .map-frame { position: relative; top: 0; height: min(96vw, 70dvh); min-height: 300px; }
   .map-side { padding-left: 0; padding-top: 8px; }
 }
+.place-none { padding: 16px 0; color: var(--fg-2); }
+.map-count { font-variant-numeric: tabular-nums; }
+/* Subway stations: a small open square and its name, quieter than the marks. */
+.stations { pointer-events: none; }
+.stations rect { fill: var(--bg); stroke: var(--fg-2); }
+.stations text { fill: var(--fg-2); font-weight: 600; paint-order: stroke; stroke: var(--surface); stroke-linejoin: round; }
+.map-link { color: var(--fg); font-weight: 700; text-decoration-thickness: 2px; }

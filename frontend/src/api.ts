@@ -49,6 +49,9 @@ export interface Place {
   region_by: 'address' | 'kakao' | 'search' | 'osm' | 'user' | 'judge' | null
   address: string | null
   address_url: string | null
+  /** The venue's point on the map, when one is known. */
+  lat: number | null
+  lng: number | null
 }
 
 export interface Source {

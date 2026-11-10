@@ -90,7 +90,8 @@ def place(store, venue_id):
     if venue is None:
         return None
     return {'venue_id': venue['id'], 'region': venue['region'], 'region_by': venue['region_by'],
-            'address': venue['address'], 'address_url': venue['address_url']}
+            'address': venue['address'], 'address_url': venue['address_url'],
+            'lat': venue['lat'], 'lng': venue['lng']}
 
 
 def sources(store):

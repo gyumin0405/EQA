@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { api, type Place, type Region } from '../api'
+import { api, type Exhibition, type Place, type Region } from '../api'
 import { dateLong, daysLeftLabel, period, when } from '../format'
 import { Notice, Sheet, UndoBar } from '../ui'
 
@@ -23,8 +23,16 @@ const FOUND_BY: Record<string, string> = {
   judge: 'Jev 추정',
 }
 
+/** The map opened on this exhibition's venue, in the list the exhibition is in; null when the venue has no point. */
+function mapHref(item: Exhibition): string | null {
+  if (!item.place || item.place.lat === null || item.status !== 'candidate') return null
+  const today = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Seoul' }).format(new Date())
+  const view = item.permanent ? 'permanent' : item.start_date && item.start_date > today ? 'upcoming' : null
+  return `/map?${view ? `view=${view}&` : ''}v=${item.place.venue_id}`
+}
+
 /** The venue's address and whether it is in Seoul; unknown or guessed places can be set by hand. */
-function PlaceFact({ exhibitionId, place, onHidden }: { exhibitionId: number; place: Place; onHidden: () => void }) {
+function PlaceFact({ exhibitionId, place, mapHref, onHidden }: { exhibitionId: number; place: Place; mapHref: string | null; onHidden: () => void }) {
   const client = useQueryClient()
   const [changing, setChanging] = useState(false)
   const set = useMutation({
@@ -49,6 +57,13 @@ function PlaceFact({ exhibitionId, place, onHidden }: { exhibitionId: number; pl
           ) : (
             place.address
           )}
+        </span>
+      )}
+      {mapHref && (
+        <span className="note">
+          <Link to={mapHref} className="map-link">
+            지도에서 보기
+          </Link>
         </span>
       )}
       {sure && !changing && (
@@ -170,7 +185,7 @@ export default function ExhibitionSheet({ id, onClose }: { id: number; onClose: 
             <dt>장소</dt>
             <dd>
               <span translate="no">{item.venue ?? '미확인'}</span>
-              {item.place && <PlaceFact exhibitionId={id} place={item.place} onHidden={() => setHidden(true)} />}
+              {item.place && <PlaceFact exhibitionId={id} place={item.place} mapHref={mapHref(item)} onHidden={() => setHidden(true)} />}
             </dd>
             {item.artists.length > 0 && (
               <>

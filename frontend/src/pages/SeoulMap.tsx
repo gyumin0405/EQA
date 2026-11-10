@@ -5,6 +5,7 @@ import { api, type MapPlace, type View } from '../api'
 import { daysLeftLabel, period } from '../format'
 import { paper } from '../paper'
 import { seoul, type LngLat } from '../seoul'
+import { stations } from '../stations'
 import { Notice } from '../ui'
 import ExhibitionSheet from './ExhibitionSheet'
 
@@ -28,6 +29,9 @@ const line = (points: LngLat[]) => points.map((p, i) => `${i ? 'L' : 'M'}${km(p)
 const DISTRICTS = seoul.districts.map((d) => ({ name: d.name, at: km(d.at), d: d.rings.map((r) => line(r) + 'Z').join('') }))
 const RIVER = seoul.river.map(line).join('')
 const BAR_STEPS = [0.1, 0.2, 0.5, 1, 2, 5, 10]
+// Subway stations as landmarks: the big ones from a middle zoom, the rest close up.
+const STATIONS = stations.map((s) => ({ name: s.name, tier: s.tier, at: km(s.at) }))
+const STATION_ZOOM = { 1: 2.4, 2: 5 }
 
 interface Mark {
   place: MapPlace
@@ -191,6 +195,15 @@ export default function SeoulMap() {
     else document.getElementById(`place-${id}`)?.scrollIntoView({ block: 'nearest' })
   }
 
+  // Arriving with a venue in the address (the sheet's "지도에서 보기", a kept link) opens the map on it, once.
+  const arrived = useRef(false)
+  useEffect(() => {
+    if (arrived.current || !marks.length) return
+    arrived.current = true
+    const mark = marks.find((m) => m.place.venue_id === chosen)
+    if (mark) setCamera(clamp({ k: 5, x: mark.at[0], y: mark.at[1] }))
+  }, [marks, chosen])
+
   const onTabKey = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
     const step = event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : 0
     if (!step) return
@@ -206,6 +219,16 @@ export default function SeoulMap() {
   const has = (group: Group, id: number | null) => id !== null && group.members.some((m) => m.place.venue_id === id)
   const pointed = groups.find((g) => has(g, hover))
   const pointedPlace = pointed?.members.find((m) => m.place.venue_id === hover)?.place
+  // The list follows the map: only venues inside the frame are listed, so moving the map to a
+  // neighbourhood is how one asks what is on there. The chosen venue stays listed wherever the map goes.
+  const right = left + size.w / scale
+  const bottom = top + size.h / scale
+  const inView = new Set(
+    marks.filter((m) => !size.w || (m.at[0] >= left && m.at[0] <= right && m.at[1] >= top && m.at[1] <= bottom)).map((m) => m.place.venue_id),
+  )
+  const listed = (places.data?.places ?? []).filter((place) => inView.has(place.venue_id) || place.venue_id === chosen)
+  const partial = inView.size < marks.length
+  const seen = marks.reduce((sum, m) => sum + (inView.has(m.place.venue_id) ? m.place.exhibitions.length : 0), 0)
 
   return (
     <section className="map-page" aria-labelledby="map-title">
@@ -260,6 +283,16 @@ export default function SeoulMap() {
                   <text key={d.name} x={d.at[0]} y={d.at[1]}>
                     {d.name}
                   </text>
+                ))}
+              </g>
+              <g className="stations" aria-hidden="true" fontSize={px(11 * small)}>
+                {STATIONS.filter((s) => camera.k >= STATION_ZOOM[s.tier]).map((s) => (
+                  <g key={s.name} transform={`translate(${s.at[0]} ${s.at[1]})`}>
+                    <rect x={px(-3)} y={px(-3)} width={px(6)} height={px(6)} strokeWidth={px(1.5)} />
+                    <text x={px(7)} dy="0.35em" strokeWidth={px(3)}>
+                      {s.name}
+                    </text>
+                  </g>
                 ))}
               </g>
               <g aria-hidden="true">
@@ -349,15 +382,25 @@ export default function SeoulMap() {
           {places.isSuccess && marks.length > 0 && (
             <>
               <p className="map-count" aria-live="polite">
-                <span className="num">{marks.length}</span>곳, 전시 <span className="num">{total}</span>개
-                {places.data.unplaced > 0 && (
+                {partial ? '지도에 보이는 ' : ''}
+                <span className="num">{partial ? inView.size : marks.length}</span>곳, 전시 <span className="num">{partial ? seen : total}</span>개
+                {partial && (
+                  <span className="note">
+                    서울 전체는 <span className="num">{marks.length}</span>곳, 전시 <span className="num">{total}</span>개입니다.{' '}
+                    <button type="button" className="text-button inline" onClick={() => setCamera(HOME)}>
+                      서울 전체 보기
+                    </button>
+                  </span>
+                )}
+                {!partial && places.data.unplaced > 0 && (
                   <span className="note">
                     위치를 모르는 장소의 전시 <span className="num">{places.data.unplaced}</span>개는 지도에 없습니다. <Link to={view === 'now' ? '/' : `/?view=${view}`}>전체 목록</Link>
                   </span>
                 )}
               </p>
+              {listed.length === 0 && <p className="place-none">지도의 이 범위에는 전시가 없습니다. 지도를 옮기거나 작게 보면 목록이 채워집니다.</p>}
               <ul className="place-list">
-                {places.data.places.map((place) => (
+                {listed.map((place) => (
                   <PlaceRow
                     key={place.venue_id}
                     place={place}
