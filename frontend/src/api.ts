@@ -18,6 +18,16 @@ export interface Card {
   new: boolean
 }
 
+/** A venue with a point on the map and its exhibitions in one list. */
+export interface MapPlace {
+  venue_id: number
+  name: string
+  address: string | null
+  lat: number
+  lng: number
+  exhibitions: Card[]
+}
+
 export interface Exhibition extends Card {
   status: 'proposed' | 'candidate' | 'deleted'
   artists: string[]
@@ -131,6 +141,8 @@ const post = <T>(path: string, body?: unknown) =>
 export const api = {
   exhibitions: (view: View) =>
     call<{ view: View; counts: Record<View, number>; items: Card[] }>(`/api/exhibitions?view=${view}`),
+  map: (view: View) =>
+    call<{ view: View; counts: Record<View, number>; places: MapPlace[]; unplaced: number }>(`/api/map?view=${view}`),
   exhibition: (id: number) => call<Exhibition>(`/api/exhibitions/${id}`),
   bookmarks: () => call<Card[]>('/api/bookmarks'),
   bookmark: (id: number, on: boolean) => call<Exhibition>(`/api/exhibitions/${id}/bookmark`, { method: on ? 'PUT' : 'DELETE' }),

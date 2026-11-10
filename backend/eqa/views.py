@@ -45,6 +45,26 @@ def bookmarks(store, today=None):
     return [card(x, today) for x in store.bookmarked()]
 
 
+def map_places(store, view, today=None):
+    """One view's exhibitions gathered by venue for the map: venues that have a point, the ones
+    with most exhibitions first, and how many exhibitions have no point to be drawn at."""
+    today = today or domain.seoul_today()
+    venue_of = {x['id']: x['venue_id'] for x in store.exhibitions()}
+    venues, places, unplaced = {}, {}, 0
+    for item in exhibitions(store, view, today):
+        venue_id = venue_of.get(item['id'])
+        if venue_id not in venues:
+            venues[venue_id] = store.venue(venue_id) if venue_id else None
+        venue = venues[venue_id]
+        if not venue or venue['lat'] is None:
+            unplaced += 1
+            continue
+        places.setdefault(venue_id, {'venue_id': venue_id, 'name': venue['name'], 'address': venue['address'],
+                                     'lat': venue['lat'], 'lng': venue['lng'], 'exhibitions': []})['exhibitions'].append(item)
+    ordered = sorted(places.values(), key=lambda p: (-len(p['exhibitions']), p['name']))
+    return {'view': view, 'places': ordered, 'unplaced': unplaced}
+
+
 def counts(store, today=None):
     today = today or domain.seoul_today()
     return {view: len(exhibitions(store, view, today)) for view in VIEWS}

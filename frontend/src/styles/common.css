@@ -235,3 +235,46 @@ table.fixed tbody th { white-space: nowrap; }
 /* 관심 공간: how many a check added, shown for a few seconds beside the count (2026-11-03). */
 .delta { margin-left: 4px; font-size: 13px; font-weight: 800; color: var(--new); }
 .delta.none { color: var(--muted); font-weight: 500; }
+
+/* 지도: Seoul as grey districts with white seams and a white river; the marks are the only black (2026-11-10). */
+.map-layout { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 0; align-items: start; }
+.map-frame { position: sticky; top: calc(var(--top) + 16px); height: calc(100dvh - var(--top) - 40px); min-height: 420px; overflow: hidden; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; }
+.map-frame.dragging { cursor: grabbing; }
+.map-frame svg { display: block; }
+.map-frame .land path { fill: var(--surface); stroke: var(--bg); stroke-width: 2px; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.map-frame .river { fill: none; stroke: var(--bg); stroke-width: 0.85; stroke-linecap: round; stroke-linejoin: round; }
+.district-names text { text-anchor: middle; dominant-baseline: middle; fill: var(--muted); font-weight: 600; pointer-events: none; }
+.mark { cursor: pointer; }
+.mark .hit { fill: transparent; }
+.mark .dot { fill: var(--fg); stroke: var(--bg); }
+.mark text { text-anchor: middle; fill: var(--bg); font-weight: 800; pointer-events: none; }
+.map-tip { position: absolute; z-index: 2; max-width: 260px; margin: 0; padding: 6px 10px; transform: translate(-50%, calc(-100% - 16px)); background: var(--fg); color: var(--bg); font-size: 14px; font-weight: 800; line-height: 1.3; pointer-events: none; }
+.map-tip span { display: block; font-weight: 500; }
+.scale-bar { position: absolute; left: 16px; bottom: 16px; display: flex; align-items: center; gap: 10px; margin: 0; font-size: 14px; font-weight: 800; pointer-events: none; }
+.scale-bar span { display: block; height: 8px; border: solid var(--fg); border-width: 0 2px 2px; }
+.map-zoom { position: absolute; right: 16px; bottom: 16px; display: flex; }
+.map-zoom button { min-width: 40px; height: 40px; padding: 0 12px; border: 2px solid var(--fg); border-radius: var(--radius); background: var(--bg); color: var(--fg); font-weight: 800; font-size: 18px; line-height: 1; cursor: pointer; }
+.map-zoom button + button { border-left: 0; }
+.map-zoom .whole { font-size: 14px; }
+.map-zoom button:disabled { color: var(--muted); cursor: default; }
+.map-side { min-width: 0; padding-left: 24px; }
+.map-count { margin: 0 0 12px; padding-top: 10px; font-weight: 700; }
+.map-count .note { margin-top: 4px; font-weight: 400; }
+.place-list, .place-body ul { margin: 0; padding: 0; list-style: none; }
+.place-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; width: 100%; min-height: 44px; padding: 8px 0; border: 0; background: none; text-align: left; cursor: pointer; }
+.place-name { min-width: 0; }
+.place-n { flex: none; }
+.place-body { display: grid; gap: 12px; padding: 0 0 16px; }
+.place-body a { display: flex; gap: 12px; align-items: flex-start; text-decoration: none; }
+.place-text { display: grid; gap: 2px; min-width: 0; }
+.place-body li + li { margin-top: 12px; }
+.thumb { flex: none; display: grid; place-items: center; width: 60px; height: 80px; background: var(--surface); }
+.thumb img { width: 100%; height: 100%; object-fit: contain; }
+.thumb > span { width: 100%; height: 100%; }
+.place-title { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.place-when { display: flex; flex-wrap: wrap; gap: 0 10px; align-items: baseline; font-size: 14px; color: var(--fg-2); }
+@media (max-width: 56rem) {
+  .map-layout { grid-template-columns: minmax(0, 1fr); }
+  .map-frame { position: relative; top: 0; height: min(96vw, 70dvh); min-height: 300px; }
+  .map-side { padding-left: 0; padding-top: 8px; }
+}

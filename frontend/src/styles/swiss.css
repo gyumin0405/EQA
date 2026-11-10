@@ -98,3 +98,22 @@ tbody th a { text-decoration: none; font-weight: 800; }
 .examples li { color: var(--fg-2); }
 .examples li::before { content: "“"; } .examples li::after { content: "”"; }
 .button.stop { background: var(--accent); }
+
+/* 지도 */
+.map-layout { border-top: 2px solid var(--fg); }
+.map-page .toolbar { border-bottom: 0; }
+.map-side { border-left: 1px solid var(--fg); min-height: calc(100dvh - var(--top) - 40px); }
+.mark.active .dot { fill: var(--accent); }
+.map-count { font-weight: 800; }
+.place-list { border-top: 2px solid var(--fg); }
+.place-list > li { border-bottom: 1px solid var(--fg); }
+.place-name { font-size: 16px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.3; }
+.place-n { font-size: 20px; font-weight: 900; letter-spacing: -0.03em; }
+.place-title { font-weight: 800; letter-spacing: -0.02em; line-height: 1.3; }
+.place-when .num { font-weight: 900; color: var(--fg); }
+.place-when .soon { color: var(--accent); }
+@media (hover: hover) and (pointer: fine) {
+  .place-head:hover .place-name, .place-body a:hover .place-title { color: var(--accent); }
+  .map-zoom button:hover:not(:disabled) { background: var(--fg); color: var(--bg); }
+}
+@media (max-width: 56rem) { .map-side { border-left: 0; min-height: 0; } }

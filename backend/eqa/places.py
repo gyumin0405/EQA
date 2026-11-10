@@ -27,6 +27,7 @@ OTHER = (r'경기도|경기|인천광역시|인천|부산광역시|부산|대구
 ADDRESS = re.compile(r'(?<![가-힣])(?P<sido>%s|%s)\s*(?![가-힣]*(?:특별|광역|자치))[가-힣]{1,4}(?:구|시|군)\s+[가-힣A-Za-z0-9]+(?:로|길|동|읍|면|구)'
                      r'(?:\s*\d+(?:-\d+)?)?' % (SEOUL, OTHER))
 KAKAO_PLACES = 'https://dapi.kakao.com/v2/local/search/keyword.json'
+KAKAO_ADDRESS = 'https://dapi.kakao.com/v2/local/search/address.json'
 KAKAO_WEB = 'https://dapi.kakao.com/v2/search/web'
 OSM = 'https://nominatim.openstreetmap.org/search'
 AGENT = 'EQA personal exhibition app (local, one user)'
@@ -107,17 +108,57 @@ def locate(name, client=None):
     try:
         found = _lookup(client, name)
         if found:
-            return found
+            return _with_point(client, found)
         for shorter in shorter_names(name):
             found = _lookup(client, shorter)
             if found:
-                return {**found, 'from_name': shorter} if found['region'] == 'seoul' else None
+                return _with_point(client, {**found, 'from_name': shorter}) if found['region'] == 'seoul' else None
         return None
     except httpx.HTTPError:
         return None
     finally:
         if own:
             client.close()
+
+
+def _with_point(client, found):
+    """Adds 'lat' and 'lng' for the map when the lookup gave an address but no point."""
+    if found.get('lat') is None and found.get('address'):
+        point = point_of_address(found['address'], client)
+        if point:
+            return {**found, 'lat': point[0], 'lng': point[1]}
+    return found
+
+
+def point_of_address(address, client=None):
+    """(lat, lng) of an address from the Kakao address search, or None. Needs KAKAO_REST_API_KEY."""
+    key = secret('KAKAO_REST_API_KEY')
+    if not key or not address:
+        return None
+    own = client is None
+    client = client or httpx.Client(timeout=15, headers={'User-Agent': AGENT})
+    try:
+        response = client.get(KAKAO_ADDRESS, params={'query': address, 'size': 1},
+                              headers={'Authorization': 'KakaoAK ' + key})
+        response.raise_for_status()
+        for doc in response.json().get('documents') or []:
+            point = _point(doc)
+            if point:
+                return point
+        return None
+    except httpx.HTTPError:
+        return None
+    finally:
+        if own:
+            client.close()
+
+
+def _point(doc):
+    """Kakao gives x (lng) and y (lat) as strings."""
+    try:
+        return float(doc['y']), float(doc['x'])
+    except (KeyError, TypeError, ValueError):
+        return None
 
 
 def _lookup(client, name):
@@ -139,8 +180,9 @@ def _kakao_place(client, name, key):
         art = place.get('category_group_code') == 'CT1' or any(w in place.get('category_name', '') for w in ART_WORDS)
         if same_place_name(name, place.get('place_name')) and (art or not _short(name)):
             address = place.get('road_address_name') or place.get('address_name') or ''
+            lat, lng = _point(place) or (None, None)
             return {'region': region_of_address(address), 'address': address, 'by': 'kakao',
-                    'url': place.get('place_url')}
+                    'url': place.get('place_url'), 'lat': lat, 'lng': lng}
     return None
 
 

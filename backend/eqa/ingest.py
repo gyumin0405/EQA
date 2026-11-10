@@ -69,6 +69,8 @@ def ingest(store, source, raw, *, judge=None, check_kind=False, today=None, loca
         if found:
             with store.write():
                 store.set_venue_region(venue['id'], found['region'], found['by'], found['address'], found.get('url'))
+                if found.get('lat') is not None:
+                    store.set_venue_point(venue['id'], found['lat'], found['lng'])
             if found['region'] == 'outside':
                 return {'status': 'skipped', 'reason': 'outside_seoul'}
     elif not venue and places.region_of_text(item.get('description')) == 'outside':

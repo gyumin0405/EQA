@@ -93,6 +93,11 @@ SCHEMA = [
     ALTER TABLE exhibitions ADD COLUMN opened_at TEXT;
     UPDATE exhibitions SET opened_at=created_at;
     """,
+    # version 8: where a venue is on the map (2026-11-10), read from the same lookup as its address
+    """
+    ALTER TABLE venues ADD COLUMN lat REAL;
+    ALTER TABLE venues ADD COLUMN lng REAL;
+    """,
 ]
 
 
@@ -159,6 +164,10 @@ class Store:
         self.db.execute('UPDATE venues SET region=?, region_by=?, address=coalesce(?, address), '
                         'address_url=coalesce(?, address_url) WHERE id=? '
                         "AND (coalesce(region_by, '')<>'user' OR ?='user')", (region, by, address, url, venue_id, by))
+
+    def set_venue_point(self, venue_id, lat, lng):
+        """Where the venue is drawn on the map."""
+        self.db.execute('UPDATE venues SET lat=?, lng=? WHERE id=?', (lat, lng, venue_id))
 
     def outside_venue_ids(self):
         """Venues placed outside Seoul: their exhibitions are kept but not listed (reversible)."""

@@ -179,6 +179,14 @@ def exhibitions(view: str = 'now', s: Store = Depends(store)):
     return {'view': view, 'counts': views.counts(s), 'items': views.exhibitions(s, view)}
 
 
+@app.get('/api/map')
+def exhibition_map(view: str = 'now', s: Store = Depends(store)):
+    """The same lists as /api/exhibitions, gathered by venue with each venue's point."""
+    if view not in views.VIEWS:
+        raise HTTPException(422, 'view must be now, upcoming, permanent or review')
+    return {**views.map_places(s, view), 'counts': views.counts(s)}
+
+
 @app.get('/api/bookmarks')
 def bookmarks(s: Store = Depends(store)):
     return views.bookmarks(s)
