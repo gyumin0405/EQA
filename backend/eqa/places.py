@@ -153,6 +153,30 @@ def point_of_address(address, client=None):
             client.close()
 
 
+def point_of_place(name, client=None):
+    """(lat, lng, what was found) for a station, neighbourhood or landmark in Seoul, or None.
+    For measuring distances from, not for placing a venue: the first Seoul result is taken."""
+    key = secret('KAKAO_REST_API_KEY')
+    if not key or not (name or '').strip():
+        return None
+    own = client is None
+    client = client or httpx.Client(timeout=15, headers={'User-Agent': AGENT})
+    try:
+        for url in (KAKAO_PLACES, KAKAO_ADDRESS):   # a place first; '성수동' alone is an address
+            response = client.get(url, params={'query': name.strip(), 'size': 5}, headers={'Authorization': 'KakaoAK ' + key})
+            response.raise_for_status()
+            for doc in response.json().get('documents') or []:
+                point = _point(doc)
+                if point and (doc.get('address_name') or '').startswith('서울'):
+                    return (*point, doc.get('place_name') or doc.get('address_name'))
+        return None
+    except httpx.HTTPError:
+        return None
+    finally:
+        if own:
+            client.close()
+
+
 def _point(doc):
     """Kakao gives x (lng) and y (lat) as strings."""
     try:
