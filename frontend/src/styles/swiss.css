@@ -102,7 +102,7 @@ tbody th a { text-decoration: none; font-weight: 800; }
 /* 지도 */
 .map-layout { border-top: 2px solid var(--fg); }
 .map-page .toolbar { border-bottom: 0; }
-.map-side { border-left: 1px solid var(--fg); min-height: calc(100dvh - var(--top) - 40px); }
+.map-side { border-left: 1px solid var(--fg); }
 .mark.active .dot { fill: var(--accent); }
 .map-count { font-weight: 800; }
 .place-list { border-top: 2px solid var(--fg); }
@@ -116,4 +116,4 @@ tbody th a { text-decoration: none; font-weight: 800; }
   .place-head:hover .place-name, .place-body a:hover .place-title { color: var(--accent); }
   .map-zoom button:hover:not(:disabled) { background: var(--fg); color: var(--bg); }
 }
-@media (max-width: 56rem) { .map-side { border-left: 0; min-height: 0; } }
+@media (max-width: 56rem) { .map-side { border-left: 0; } }

@@ -237,8 +237,11 @@ table.fixed tbody th { white-space: nowrap; }
 .delta.none { color: var(--muted); font-weight: 500; }
 
 /* 지도: Seoul as grey districts with white seams and a white river; the marks are the only black (2026-11-10). */
-.map-layout { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 0; align-items: start; }
-.map-frame { position: sticky; top: calc(var(--top) + 16px); height: calc(100dvh - var(--top) - 40px); min-height: 420px; overflow: hidden; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; }
+/* The map and its list share one box of fixed height, and the list scrolls inside it (2026-11-11:
+   the list follows the map, so its length changes while zooming; when it set the page's height, the
+   page's scroll was clamped, the map jumped up, and at the scroll boundary it shook up and down). */
+.map-layout { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 0; height: calc(100dvh - var(--top) - 40px); min-height: 420px; }
+.map-frame { position: relative; height: 100%; overflow: hidden; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; }
 .map-frame.dragging { cursor: grabbing; }
 .map-frame svg { display: block; }
 .map-frame .land path { fill: var(--surface); stroke: var(--bg); stroke-width: 2px; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
@@ -257,8 +260,9 @@ table.fixed tbody th { white-space: nowrap; }
 .map-zoom button + button { border-left: 0; }
 .map-zoom .whole { font-size: 14px; }
 .map-zoom button:disabled { color: var(--muted); cursor: default; }
-.map-side { min-width: 0; padding-left: 24px; }
-.map-count { margin: 0 0 12px; padding-top: 10px; font-weight: 700; }
+.map-side { min-width: 0; min-height: 0; padding-left: 24px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-gutter: stable; }
+/* The count stays on top while the list scrolls under it. */
+.map-count { position: sticky; top: 0; z-index: 1; margin: 0; padding: 10px 0 12px; background: var(--bg); font-weight: 700; }
 .map-count .note { margin-top: 4px; font-weight: 400; }
 .place-list, .place-body ul { margin: 0; padding: 0; list-style: none; }
 .place-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; width: 100%; min-height: 44px; padding: 8px 0; border: 0; background: none; text-align: left; cursor: pointer; }
@@ -274,9 +278,12 @@ table.fixed tbody th { white-space: nowrap; }
 .place-title { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .place-when { display: flex; flex-wrap: wrap; gap: 0 10px; align-items: baseline; font-size: 14px; color: var(--fg-2); }
 @media (max-width: 56rem) {
-  .map-layout { grid-template-columns: minmax(0, 1fr); }
-  .map-frame { position: relative; top: 0; height: min(96vw, 70dvh); min-height: 300px; }
-  .map-side { padding-left: 0; padding-top: 8px; }
+  .map-layout { grid-template-columns: minmax(0, 1fr); height: auto; min-height: 0; }
+  .map-frame { height: min(96vw, 70dvh); min-height: 300px; }
+  /* Stacked, the list flows with the page; it keeps at least a screen's height so a shorter list
+     never pulls the page (and the map above it) up. */
+  .map-side { padding-left: 0; padding-top: 8px; overflow: visible; scrollbar-gutter: auto; min-height: calc(100dvh - var(--top)); }
+  .map-count { position: static; }
 }
 .place-none { padding: 16px 0; color: var(--fg-2); }
 .map-count { font-variant-numeric: tabular-nums; }
