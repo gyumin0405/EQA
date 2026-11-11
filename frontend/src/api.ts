@@ -13,6 +13,19 @@ export interface Card {
   auto_registered: boolean
   review_reasons: string[]
   permanent: boolean
+  bookmarked: boolean
+  /** Found by a check and not opened yet. */
+  new: boolean
+}
+
+/** A venue with a point on the map and its exhibitions in one list. */
+export interface MapPlace {
+  venue_id: number
+  name: string
+  address: string | null
+  lat: number
+  lng: number
+  exhibitions: Card[]
 }
 
 export interface Exhibition extends Card {
@@ -36,6 +49,9 @@ export interface Place {
   region_by: 'address' | 'kakao' | 'search' | 'osm' | 'user' | 'judge' | null
   address: string | null
   address_url: string | null
+  /** The venue's point on the map, when one is known. */
+  lat: number | null
+  lng: number | null
 }
 
 export interface Source {
@@ -128,7 +144,12 @@ const post = <T>(path: string, body?: unknown) =>
 export const api = {
   exhibitions: (view: View) =>
     call<{ view: View; counts: Record<View, number>; items: Card[] }>(`/api/exhibitions?view=${view}`),
+  map: (view: View) =>
+    call<{ view: View; counts: Record<View, number>; places: MapPlace[]; unplaced: number }>(`/api/map?view=${view}`),
   exhibition: (id: number) => call<Exhibition>(`/api/exhibitions/${id}`),
+  bookmarks: () => call<Card[]>('/api/bookmarks'),
+  bookmark: (id: number, on: boolean) => call<Exhibition>(`/api/exhibitions/${id}/bookmark`, { method: on ? 'PUT' : 'DELETE' }),
+  opened: (id: number) => post<{ opened: number }>(`/api/exhibitions/${id}/opened`),
   reviewed: (id: number) => post<Exhibition>(`/api/exhibitions/${id}/reviewed`),
   remove: (id: number) => call<{ deleted: number }>(`/api/exhibitions/${id}`, { method: 'DELETE' }),
   restore: (id: number) => post<Exhibition>(`/api/exhibitions/${id}/restore`),
@@ -137,7 +158,7 @@ export const api = {
   sources: () => call<Source[]>('/api/sources'),
   addSource: (body: { url: string; name: string; kind: Source['kind'] }) => post<Source>('/api/sources', body),
   check: (id: number) =>
-    post<{ ok: boolean; listed?: number; new?: number; seconds?: number; error?: string; busy?: boolean; repair_run?: number }>(
+    post<{ ok: boolean; listed?: number; new?: number; added?: number; seconds?: number; error?: string; busy?: boolean; repair_run?: number }>(
       `/api/sources/${id}/check`,
     ),
   learn: (id: number) => post<{ run_id: number }>(`/api/sources/${id}/learn`),

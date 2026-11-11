@@ -1,6 +1,7 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { api, type Place, type Region } from '../api'
+import { api, type Exhibition, type Place, type Region } from '../api'
 import { dateLong, daysLeftLabel, period, when } from '../format'
 import { Notice, Sheet, UndoBar } from '../ui'
 
@@ -22,8 +23,16 @@ const FOUND_BY: Record<string, string> = {
   judge: 'Jev 추정',
 }
 
+/** The map opened on this exhibition's venue, in the list the exhibition is in; null when the venue has no point. */
+function mapHref(item: Exhibition): string | null {
+  if (!item.place || item.place.lat === null || item.status !== 'candidate') return null
+  const today = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Seoul' }).format(new Date())
+  const view = item.permanent ? 'permanent' : item.start_date && item.start_date > today ? 'upcoming' : null
+  return `/map?${view ? `view=${view}&` : ''}v=${item.place.venue_id}`
+}
+
 /** The venue's address and whether it is in Seoul; unknown or guessed places can be set by hand. */
-function PlaceFact({ exhibitionId, place, onHidden }: { exhibitionId: number; place: Place; onHidden: () => void }) {
+function PlaceFact({ exhibitionId, place, mapHref, onHidden }: { exhibitionId: number; place: Place; mapHref: string | null; onHidden: () => void }) {
   const client = useQueryClient()
   const [changing, setChanging] = useState(false)
   const set = useMutation({
@@ -48,6 +57,13 @@ function PlaceFact({ exhibitionId, place, onHidden }: { exhibitionId: number; pl
           ) : (
             place.address
           )}
+        </span>
+      )}
+      {mapHref && (
+        <span className="note">
+          <Link to={mapHref} className="map-link">
+            지도에서 보기
+          </Link>
         </span>
       )}
       {sure && !changing && (
@@ -91,6 +107,30 @@ export default function ExhibitionSheet({ id, onClose }: { id: number; onClose: 
     },
   })
   const item = detail.data
+  const navigate = useNavigate()
+  // Starring fills the star, then goes to 관심 전시 a moment later so the fill is seen (2026-11-03).
+  const star = useMutation({
+    mutationFn: (on: boolean) => api.bookmark(id, on),
+    onSuccess: (data, on) => {
+      client.setQueryData(['exhibition', id], data)
+      client.invalidateQueries({ queryKey: ['bookmarks'] })
+      if (on)
+        window.setTimeout(() => {
+          navigate('/starred')
+          window.scrollTo(0, 0)
+        }, 450)
+    },
+  })
+  const starred = star.isPending ? star.variables : item?.bookmarked
+  // Opening a newly found exhibition takes its 새로 찾은 전시 mark off.
+  const isNew = item?.new
+  useEffect(() => {
+    if (!isNew) return
+    api.opened(id).then(() => {
+      client.invalidateQueries({ queryKey: ['exhibitions'] })
+      client.invalidateQueries({ queryKey: ['bookmarks'] })
+    }, () => {})
+  }, [id, isNew, client])
 
   return (
     <Sheet label={item?.title ?? '전시'} onClose={onClose}>
@@ -103,7 +143,22 @@ export default function ExhibitionSheet({ id, onClose }: { id: number; onClose: 
               <img src={item.poster} alt={`${item.title} 포스터`} width={600} height={800} />
             </figure>
           )}
-          <h2 translate="no">{item.title}</h2>
+          <div className="detail-title">
+            <h2 translate="no">{item.title}</h2>
+            <button
+              type="button"
+              className="star"
+              aria-pressed={!!starred}
+              aria-label={starred ? '관심 전시에서 빼기' : '관심 전시에 담기'}
+              title={starred ? '관심 전시에서 빼기' : '관심 전시에 담기'}
+              disabled={star.isPending}
+              onClick={() => star.mutate(!item.bookmarked)}
+            >
+              <svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true">
+                <path d="M12 2.8l2.84 5.76 6.36.92-4.6 4.49 1.09 6.33L12 17.31l-5.69 2.99 1.09-6.33-4.6-4.49 6.36-.92z" />
+              </svg>
+            </button>
+          </div>
           {item.title_aliases.length > 0 && <p className="muted aliases">다른 사이트의 제목: {item.title_aliases.join(' / ')}</p>}
 
           <dl className="facts">
@@ -130,7 +185,7 @@ export default function ExhibitionSheet({ id, onClose }: { id: number; onClose: 
             <dt>장소</dt>
             <dd>
               <span translate="no">{item.venue ?? '미확인'}</span>
-              {item.place && <PlaceFact exhibitionId={id} place={item.place} onHidden={() => setHidden(true)} />}
+              {item.place && <PlaceFact exhibitionId={id} place={item.place} mapHref={mapHref(item)} onHidden={() => setHidden(true)} />}
             </dd>
             {item.artists.length > 0 && (
               <>
@@ -181,6 +236,7 @@ export default function ExhibitionSheet({ id, onClose }: { id: number; onClose: 
               </button>
             )}
           </div>
+          {star.isError && <p role="alert" className="error">관심 전시를 저장하지 못했습니다. ({star.error.message})</p>}
           {(reviewed.isError || remove.isError) && <p role="alert" className="error">저장하지 못했습니다. 다시 시도해 주세요.</p>}
         </article>
       )}

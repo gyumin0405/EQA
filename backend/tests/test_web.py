@@ -38,3 +38,26 @@ def test_the_user_sets_how_often_a_source_is_looked_at_again(tmp_path):
     finally:
         web.app.dependency_overrides.clear()
         store.close()
+
+
+def test_a_starred_exhibition_is_kept_and_a_new_one_is_marked_until_opened(tmp_path):
+    store = Store(tmp_path / 'app.db')
+    source = store.source(store.add_source('https://example.org/a', 'a', 'portal'))
+    saved = ingest(store, source, {'page_url': 'https://example.org/e/1', 'title': '오윤', 'venue': '서울시립미술관',
+                                   'start_date': '2026-10-01', 'end_date': '2026-12-01'}, today=date(2026, 11, 1))
+    web.app.dependency_overrides[web.store] = lambda: store
+    try:
+        client = TestClient(web.app)
+        path = '/api/exhibitions/%d' % saved['id']
+        assert client.get(path).json()['new'] is True
+        client.post(path + '/opened')
+        assert client.get(path).json()['new'] is False
+        assert client.get('/api/bookmarks').json() == []
+        assert client.put(path + '/bookmark').json()['bookmarked'] is True
+        assert [x['id'] for x in client.get('/api/bookmarks').json()] == [saved['id']]
+        assert client.delete(path + '/bookmark').json()['bookmarked'] is False
+        assert client.get('/api/bookmarks').json() == []
+        assert client.put('/api/exhibitions/99999/bookmark').status_code == 404
+    finally:
+        web.app.dependency_overrides.clear()
+        store.close()

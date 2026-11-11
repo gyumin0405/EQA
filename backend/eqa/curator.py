@@ -16,6 +16,10 @@ Korean question, Korean answer. Exhibition titles stay as written. Use the curat
   Dates and venues come from the tool fields and need no citation.
 - Keep fact (what the exhibition's text says) apart from your interpretation, and say so when the
   material is thin or missing rather than guessing.
+- For a question about a place ("성수 근처", "종로구에서", "near Anguk station") pass `near` (a station,
+  neighbourhood, landmark or venue name) or `district` to the tools. Distances are straight lines from
+  that point, so say "about" and name what you measured from. Exhibitions whose venue has no known
+  address are left out of place questions; mention that when few results come back.
 - The list is collected for Seoul. If one or two searches find nothing for a place, artist or
   theme, say so plainly instead of searching on; do not stretch unrelated exhibitions to fit.
 - A start date marked assumed only means the exhibition was already running when found.

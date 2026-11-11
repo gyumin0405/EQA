@@ -12,7 +12,8 @@ def card(item, today):
             'start_date': None if item['start_date_assumed'] else item['start_date'], 'end_date': end,
             'days_left': days_left, 'poster': '/posters/%s.webp' % item['poster_id'] if item['poster_id'] else None,
             'auto_registered': bool(item['auto_registered_at']) and not item['reviewed_at'],
-            'review_reasons': item['review_reasons'], 'permanent': item['permanent']}
+            'review_reasons': item['review_reasons'], 'permanent': item['permanent'],
+            'bookmarked': bool(item['bookmarked_at']), 'new': not item['opened_at']}
 
 
 def exhibitions(store, view, today=None):
@@ -36,6 +37,32 @@ def exhibitions(store, view, today=None):
     else:
         items = sorted((x for x in items if not started(x)), key=lambda x: (x['start_date'], x['title']))
     return [card(x, today) for x in items]
+
+
+def bookmarks(store, today=None):
+    """Starred exhibitions, ended ones too (the user chose them; the card says they ended)."""
+    today = today or domain.seoul_today()
+    return [card(x, today) for x in store.bookmarked()]
+
+
+def map_places(store, view, today=None):
+    """One view's exhibitions gathered by venue for the map: venues that have a point, the ones
+    with most exhibitions first, and how many exhibitions have no point to be drawn at."""
+    today = today or domain.seoul_today()
+    venue_of = {x['id']: x['venue_id'] for x in store.exhibitions()}
+    venues, places, unplaced = {}, {}, 0
+    for item in exhibitions(store, view, today):
+        venue_id = venue_of.get(item['id'])
+        if venue_id not in venues:
+            venues[venue_id] = store.venue(venue_id) if venue_id else None
+        venue = venues[venue_id]
+        if not venue or venue['lat'] is None:
+            unplaced += 1
+            continue
+        places.setdefault(venue_id, {'venue_id': venue_id, 'name': venue['name'], 'address': venue['address'],
+                                     'lat': venue['lat'], 'lng': venue['lng'], 'exhibitions': []})['exhibitions'].append(item)
+    ordered = sorted(places.values(), key=lambda p: (-len(p['exhibitions']), p['name']))
+    return {'view': view, 'places': ordered, 'unplaced': unplaced}
 
 
 def counts(store, today=None):
@@ -63,7 +90,8 @@ def place(store, venue_id):
     if venue is None:
         return None
     return {'venue_id': venue['id'], 'region': venue['region'], 'region_by': venue['region_by'],
-            'address': venue['address'], 'address_url': venue['address_url']}
+            'address': venue['address'], 'address_url': venue['address_url'],
+            'lat': venue['lat'], 'lng': venue['lng']}
 
 
 def sources(store):
@@ -73,6 +101,13 @@ def sources(store):
         "(SELECT r.id FROM runs r WHERE r.source_id=s.id AND r.status IN ('queued','running') "
         "ORDER BY r.id DESC LIMIT 1) AS active_run FROM sources s ORDER BY s.id")
     return [dict(r) for r in rows]
+
+
+def exhibition_count(store, source_id):
+    """What the sources table's 전시 column shows for one source."""
+    return store.db.execute(
+        "SELECT count(DISTINCT l.exhibition_id) FROM exhibition_links l JOIN exhibitions e ON e.id=l.exhibition_id "
+        "WHERE l.source_id=? AND e.status<>'deleted'", (source_id,)).fetchone()[0]
 
 
 def active_runs(store):

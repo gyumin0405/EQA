@@ -1,7 +1,7 @@
 /* Structure: layout, controls, sheet, states. swiss.css sets the tokens and the signature. */
 :root {
   --bg: #fff; --fg: #000; --fg-2: #333; --muted: #666; --line: #ddd; --line-strong: #000; --surface: #f4f4f4;
-  --accent: #000; --accent-fg: #fff; --focus: #000; --error: #c00; --scrim: rgb(0 0 0 / 0.5);
+  --accent: #000; --accent-fg: #fff; --star: #ffc800; --star-line: #d9a400; --new: #1f5bd8; --focus: #000; --error: #c00; --scrim: rgb(0 0 0 / 0.5);
   --font: "Pretendard Variable", Pretendard, system-ui, -apple-system, "Malgun Gothic", sans-serif;
   --radius: 0; --bar-h: 56px; --container: 1360px; --gutter: 40px;
   --micro: 120ms; --short: 220ms; --out: cubic-bezier(0.16, 1, 0.3, 1); --sheet: cubic-bezier(0.32, 0.72, 0, 1);
@@ -187,7 +187,7 @@ table.fixed th, table.fixed td { overflow: hidden; text-overflow: ellipsis; vert
    its select at the right, so the facts stay together on the left and the controls on the right. */
 table.fixed .w-name { width: clamp(200px, 24vw, 300px); }
 table.fixed .w-kind { width: 72px; }
-table.fixed .w-count { width: 72px; }
+table.fixed .w-count { width: 96px; }
 table.fixed .w-when { width: 112px; }
 table.fixed .w-status { width: 144px; }
 table.fixed .w-actions { width: 104px; }
@@ -219,3 +219,76 @@ table.fixed tbody th { white-space: nowrap; }
 .undo .text-button { flex: none; white-space: nowrap; }
 .undo-float { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 500; width: min(420px, calc(100vw - 32px)); }
 .undo-float .undo { position: static; margin: 0; }
+
+/* 관심 전시: the star beside a sheet's title; filled yellow when starred (2026-11-03). */
+.detail-title { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; align-items: start; }
+.star { display: grid; place-items: center; width: 44px; height: 44px; margin-top: -6px; padding: 0; border: 0; background: none; color: var(--fg); cursor: pointer; }
+.star svg { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linejoin: round; transition: fill var(--micro) var(--out), transform var(--short) var(--out); }
+.star[aria-pressed="true"] svg { fill: var(--star); stroke: var(--star-line); transform: scale(1.12); }
+@media (hover: hover) and (pointer: fine) { .star:hover svg { stroke: var(--star-line); } }
+.star:disabled { cursor: progress; }
+
+/* A card found by a check and not opened yet (2026-11-03). */
+.new-mark { font-size: 13px; font-weight: 800; color: var(--new); }
+@media (hover: hover) and (pointer: fine) { .card:hover .new-mark { color: #fff; } }
+
+/* 관심 공간: how many a check added, shown for a few seconds beside the count (2026-11-03). */
+.delta { margin-left: 4px; font-size: 13px; font-weight: 800; color: var(--new); }
+.delta.none { color: var(--muted); font-weight: 500; }
+
+/* 지도: Seoul as grey districts with white seams and a white river; the marks are the only black (2026-11-10). */
+/* The map and its list share one box of fixed height, and the list scrolls inside it (2026-11-11:
+   the list follows the map, so its length changes while zooming; when it set the page's height, the
+   page's scroll was clamped, the map jumped up, and at the scroll boundary it shook up and down). */
+.map-layout { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 0; height: calc(100dvh - var(--top) - 40px); min-height: 420px; }
+.map-frame { position: relative; height: 100%; overflow: hidden; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; }
+.map-frame.dragging { cursor: grabbing; }
+.map-frame svg { display: block; }
+.map-frame .land path { fill: var(--surface); stroke: var(--bg); stroke-width: 2px; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.map-frame .river { fill: none; stroke: var(--bg); stroke-width: 0.85; stroke-linecap: round; stroke-linejoin: round; }
+.district-names text { text-anchor: middle; dominant-baseline: middle; fill: var(--muted); font-weight: 600; pointer-events: none; }
+.mark { cursor: pointer; }
+.mark .hit { fill: transparent; }
+.mark .dot { fill: var(--fg); stroke: var(--bg); }
+.mark text { text-anchor: middle; fill: var(--bg); font-weight: 800; pointer-events: none; }
+.map-tip { position: absolute; z-index: 2; max-width: 260px; margin: 0; padding: 6px 10px; transform: translate(-50%, calc(-100% - 10px)); background: var(--fg); color: var(--bg); font-size: 14px; font-weight: 800; line-height: 1.3; pointer-events: none; }
+.map-tip span { display: block; font-weight: 500; }
+.scale-bar { position: absolute; left: 16px; bottom: 16px; display: flex; align-items: center; gap: 10px; margin: 0; font-size: 14px; font-weight: 800; pointer-events: none; }
+.scale-bar span { display: block; height: 8px; border: solid var(--fg); border-width: 0 2px 2px; }
+.map-zoom { position: absolute; right: 16px; bottom: 16px; display: flex; }
+.map-zoom button { min-width: 40px; height: 40px; padding: 0 12px; border: 2px solid var(--fg); border-radius: var(--radius); background: var(--bg); color: var(--fg); font-weight: 800; font-size: 18px; line-height: 1; cursor: pointer; }
+.map-zoom button + button { border-left: 0; }
+.map-zoom .whole { font-size: 14px; }
+.map-zoom button:disabled { color: var(--muted); cursor: default; }
+.map-side { min-width: 0; min-height: 0; padding-left: 24px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-gutter: stable; }
+/* The count stays on top while the list scrolls under it. */
+.map-count { position: sticky; top: 0; z-index: 1; margin: 0; padding: 10px 0 12px; background: var(--bg); font-weight: 700; }
+.map-count .note { margin-top: 4px; font-weight: 400; }
+.place-list, .place-body ul { margin: 0; padding: 0; list-style: none; }
+.place-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; width: 100%; min-height: 44px; padding: 8px 0; border: 0; background: none; text-align: left; cursor: pointer; }
+.place-name { min-width: 0; }
+.place-n { flex: none; }
+.place-body { display: grid; gap: 12px; padding: 0 0 16px; }
+.place-body a { display: flex; gap: 12px; align-items: flex-start; text-decoration: none; }
+.place-text { display: grid; gap: 2px; min-width: 0; }
+.place-body li + li { margin-top: 12px; }
+.thumb { flex: none; display: grid; place-items: center; width: 60px; height: 80px; background: var(--surface); }
+.thumb img { width: 100%; height: 100%; object-fit: contain; }
+.thumb > span { width: 100%; height: 100%; }
+.place-title { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.place-when { display: flex; flex-wrap: wrap; gap: 0 10px; align-items: baseline; font-size: 14px; color: var(--fg-2); }
+@media (max-width: 56rem) {
+  .map-layout { grid-template-columns: minmax(0, 1fr); height: auto; min-height: 0; }
+  .map-frame { height: min(96vw, 70dvh); min-height: 300px; }
+  /* Stacked, the list flows with the page; it keeps at least a screen's height so a shorter list
+     never pulls the page (and the map above it) up. */
+  .map-side { padding-left: 0; padding-top: 8px; overflow: visible; scrollbar-gutter: auto; min-height: calc(100dvh - var(--top)); }
+  .map-count { position: static; }
+}
+.place-none { padding: 16px 0; color: var(--fg-2); }
+.map-count { font-variant-numeric: tabular-nums; }
+/* Subway stations: a small open square and its name, quieter than the marks. */
+.stations { pointer-events: none; }
+.stations rect { fill: var(--bg); stroke: var(--fg-2); }
+.stations text { fill: var(--fg-2); font-weight: 600; paint-order: stroke; stroke: var(--surface); stroke-linejoin: round; }
+.map-link { color: var(--fg); font-weight: 700; text-decoration-thickness: 2px; }

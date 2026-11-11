@@ -87,3 +87,21 @@ def test_thread_history_alternates_roles(store):
     curator.add_message(store, thread_id, 'assistant', '도시의 기억이 있습니다.')
     assert curator.history(store, thread_id) == [{'role': 'user', 'content': '도시 전시?'},
                                                  {'role': 'assistant', 'content': '도시의 기억이 있습니다.'}]
+
+
+def test_place_filters_by_district_and_distance(store):
+    venues = {r['name']: r['id'] for r in store.db.execute('SELECT id, name FROM venues')}
+    with store.write():   # 갤러리 0 in 종로 near 안국역, 갤러리 1 in 성수; the others have no known place
+        store.set_venue_region(venues['갤러리 0'], 'seoul', 'address', '서울 종로구 율곡로 83')
+        store.set_venue_point(venues['갤러리 0'], 37.5771, 126.9860)
+        store.set_venue_region(venues['갤러리 1'], 'seoul', 'address', '서울 성동구 왕십리로 16')
+        store.set_venue_point(venues['갤러리 1'], 37.5447, 127.0440)
+    anguk = (37.5765, 126.9855)
+    titles = lambda ids: sorted(store.exhibition(i)['title'] for i in ids)
+    assert titles(index.visible(store, when='any', district='종로구', today=TODAY)) == ['도시의 기억']
+    assert titles(index.visible(store, when='any', near=anguk, within_km=1.0, today=TODAY)) == ['도시의 기억']
+    assert titles(index.visible(store, when='any', near=anguk, within_km=8.0, today=TODAY)) == ['도시의 기억', '숲의 시간']
+    found = index.search(store, '도시의 기억', embedder=BagOfCharacters(), near=anguk, within_km=1.0, today=TODAY)
+    assert [r['exhibition']['title'] for r in found] == ['도시의 기억']
+    assert found[0]['exhibition']['district'] == '종로구' and found[0]['exhibition']['distance_km'] < 0.2
+    assert index.district_of('서울특별시 강남구 언주로 827') == '강남구' and index.district_of(None) is None

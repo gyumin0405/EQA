@@ -9,6 +9,13 @@
       "port": 8765
     },
     {
+      "name": "app-trial",
+      "runtimeExecutable": "C:/Users/rnrmf/Desktop/EQA/.venv/Scripts/python.exe",
+      "runtimeArgs": ["-X", "utf8", "-c", "import os; os.environ['EQA_SCHEDULE']='0'; os.environ.setdefault('LOCALAPPDATA', os.path.join(os.path.expanduser('~'), 'AppData', 'Local')); import uvicorn; from eqa.web import app; uvicorn.run(app, host='127.0.0.1', port=8766)"],
+      "cwd": "backend",
+      "port": 8766
+    },
+    {
       "name": "frontend-dev",
       "runtimeExecutable": "npm",
       "runtimeArgs": ["run", "dev"],

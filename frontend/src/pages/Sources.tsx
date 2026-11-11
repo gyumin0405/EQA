@@ -40,13 +40,29 @@ export default function Sources() {
     client.invalidateQueries({ queryKey: ['runs'] })
   }
 
+  // A finished check shows how the count changed, "22 (+2)", for a few seconds instead of a line of
+  // timings (2026-11-03); new exhibitions carry a 새로 찾은 전시 mark on the grid until opened.
+  const [added, setAdded] = useState<Record<number, number>>({})
+  const timers = useRef<Record<number, number>>({})
+  useEffect(() => () => Object.values(timers.current).forEach((t) => window.clearTimeout(t)), [])
+  const flash = (id: number, delta: number) => {
+    setAdded((all) => ({ ...all, [id]: delta }))
+    window.clearTimeout(timers.current[id])
+    timers.current[id] = window.setTimeout(() => setAdded((all) => without(all, id)), 5000)
+  }
   const check = useMutation({
     mutationFn: (id: number) => api.check(id),
-    onSuccess: (result, id) => {
-      setResults((all) => ({ ...all, [id]: result }))
-      refresh()
+    onMutate: (id) => setResults((all) => without(all, id)),
+    onSuccess: async (result, id) => {
+      client.invalidateQueries({ queryKey: ['runs'] })
       if (result.repair_run) setParams({ run: String(result.repair_run) })
-      if (result.new) client.invalidateQueries({ queryKey: ['exhibitions'] })
+      if (result.new) {
+        client.invalidateQueries({ queryKey: ['exhibitions'] })
+        client.invalidateQueries({ queryKey: ['bookmarks'] })
+      }
+      await client.refetchQueries({ queryKey: ['sources'] })
+      if (result.ok) flash(id, result.added ?? 0)
+      else setResults((all) => ({ ...all, [id]: result }))
     },
     onError: (error, id) => setResults((all) => ({ ...all, [id]: { failed: error.message } })),
   })
@@ -128,6 +144,7 @@ export default function Sources() {
                   key={source.id}
                   source={source}
                   result={results[source.id]}
+                  added={added[source.id]}
                   checking={check.isPending && check.variables === source.id}
                   starting={agent.isPending && agent.variables === source.id}
                   onCheck={() => check.mutate(source.id)}
@@ -148,9 +165,16 @@ export default function Sources() {
   )
 }
 
+function without<T>(all: Record<number, T>, id: number) {
+  const rest = { ...all }
+  delete rest[id]
+  return rest
+}
+
 function SourceRow({
   source,
   result,
+  added,
   checking,
   starting,
   onCheck,
@@ -160,6 +184,7 @@ function SourceRow({
 }: {
   source: Source
   result?: CheckResult | { failed: string }
+  added?: number
   checking: boolean
   starting: boolean
   onCheck: () => void
@@ -188,7 +213,15 @@ function SourceRow({
             </span>
           )}
         </td>
-        <td className="num">{source.exhibitions}</td>
+        <td className="num">
+          {source.exhibitions}
+          {added !== undefined && (
+            <span className={`delta${added === 0 ? ' none' : ''}`} role="status" title={added === 0 ? '새로 찾은 전시가 없습니다' : `새로 찾은 전시 ${added}건`}>
+              ({added >= 0 ? '+' : '−'}
+              {Math.abs(added)})<span className="visually-hidden">{added === 0 ? ' 새 전시 없음' : ' 새 전시'}</span>
+            </span>
+          )}
+        </td>
         <td title={exact(source.last_fast_at)}>{when(source.last_fast_at)}</td>
         <td className="end">
           <select
@@ -244,12 +277,7 @@ function CheckLine({ result }: { result: CheckResult | { failed: string } }) {
         {result.repair_run ? '사이트를 읽지 못해 에이전트가 읽는 법을 고치고 있습니다.' : '사이트를 읽지 못했습니다.'} ({result.error})
       </p>
     )
-  return (
-    <p className="muted" role="status">
-      <span className="num">{result.seconds?.toFixed(1)}</span>초, 목록 <span className="num">{result.listed ?? 0}</span>건 중 새 전시{' '}
-      <span className="num">{result.new ?? 0}</span>건
-    </p>
-  )
+  return null
 }
 
 function RunLine({ run, onWatch }: { run: Run; onWatch: () => void }) {

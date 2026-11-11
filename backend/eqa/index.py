@@ -6,6 +6,7 @@ ranked separately and merged by reciprocal rank, one passage per exhibition.
 """
 import hashlib
 import json
+import math
 import re
 from datetime import date, timedelta
 
@@ -118,12 +119,49 @@ def _drop(store, exhibition_id):
         store.db.execute('UPDATE exhibitions SET indexed_digest=NULL WHERE id=?', (exhibition_id,))
 
 
-def visible(store, *, when='now', within_days=None, venue=None, today=None):
-    """Exhibition ids the curator may talk about under these conditions (listed, not ended)."""
+DISTRICT = re.compile(r'[가-힣]{1,4}구(?![가-힣])')
+
+
+def district_of(address):
+    """'종로구' from '서울 종로구 율곡로 83'; None without an address."""
+    found = DISTRICT.search(address or '')
+    return found.group(0) if found else None
+
+
+def km_between(a, b):
+    """Straight-line kilometres between two (lat, lng) points."""
+    lat1, lng1, lat2, lng2 = map(math.radians, (*a, *b))
+    h = math.sin((lat2 - lat1) / 2) ** 2 + math.cos(lat1) * math.cos(lat2) * math.sin((lng2 - lng1) / 2) ** 2
+    return 6371.0 * 2 * math.asin(math.sqrt(h))
+
+
+def where(store, item, near=None):
+    """Where an exhibition's venue is, for the curator: district, address and, given a point to
+    measure from, the straight-line distance. Empty when the venue has no known address."""
+    venue = store.venue(item['venue_id']) if item.get('venue_id') else None
+    if not venue:
+        return {}
+    out = {'district': district_of(venue['address']), 'address': venue['address']}
+    if near and venue['lat'] is not None:
+        out['distance_km'] = round(km_between(near, (venue['lat'], venue['lng'])), 1)
+    return out
+
+
+def visible(store, *, when='now', within_days=None, venue=None, district=None, near=None, within_km=1.5, today=None):
+    """Exhibition ids the curator may talk about under these conditions (listed, not ended).
+    district: a 구 name in the venue's address. near: a (lat, lng) point; only venues within
+    `within_km` of it. Either leaves out exhibitions whose venue has no known place."""
     today = today or domain.seoul_today()
     sql = ("SELECT id, start_date, end_date FROM exhibitions WHERE status='candidate' AND (end_date IS NULL OR end_date>=?) "
            "AND (venue_id IS NULL OR venue_id NOT IN (SELECT id FROM venues WHERE region='outside'))")
     args = [today.isoformat()]
+    if district:
+        sql += ' AND venue_id IN (SELECT id FROM venues WHERE address LIKE ?)'
+        args.append('%' + district.strip() + '%')
+    if near:
+        close = [r['id'] for r in store.db.execute('SELECT id, lat, lng FROM venues WHERE lat IS NOT NULL')
+                 if km_between(near, (r['lat'], r['lng'])) <= within_km]
+        sql += ' AND venue_id IN (%s)' % (','.join(str(i) for i in close) or 'NULL')
     if venue:
         sql += ' AND venue_name LIKE ?'
         args.append('%' + venue.strip() + '%')
@@ -149,10 +187,12 @@ def fts_query(text):
     return ' OR '.join('"%s"' % w.replace('"', '') for w in words[:12])
 
 
-def search(store, query, *, embedder=None, when='any', within_days=None, venue=None, limit=8, today=None):
+def search(store, query, *, embedder=None, when='any', within_days=None, venue=None, district=None, near=None,
+           within_km=1.5, limit=8, today=None):
     """[{exhibition, chunk_id, passage, score}] best first, one passage per exhibition."""
     embedder = embedder or shared_embedder()
-    allowed = visible(store, when=when, within_days=within_days, venue=venue, today=today)
+    allowed = visible(store, when=when, within_days=within_days, venue=venue, district=district, near=near,
+                      within_km=within_km, today=today)
     if not allowed:
         return []
     ranks = {}
@@ -177,7 +217,7 @@ def search(store, query, *, embedder=None, when='any', within_days=None, venue=N
         if current is None or ranks[row['id']] > current[0]:
             best[row['exhibition_id']] = (ranks[row['id']], row)
     ordered = sorted(best.values(), key=lambda pair: -pair[0])[:limit]
-    return [{'exhibition': brief(store.exhibition(row['exhibition_id'])), 'chunk_id': row['id'],
+    return [{'exhibition': brief(store.exhibition(row['exhibition_id']), store, near), 'chunk_id': row['id'],
              'passage': row['text'], 'passage_kind': row['kind'], 'score': round(score, 4)}
             for score, row in ordered]
 
@@ -187,7 +227,8 @@ def _rank(ranks, ids):
         ranks[chunk_id] = ranks.get(chunk_id, 0.0) + 1.0 / (RRF_K + position + 1)
 
 
-def brief(item):
+def brief(item, store=None, near=None):
+    """What the curator sees of an exhibition; with a store, also where its venue is."""
     return {'id': item['id'], 'title': item['title'], 'venue': item['venue'], 'artists': item['artists'][:10],
             'start_date': None if item['start_date_assumed'] else item['start_date'], 'end_date': item['end_date'],
-            'poster': bool(item['poster_id'])}
+            'poster': bool(item['poster_id']), **(where(store, item, near) if store else {})}

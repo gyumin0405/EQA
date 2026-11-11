@@ -51,7 +51,7 @@ REGIONS = {
 TARGET_REGION = "서울"
 MAX_BACKOFF = 5.0
 
-FIELD_COUNT = 8  # title, page_url, venue, start_date, end_date, artists, description, poster_url
+FIELD_COUNT = 8  # title, page_url, venue, start_date, end_date, artists, description, poster_url (address is extra)
 
 START_TS = time.monotonic()
 
@@ -301,6 +301,7 @@ def row_from_listing(item: dict) -> dict:
         "artists": [],
         "description": "",
         "poster_url": item.get("image") or "",
+        "address": (gallery.get("address_kr") or "").strip(),
     }
 
 
@@ -320,6 +321,7 @@ def row_from_detail(detail: dict, fallback: dict) -> dict:
         "artists": parse_artists(detail, text),
         "description": text,
         "poster_url": poster or "",
+        "address": (gallery.get("address_kr") or "").strip(),
     }
 
 
