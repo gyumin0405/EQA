@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerE
 import { Link, useSearchParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { api, type MapPlace, type View } from '../api'
-import { daysLeftLabel, period } from '../format'
+import { isSoon, leftLabel, period } from '../format'
 import { paper } from '../paper'
 import { seoul, type LngLat } from '../seoul'
 import { stations } from '../stations'
@@ -454,7 +454,7 @@ function PlaceRow({
           {place.address && <p className="note">{place.address}</p>}
           <ul>
             {place.exhibitions.map((item) => {
-              const left = item.permanent ? '상설' : daysLeftLabel(item.days_left)
+              const left = leftLabel(item)
               return (
                 <li key={item.id}>
                   <a
@@ -474,7 +474,7 @@ function PlaceRow({
                       </span>
                       <span className="place-when">
                         {item.permanent ? '상설 전시' : period(item.start_date, item.end_date)}
-                        {left && !item.permanent && <span className={`num${item.days_left !== null && item.days_left <= 7 ? ' soon' : ''}`}>{left}</span>}
+                        {left && !item.permanent && <span className={`num${isSoon(item) ? ' soon' : ''}${item.closed_today ? ' done' : ''}`}>{left}</span>}
                       </span>
                     </span>
                   </a>
