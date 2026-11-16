@@ -7,11 +7,19 @@ import threading
 from functools import lru_cache
 from pathlib import Path
 
-from .. import config, curator
+from .. import config, curator, domain, taste
 from ..store import Store
 from . import prompts
 
 WORKER = Path(__file__).with_name('worker.py')
+TASTE_TIMEOUT = 600   # seconds; a summary run normally takes one to two minutes
+
+
+def hermes_missing():
+    """Why no agent can start (Hermes is not where config says), or None when it can."""
+    if next((config.HERMES_INSTALL / 'tools').glob('python-*/python.exe'), None) is None:
+        return 'Hermes를 찾지 못했습니다 (%s). Hermes가 설치되어 있어야 큐레이터와 에이전트가 동작합니다.' % config.HERMES_INSTALL
+    return None
 
 
 @lru_cache(maxsize=1)
@@ -88,13 +96,15 @@ class RunManager:
         store = Store(config.db_path())
         try:
             history = curator.history(store, thread_id)
+            # The taste the answer is given under; its [p]/[t] citations are checked against this.
+            taste_now = curator.taste_snapshot(store)
             run_id = store.start_run('curate')
             # The question carries its run, so a reloaded page can still stop it.
             curator.add_message(store, thread_id, 'user', question, run_id=run_id)
         finally:
             store.close()
         self._write_job(run_id, {'role': 'curator', 'prompt': question, 'history': history,
-                                 'system': curator.system_text(), 'task_id': 'eqa-curate-%d' % run_id})
+                                 'system': curator.system_text(taste=taste_now), 'task_id': 'eqa-curate-%d' % run_id})
 
         def done(store, status, final):
             if status == 'stopped':
@@ -104,12 +114,43 @@ class RunManager:
                 curator.add_message(store, thread_id, 'assistant',
                                     '답변을 만들지 못했습니다 (%s). 다시 물어봐 주세요.' % status, run_id=run_id)
                 return
-            text, citations = curator.check_citations(store, (final or {}).get('final_response') or '')
-            curator.add_message(store, thread_id, 'assistant', text, citations=citations, run_id=run_id)
+            text, suggestion = curator.taste_suggestion((final or {}).get('final_response') or '')
+            text, citations = curator.check_citations(store, text, taste_now)
+            curator.add_message(store, thread_id, 'assistant', text, citations=citations, run_id=run_id,
+                                taste_suggestion=suggestion)
         process, stderr = self._spawn(run_id)
         with self.lock:
             self.curating[run_id] = process
         threading.Thread(target=self._follow, args=(run_id, process, stderr, done), daemon=True).start()
+        return run_id
+
+    def taste(self):
+        """Write the taste summary again (docs/taste-design.md). Not queued behind scout runs: it is
+        short and only reads; one at a time. Returns the run id (an active one if there is)."""
+        store = Store(config.db_path())
+        try:
+            active = taste.active_run(store)
+            if active:
+                return active
+            run_id = store.start_run('taste')
+            started_at = store.run(run_id)['started_at']
+        finally:
+            store.close()
+        self._write_job(run_id, {'role': 'taste', 'prompt': 'Update the taste summary.',
+                                 'system': prompts.TASTE.format(today=domain.seoul_today().isoformat()),
+                                 'task_id': 'eqa-taste-%d' % run_id})
+
+        def done(store, status, final):
+            taste.link_run(store, run_id, started_at)
+        process, stderr = self._spawn(run_id)
+        with self.lock:
+            self.curating[run_id] = process
+        threading.Thread(target=self._follow, args=(run_id, process, stderr, done), daemon=True).start()
+        # 2026-11-16: a run hung for hours retrying an unreachable model provider, and while it
+        # "ran" no new summary could start. Past the limit it is stopped (a no-op if already done).
+        timer = threading.Timer(TASTE_TIMEOUT, lambda: self.stop(run_id))
+        timer.daemon = True
+        timer.start()
         return run_id
 
     @staticmethod

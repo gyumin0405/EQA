@@ -2,7 +2,7 @@
 
 Started by the app's RunManager (one subprocess per run) under Hermes's own interpreter and
 environment, so it must not import `eqa`; it reaches the app only through the `eqa` MCP server.
-Job JSON file (argv[1]; a file, not stdin, because Hermes may relaunch the process once): {"role": "scout"|"curator", "prompt": str, "history": [...]?, "max_iterations": int?}
+Job JSON file (argv[1]; a file, not stdin, because Hermes may relaunch the process once): {"role": "scout"|"curator"|"taste", "prompt": str, "history": [...]?, "max_iterations": int?}
 Stop = the parent ends the process.
 """
 import json
@@ -21,6 +21,8 @@ ROLES = {
               'mcp': ['eqa']},
     # Read-only: the curator MCP server has no saving, judging or skill tools.
     'curator': {'toolsets': ['mcp-curator'], 'max_iterations': 15, 'mcp': ['curator']},
+    # Reads taste records and proposes a summary; the app checks it. No access to records' writes.
+    'taste': {'toolsets': ['mcp-taste'], 'max_iterations': 14, 'mcp': ['taste']},
 }
 STARTED = time.monotonic()
 

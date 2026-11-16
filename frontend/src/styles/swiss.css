@@ -94,6 +94,52 @@ tbody th a { text-decoration: none; font-weight: 800; }
 @media (hover: hover) and (pointer: fine) { .button.ghost:hover:not(:disabled) { background: var(--accent); color: #fff; box-shadow: none; } }
 .text-button.inline { min-height: 0; padding: 0; font-size: inherit; }
 
+/* 좋았음 · 별로 · 가고 싶음 and a line of why, under the sheet's facts */
+.reaction { display: grid; gap: 8px; }
+.reaction-kinds { display: flex; flex-wrap: wrap; gap: 8px; }
+.reaction .button.ghost[aria-pressed="true"] { background: var(--fg); color: #fff; box-shadow: none; }
+.reaction-note { display: grid; grid-template-columns: 1fr auto; gap: 4px 8px; align-items: center; }
+.reaction-note label { grid-column: 1 / -1; }
+.reaction-note input { min-width: 0; }
+
+/* six screens in the bar: on a phone they fit without scrolling the bar sideways (2026-11-16) */
+@media (max-width: 30rem) { .bar-inner { gap: 12px; } .bar nav { gap: 10px; } .bar nav a { font-size: 14px; } }
+
+/* the curator: taste as evidence, and the offer to keep a taste said in a question */
+.evidence-taste { display: inline-block; font-size: 16px; font-weight: 700; color: var(--accent); }
+.keep-taste { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin-top: 16px; padding: 12px 16px; background: var(--surface); }
+.keep-taste p { display: grid; gap: 2px; min-width: 0; }
+.keep-taste-label { font-size: 14px; font-weight: 800; }
+.keep-taste-text { overflow-wrap: anywhere; }
+
+/* the taste page: principles, summary, records */
+.taste { display: grid; gap: 40px; max-width: 52rem; padding-bottom: 96px; }
+.taste .page-head { margin-bottom: 0; }
+.taste-block { display: grid; gap: 12px; padding-top: 16px; border-top: 2px solid var(--fg); }
+.taste-block h2 { font-size: 24px; font-weight: 900; }
+.taste-add { display: grid; grid-template-columns: 1fr auto; gap: 4px 8px; align-items: center; }
+.taste-add label { grid-column: 1 / -1; }
+.taste-add input { min-width: 0; }
+.principles { margin: 0; padding-left: 1.6em; display: grid; }
+.principles li, .records li { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 16px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.principles li > form { flex: 1 1 100%; }
+.principle-text { font-weight: 700; flex: 1 1 20em; }
+.row-actions, .record-meta { display: flex; align-items: baseline; gap: 8px; flex-shrink: 0; }
+.records { margin: 0; padding: 0; list-style: none; display: grid; }
+.record-kind { flex: 0 0 6.5em; font-weight: 800; font-size: 14px; }
+.record-body { flex: 1 1 16em; min-width: 0; overflow-wrap: anywhere; }
+.record-note { display: block; color: var(--fg-2); font-size: 14px; margin-top: 2px; }
+.claims { margin: 0; padding: 0; list-style: none; display: grid; }
+.claims li { display: grid; gap: 4px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+.claim-text { font-size: 18px; font-weight: 800; }
+.claim-new { margin-left: 8px; padding: 1px 6px; background: var(--accent); color: #fff; font-size: 12px; font-weight: 800; vertical-align: 0.15em; }
+.claim-basis { overflow-wrap: anywhere; }
+.summary-running { font-weight: 800; color: var(--accent); }
+.summary-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
+.rejected summary { cursor: pointer; font-size: 14px; color: var(--muted); }
+.rejected ul { margin: 8px 0 0; padding: 0; list-style: none; display: grid; gap: 4px; }
+.rejected li { display: flex; justify-content: space-between; gap: 16px; font-size: 14px; }
+
 /* the curator's examples are things to read, not buttons; stop is the one red action while answering */
 .examples li { color: var(--fg-2); }
 .examples li::before { content: "“"; } .examples li::after { content: "”"; }
@@ -117,3 +163,6 @@ tbody th a { text-decoration: none; font-weight: 800; }
   .map-zoom button:hover:not(:disabled) { background: var(--fg); color: var(--bg); }
 }
 @media (max-width: 56rem) { .map-side { border-left: 0; } }
+
+/* Over for today: after closing time on the last day the count goes quiet instead of red (2026-11-11). */
+.label .days.done, .facts .days.done, .place-when .done { color: var(--muted); font-weight: 700; }

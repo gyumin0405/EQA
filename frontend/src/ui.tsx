@@ -95,10 +95,11 @@ export function Sheet({ label, onClose, children }: { label: string; onClose: ()
 }
 
 /**
- * The curator's answer as text, never as HTML: paragraphs, "- " lists, **bold** and [c12] citations.
+ * The curator's answer as text, never as HTML: paragraphs, "- " lists, **bold** and [c12] / [t1] / [p3]
+ * citations. `anchor` prefixes the evidence ids so several answers on a page do not collide.
  * Citations become numbered links to the evidence list below the answer.
  */
-export function AnswerText({ text, numbers }: { text: string; numbers: Map<string, number> }) {
+export function AnswerText({ text, numbers, anchor = '' }: { text: string; numbers: Map<string, number>; anchor?: string }) {
   const blocks = text.split(/\n{2,}/)
   return (
     <div className="answer">
@@ -109,7 +110,7 @@ export function AnswerText({ text, numbers }: { text: string; numbers: Map<strin
             <ul key={i}>
               {lines.map((line, j) => (
                 <li key={j}>
-                  <Inline text={line.replace(/^\s*[-*] /, '')} numbers={numbers} />
+                  <Inline text={line.replace(/^\s*[-*] /, '')} numbers={numbers} anchor={anchor} />
                 </li>
               ))}
             </ul>
@@ -120,7 +121,7 @@ export function AnswerText({ text, numbers }: { text: string; numbers: Map<strin
             {lines.map((line, j) => (
               <Fragment key={j}>
                 {j > 0 && <br />}
-                <Inline text={line.replace(/^#+\s*/, '')} numbers={numbers} />
+                <Inline text={line.replace(/^#+\s*/, '')} numbers={numbers} anchor={anchor} />
               </Fragment>
             ))}
           </p>
@@ -130,19 +131,19 @@ export function AnswerText({ text, numbers }: { text: string; numbers: Map<strin
   )
 }
 
-function Inline({ text, numbers }: { text: string; numbers: Map<string, number> }) {
-  const parts = text.split(/(\*\*[^*]+\*\*|\[c\d+(?:\s*,\s*c\d+)*\])/g)
+function Inline({ text, numbers, anchor }: { text: string; numbers: Map<string, number>; anchor: string }) {
+  const parts = text.split(/(\*\*[^*]+\*\*|\[[cpt]\d+(?:\s*,\s*[cpt]\d+)*\])/g)
   return (
     <>
       {parts.map((part, i) => {
         if (part.startsWith('**') && part.endsWith('**')) return <strong key={i}>{part.slice(2, -2)}</strong>
-        const refs = part.match(/^\[(c\d+(?:\s*,\s*c\d+)*)\]$/)
+        const refs = part.match(/^\[([cpt]\d+(?:\s*,\s*[cpt]\d+)*)\]$/)
         if (refs) {
           return (
             <sup key={i} className="cite">
               {refs[1].split(/\s*,\s*/).map((ref) =>
                 numbers.has(ref) ? (
-                  <a key={ref} href={`#${ref}`} aria-label={`근거 ${numbers.get(ref)}`}>
+                  <a key={ref} href={`#${anchor}${ref}`} aria-label={`근거 ${numbers.get(ref)}`}>
                     {numbers.get(ref)}
                   </a>
                 ) : null,
@@ -154,6 +155,18 @@ function Inline({ text, numbers }: { text: string; numbers: Map<string, number> 
       })}
     </>
   )
+}
+
+/** The browser tab's title while this is shown; the earlier one comes back after. */
+export function useTitle(title: string | null | undefined) {
+  useEffect(() => {
+    if (!title) return
+    const before = document.title
+    document.title = `${title} — EQA`
+    return () => {
+      document.title = before
+    }
+  }, [title])
 }
 
 /** Re-render every `ms` so relative times ("3분 전") stay true. */

@@ -98,11 +98,82 @@ SCHEMA = [
     ALTER TABLE venues ADD COLUMN lat REAL;
     ALTER TABLE venues ADD COLUMN lng REAL;
     """,
+    # version 9: taste records (docs/taste-design.md, 2026-11-16). A star is an `interest`; liked,
+    # disliked and want are the user's reaction, one at a time per exhibition, with a line of why.
+    # Records outlive the exhibition (title and venue are kept), and a replaced or withdrawn one is
+    # kept with deleted_at, not removed. Stars given before this become interest records.
+    """
+    CREATE TABLE taste_signals (
+        id INTEGER PRIMARY KEY, exhibition_id INTEGER, title TEXT, venue TEXT,
+        kind TEXT NOT NULL CHECK (kind IN ('interest','liked','disliked','want','note')),
+        note TEXT NOT NULL DEFAULT '', origin TEXT NOT NULL CHECK (origin IN ('star','sheet','chat','page')),
+        created_at TEXT NOT NULL, deleted_at TEXT);
+    CREATE INDEX taste_signals_exhibition ON taste_signals(exhibition_id, kind);
+    INSERT INTO taste_signals (exhibition_id, title, venue, kind, origin, created_at)
+        SELECT id, title, venue_name, 'interest', 'star', bookmarked_at FROM exhibitions
+        WHERE bookmarked_at IS NOT NULL AND status<>'deleted';
+    """,
+    # version 10: principles the user writes on the taste page; they outrank the agent's summary
+    # (docs/taste-design.md, 2026-11-16). Deleting keeps the row for undo.
+    """
+    CREATE TABLE taste_principles (
+        id INTEGER PRIMARY KEY, text TEXT NOT NULL, ord INTEGER NOT NULL,
+        created_at TEXT NOT NULL, updated_at TEXT NOT NULL, deleted_at TEXT);
+    """,
 ]
+
+
+def _v11_taste_profiles(db, number):
+    """version 11: the taste summary the `taste` agent writes, claims the user rejected, and `taste`
+    as a run kind (2026-11-16). SQLite cannot alter a CHECK in place; widening the runs.kind list
+    is the documented writable_schema edit (the rows already satisfy the wider list)."""
+    db.executescript("""BEGIN IMMEDIATE;
+    CREATE TABLE taste_profiles (
+        id INTEGER PRIMARY KEY, claims TEXT NOT NULL, run_id INTEGER REFERENCES runs(id),
+        status TEXT NOT NULL CHECK (status IN ('current','superseded','reverted')),
+        created_at TEXT NOT NULL, adopted_at TEXT NOT NULL);
+    CREATE TABLE taste_rejections (
+        id INTEGER PRIMARY KEY, text TEXT NOT NULL, claim TEXT NOT NULL, created_at TEXT NOT NULL, deleted_at TEXT);
+    """)
+    old = db.execute("SELECT sql FROM sqlite_master WHERE type='table' AND name='runs'").fetchone()[0]
+    new = old.replace("'fast','curate')", "'fast','curate','taste')")
+    if "'taste'" in old:   # already widened
+        db.execute('PRAGMA user_version=%d' % number)
+        db.execute('COMMIT')
+        return
+    if new == old:
+        db.execute('ROLLBACK')
+        raise RuntimeError('runs.kind check not as expected')
+    version = db.execute('PRAGMA schema_version').fetchone()[0]
+    db.execute('PRAGMA writable_schema=ON')
+    db.execute("UPDATE sqlite_master SET sql=? WHERE type='table' AND name='runs'", (new,))
+    db.execute('PRAGMA schema_version=%d' % (version + 1))
+    db.execute('PRAGMA writable_schema=OFF')
+    db.execute('PRAGMA user_version=%d' % number)
+    db.execute('COMMIT')
+
+
+SCHEMA.append(_v11_taste_profiles)
+# version 12: an answer may offer to keep what the user said about their taste; the record made
+# when they accept (docs/taste-design.md, step 4, 2026-11-16)
+SCHEMA.append("""
+    ALTER TABLE curator_messages ADD COLUMN taste_suggestion TEXT;
+    ALTER TABLE curator_messages ADD COLUMN taste_signal_id INTEGER;
+    """)
+
+TASTE_TEXT_MAX = 300
+
+REACTIONS = ('liked', 'disliked', 'want')
 
 
 def now():
     return datetime.now(timezone.utc).isoformat(timespec='seconds')
+
+
+def now_precise():
+    """For taste records and summaries: "changed since the summary" must tell apart two moments in
+    the same second. Sorts after a seconds-only stamp of that second."""
+    return datetime.now(timezone.utc).isoformat(timespec='microseconds')
 
 
 class Store:
@@ -122,6 +193,9 @@ class Store:
     def migrate(self):
         version = self.db.execute('PRAGMA user_version').fetchone()[0]
         for number, script in enumerate(SCHEMA[version:], start=version + 1):
+            if callable(script):   # a step plain SQL cannot say; it commits its own transaction
+                script(self.db, number)
+                continue
             self.db.executescript('BEGIN IMMEDIATE;' + script + 'PRAGMA user_version=%d; COMMIT;' % number)
 
     def write(self):
@@ -370,9 +444,22 @@ class Store:
             self.db.execute('UPDATE exhibitions SET poster_id=coalesce(poster_id, ?), '
                             'bookmarked_at=coalesce(bookmarked_at, ?) WHERE id=?',
                             (drop['poster_id'], drop['bookmarked_at'], keep_id))
+            self._absorb_signals(keep_id, drop_id)
             self._forget(drop_id)
 
+    def _absorb_signals(self, keep_id, drop_id):
+        """The dropped row's taste records join the kept one; if both carry a live reaction (or
+        interest), the earlier one is retired so one of each stays live."""
+        self.db.execute('UPDATE taste_signals SET exhibition_id=? WHERE exhibition_id=?', (keep_id, drop_id))
+        for kinds in (REACTIONS, ('interest',)):
+            live = self.db.execute('SELECT id FROM taste_signals WHERE exhibition_id=? AND deleted_at IS NULL AND kind IN (%s) '
+                                   'ORDER BY created_at DESC, id DESC' % ','.join('?' * len(kinds)), (keep_id, *kinds)).fetchall()
+            for row in live[1:]:
+                self.db.execute('UPDATE taste_signals SET deleted_at=? WHERE id=?', (now_precise(), row['id']))
+
     def _forget(self, exhibition_id):
+        # Taste records stay (with the title and venue they were given under), unlinked.
+        self.db.execute('UPDATE taste_signals SET exhibition_id=NULL WHERE exhibition_id=?', (exhibition_id,))
         for (chunk_id,) in self.db.execute('SELECT id FROM chunks WHERE exhibition_id=?', (exhibition_id,)).fetchall():
             self.db.execute('DELETE FROM chunks_vec WHERE rowid=?', (chunk_id,))
             self.db.execute('DELETE FROM chunks_fts WHERE rowid=?', (chunk_id,))
@@ -394,12 +481,112 @@ class Store:
                         'WHERE id=? AND permanent=1 AND start_date_assumed=1', (until, until, exhibition_id))
 
     def set_bookmark(self, exhibition_id, on):
+        """A star is also an `interest` taste record; taking it off withdraws the record."""
         with self.write():
+            stamp = now_precise()
+            live = self._live_signal(exhibition_id, ('interest',))
             if on:   # starring twice keeps the first time
                 self.db.execute('UPDATE exhibitions SET bookmarked_at=coalesce(bookmarked_at, ?) WHERE id=?',
-                                (now(), exhibition_id))
+                                (stamp, exhibition_id))
+                if live is None:
+                    self._add_signal(exhibition_id, 'interest', '', 'star', stamp)
             else:
                 self.db.execute('UPDATE exhibitions SET bookmarked_at=NULL WHERE id=?', (exhibition_id,))
+                if live is not None:
+                    self.db.execute('UPDATE taste_signals SET deleted_at=? WHERE id=?', (stamp, live['id']))
+
+    # taste --------------------------------------------------------------------------------
+    def _live_signal(self, exhibition_id, kinds):
+        row = self.db.execute('SELECT * FROM taste_signals WHERE exhibition_id=? AND deleted_at IS NULL AND kind IN (%s) '
+                              'ORDER BY created_at DESC, id DESC LIMIT 1' % ','.join('?' * len(kinds)),
+                              (exhibition_id, *kinds)).fetchone()
+        return dict(row) if row else None
+
+    def _add_signal(self, exhibition_id, kind, note, origin, stamp):
+        item = self.exhibition(exhibition_id) if exhibition_id else None
+        return self.db.execute(
+            'INSERT INTO taste_signals (exhibition_id, title, venue, kind, note, origin, created_at) VALUES (?,?,?,?,?,?,?)',
+            (exhibition_id, item and item['title'], item and item['venue'], kind, note, origin, stamp)).lastrowid
+
+    def reaction(self, exhibition_id):
+        """The user's live reaction to an exhibition (liked | disliked | want, with a note), or None."""
+        return self._live_signal(exhibition_id, REACTIONS)
+
+    def set_reaction(self, exhibition_id, kind, note='', origin='sheet'):
+        """Replace the live reaction. The same kind and note again changes nothing; a new one keeps
+        the old as history (deleted_at). kind None withdraws it."""
+        if kind is not None and kind not in REACTIONS:
+            raise ValueError('kind')
+        note = (note or '').strip()[:TASTE_TEXT_MAX]
+        with self.write():
+            live = self.reaction(exhibition_id)
+            if live and kind == live['kind'] and note == live['note']:
+                return live
+            stamp = now_precise()
+            if live:
+                self.db.execute('UPDATE taste_signals SET deleted_at=? WHERE id=?', (stamp, live['id']))
+            if kind is not None:
+                self._add_signal(exhibition_id, kind, note, origin, stamp)
+        return self.reaction(exhibition_id)
+
+    def taste_signals(self, *, include_deleted=False):
+        """Taste records, newest first; the exhibition's current title when it is still there."""
+        sql = ('SELECT s.*, coalesce(e.title, s.title) AS title, coalesce(e.venue_name, s.venue) AS venue '
+               'FROM taste_signals s LEFT JOIN exhibitions e ON e.id=s.exhibition_id')
+        if not include_deleted:
+            sql += ' WHERE s.deleted_at IS NULL'
+        return [dict(r) for r in self.db.execute(sql + ' ORDER BY s.created_at DESC, s.id DESC')]
+
+    def add_note(self, text, origin='page'):
+        """"이런 전시가 좋다" said without a particular exhibition. Returns the record id."""
+        text = (text or '').strip()[:TASTE_TEXT_MAX]
+        if not text:
+            raise ValueError('empty')
+        with self.write():
+            return self._add_signal(None, 'note', text, origin, now_precise())
+
+    def set_note_deleted(self, signal_id, deleted):
+        """Withdraw (or undo withdrawing) a free note. Stars and reactions change on their exhibition.
+        False when there is no such note."""
+        with self.write():
+            return self.db.execute("UPDATE taste_signals SET deleted_at=? WHERE id=? AND kind='note'",
+                                   (now_precise() if deleted else None, signal_id)).rowcount == 1
+
+    def principles(self):
+        return [dict(r) for r in self.db.execute(
+            'SELECT id, text, ord, created_at, updated_at FROM taste_principles WHERE deleted_at IS NULL ORDER BY ord, id')]
+
+    def add_principle(self, text):
+        text = (text or '').strip()[:TASTE_TEXT_MAX]
+        if not text:
+            raise ValueError('empty')
+        with self.write():
+            stamp = now()
+            last = self.db.execute('SELECT coalesce(max(ord), 0) FROM taste_principles').fetchone()[0]
+            return self.db.execute('INSERT INTO taste_principles (text, ord, created_at, updated_at) VALUES (?,?,?,?)',
+                                   (text, last + 1, stamp, stamp)).lastrowid
+
+    def update_principle(self, principle_id, text):
+        text = (text or '').strip()[:TASTE_TEXT_MAX]
+        if not text:
+            raise ValueError('empty')
+        with self.write():
+            return self.db.execute('UPDATE taste_principles SET text=?, updated_at=? WHERE id=? AND deleted_at IS NULL',
+                                   (text, now(), principle_id)).rowcount == 1
+
+    def set_principle_deleted(self, principle_id, deleted):
+        with self.write():
+            return self.db.execute('UPDATE taste_principles SET deleted_at=? WHERE id=?',
+                                   (now() if deleted else None, principle_id)).rowcount == 1
+
+    def order_principles(self, ids):
+        """Put the live principles in this order; ids must be exactly the live ones."""
+        live = {p['id'] for p in self.principles()}
+        if set(ids) != live or len(ids) != len(live):
+            raise ValueError('ids')
+        with self.write():
+            for position, principle_id in enumerate(ids, start=1):
+                self.db.execute('UPDATE taste_principles SET ord=? WHERE id=?', (position, principle_id))
 
     def bookmarked(self):
         """Starred and not deleted, the latest star first."""

@@ -174,23 +174,67 @@ function Answer({ message, onOpen }: { message: Message; onOpen: (id: number) =>
   const numbers = useMemo(() => new Map(message.citations.map((c, i) => [c.id, i + 1])), [message.citations])
   return (
     <article className="reply">
-      <AnswerText text={message.text} numbers={numbers} />
+      <AnswerText text={message.text} numbers={numbers} anchor={`${message.id}-`} />
       {message.citations.length > 0 && (
         <section className="evidence" aria-label="근거">
           <h3>근거</h3>
           <ol>
             {message.citations.map((c) => (
-              <li key={c.id} id={c.id}>
-                <button type="button" className="text-button evidence-title" onClick={() => onOpen(c.exhibition_id)} translate="no">
-                  {c.title}
-                </button>
+              // Ids are per answer (c12, t1, p3); the anchor must be unique on a page of answers.
+              <li key={c.id} id={`${message.id}-${c.id}`}>
+                {c.kind === 'taste' ? (
+                  <Link to="/taste" className="evidence-title evidence-taste">
+                    {c.title}
+                  </Link>
+                ) : (
+                  <button type="button" className="text-button evidence-title" onClick={() => onOpen(c.exhibition_id)} translate="no">
+                    {c.title}
+                  </button>
+                )}
                 <blockquote>{c.passage}</blockquote>
               </li>
             ))}
           </ol>
         </section>
       )}
+      {message.taste_suggestion && <KeepTaste message={message} />}
     </article>
+  )
+}
+
+/** "취향으로 남길까요?": the curator noticed a taste in the question; only the user's click keeps it. */
+function KeepTaste({ message }: { message: Message }) {
+  const client = useQueryClient()
+  const kept = !!message.taste_signal_id
+  const keep = useMutation({
+    mutationFn: (on: boolean) => api.keepTaste(message.id, on),
+    onSuccess: (data) => {
+      client.setQueryData(['thread', data.id], data)
+      client.invalidateQueries({ queryKey: ['taste'] })
+    },
+  })
+  return (
+    <aside className="keep-taste" aria-label="취향으로 남기기">
+      <p>
+        <span className="keep-taste-label">{kept ? '취향 기록에 남겼습니다' : '취향으로 남길까요?'}</span>
+        <span className="keep-taste-text">“{message.taste_suggestion}”</span>
+      </p>
+      <span className="row-actions">
+        {kept ? (
+          <>
+            <Link to="/taste">취향 보기</Link>
+            <button type="button" className="text-button" disabled={keep.isPending} onClick={() => keep.mutate(false)}>
+              되돌리기
+            </button>
+          </>
+        ) : (
+          <button type="button" className="button small" disabled={keep.isPending} onClick={() => keep.mutate(true)}>
+            남기기
+          </button>
+        )}
+      </span>
+      {keep.isError && <p role="alert" className="error note">저장하지 못했습니다. ({keep.error.message})</p>}
+    </aside>
   )
 }
 
