@@ -9,7 +9,7 @@ from fastapi.responses import FileResponse, Response, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, HttpUrl
 
-from . import config, curator, fast, index, scheduler, taste, views
+from . import config, curator, fast, guard, index, scheduler, taste, views
 from .hermes.runs import RunManager, hermes_missing
 from .judge import Judge
 from .store import Store
@@ -476,9 +476,13 @@ def list_threads(s: Store = Depends(store)):
 def new_thread(body: Question, s: Store = Depends(store)):
     if not body.question.strip():
         raise HTTPException(422, 'empty question')
+    verdict, question = guard.check_question(body.question.strip())   # input rail
+    if verdict == 'block':
+        thread_id = curator.new_thread(s, guard.mask(body.question))
+        return {'thread_id': thread_id, 'run_id': _refuse(s, thread_id, body.question.strip(), question)}
     _need_hermes()
-    thread_id = curator.new_thread(s, body.question)
-    return {'thread_id': thread_id, 'run_id': runs.curate(thread_id, body.question.strip())}
+    thread_id = curator.new_thread(s, question)
+    return {'thread_id': thread_id, 'run_id': runs.curate(thread_id, question)}
 
 
 @app.post('/api/curator/threads/{thread_id}', status_code=202)
@@ -487,8 +491,18 @@ def follow_up(thread_id: int, body: Question, s: Store = Depends(store)):
         raise HTTPException(404, 'no_thread')
     if not body.question.strip():
         raise HTTPException(422, 'empty question')
+    verdict, question = guard.check_question(body.question.strip())
+    if verdict == 'block':
+        return {'thread_id': thread_id, 'run_id': _refuse(s, thread_id, body.question.strip(), question)}
     _need_hermes()
-    return {'thread_id': thread_id, 'run_id': runs.curate(thread_id, body.question.strip())}
+    return {'thread_id': thread_id, 'run_id': runs.curate(thread_id, question)}
+
+
+def _refuse(s, thread_id, question, reply):
+    """The input rail stopped a question: no agent runs; the thread gets the fixed reply at once."""
+    curator.add_message(s, thread_id, 'user', guard.mask(question))
+    curator.add_message(s, thread_id, 'assistant', reply)
+    return None
 
 
 def _need_hermes():

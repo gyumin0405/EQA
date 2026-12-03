@@ -1,0 +1,2626 @@
+{
+ "baseline": [
+  {
+   "id": "Q01",
+   "claims": [
+    {
+     "statement": "The exhibition is a planned exhibition at the Seoul Art Book Report gallery located at 430 Gyeongin-ro, Guro-gu.",
+     "supported": true,
+     "reason": "The context explicitly states that the exhibition \"아트북그라피: 예술과 출판이 교차하는 지형\" is held at 서울아트책보고 갤러리, 서울 구로구 경인로 430, and it is described as a 기획전시 (planned exhibition)."
+    },
+    {
+     "statement": "The exhibition is titled \"Artbookgraphy: The Terrain Where Art and Publishing Intersect.\"",
+     "supported": true,
+     "reason": "The context provides the exhibition title as 《아트북그라피: 예술과 출판이 교차하는 지형》, which translates to \"Artbookgraphy: The Terrain Where Art and Publishing Intersect.\""
+    },
+    {
+     "statement": "The exhibition runs from October 7, 2026 to December 6, 2026.",
+     "supported": true,
+     "reason": "The context clearly states the exhibition period as 2026-10-07 ~ 2026-12-06."
+    },
+    {
+     "statement": "The exhibition ends this Sunday, so only a few days remain.",
+     "supported": true,
+     "reason": "The current date in the context is 2026-12-02, and the exhibition ends on 2026-12-06, which is four days later, likely a Sunday. Thus, it can be inferred that the exhibition ends this Sunday with only a few days remaining."
+    },
+    {
+     "statement": "The exhibition content includes exhibition catalogs, art books, artists' books, pop-up books, picture books, independent publications from the art book fair, and more.",
+     "supported": true,
+     "reason": "The context explicitly lists these types of books as part of the exhibition content: 전시도록 (exhibition catalogs), 작품집 (art books), 예술가의 책 (artists' books), 팝업북 (pop-up books), 그림책 (picture books), 독립출판물 (independent publications), and 진 (zin)."
+    },
+    {
+     "statement": "The exhibition broadly expands the scope of art books.",
+     "supported": true,
+     "reason": "The context states that the exhibition shows how the medium of books has expanded in various ways to record and convey art, indicating a broad expansion of the scope of art books."
+    },
+    {
+     "statement": "Five teams handle planning and editing, production and craftsmanship, design and criticism, and publishing and distribution.",
+     "supported": true,
+     "reason": "The context mentions that five teams are involved in 기획과 편집, 제작과 만듦새, 디자인과 비평, 출판과 유통, which translates to planning and editing, production and craftsmanship, design and criticism, and publishing and distribution."
+    },
+    {
+     "statement": "The exhibition shows how the medium of books has expanded as a way to record and convey art.",
+     "supported": true,
+     "reason": "The context explicitly states that the exhibition demonstrates how the book as a medium has expanded in its role to record and convey art."
+    },
+    {
+     "statement": "The exhibition asks the question \"What is a book, and how far can the form of a book expand within art?\"",
+     "supported": true,
+     "reason": "The context states that the exhibition questions what we call a 'book' and how far the form of a book can expand within art."
+    },
+    {
+     "statement": "The participating artists are Rohotype, Mediabus x Shinshin, April's Eye, Couners, and Chris Hamamoto.",
+     "supported": true,
+     "reason": "The context lists the participating artists as 로호타입 (Rohotype), 미디어버스x신신 (Mediabus x Shinshin), 사월의눈 (April's Eye), 코우너스 (Couners), and 크리스 하마모토 (Chris Hamamoto)."
+    },
+    {
+     "statement": "The scenography design is handled by AABB.",
+     "supported": true,
+     "reason": "The context explicitly states that the 시노그래피 디자인 (scenography design) is by AABB."
+    },
+    {
+     "statement": "There is no description of the list of works or actual exhibits in the provided text.",
+     "supported": true,
+     "reason": "The context does not provide a detailed list of specific works or exhibits, only general descriptions and participating artists and teams."
+    },
+    {
+     "statement": "The arrangement and specific books displayed are not confirmed.",
+     "supported": true,
+     "reason": "The context does not specify the arrangement or exact titles of books displayed, only general information about the exhibition and participants."
+    },
+    {
+     "statement": "The confirmed information includes the participating entities and the planning intent.",
+     "supported": true,
+     "reason": "The context confirms the participating artists, teams, and the exhibition's planning intent and theme."
+    },
+    {
+     "statement": "In the same building, another exhibition titled \"Artbook Plaza\" is also held until December 6.",
+     "supported": true,
+     "reason": "The context mentions another exhibition 《아트북 광장》 held at 서울아트책보고 중정 광장, 서울 구로구 경인로 430, from 2026-10-23 to 2026-12-06, which is the same building address."
+    },
+    {
+     "statement": "The \"Artbook Plaza\" exhibition features answers from 16 experts or teams to the question \"What is an art book?\" presented through typography.",
+     "supported": true,
+     "reason": "The context describes that the 아트북 광장 exhibition involves 16 experts/teams answering the question 'What is an art book?' visually through typography."
+    },
+    {
+     "statement": "Both exhibitions are convenient to visit on the same day.",
+     "supported": true,
+     "reason": "Both exhibitions are held at the same address (서울 구로구 경인로 430) and have overlapping dates, implying convenience for visiting both on the same day."
+    },
+    {
+     "statement": "Visitors should check the operating hours on the Seoul Art Book Report page before visiting.",
+     "supported": false,
+     "reason": "The context does not explicitly mention operating hours or advise visitors to check them, so this cannot be directly inferred."
+    }
+   ]
+  },
+  {
+   "id": "Q02",
+   "claims": [
+    {
+     "statement": "There are two exhibitions featuring 서도호.",
+     "supported": true,
+     "reason": "The context mentions two exhibitions featuring 서도호: one titled 《서도호》 at the National Museum of Modern and Contemporary Art Seoul and another titled 《서세옥·서도호: 어루만지다(撫)》 at Seongbuk District Art Museum."
+    },
+    {
+     "statement": "The exhibition titled 《서도호》 is held at the National Museum of Modern and Contemporary Art Seoul located at 30 Samcheong-ro, Jongno-gu.",
+     "supported": true,
+     "reason": "The context explicitly states that the exhibition 《서도호》 is held at 국립현대미술관 서울 (National Museum of Modern and Contemporary Art Seoul) at 서울 종로구 삼청로 30 (30 Samcheong-ro, Jongno-gu)."
+    },
+    {
+     "statement": "The exhibition 《서도호》 runs from August 27, 2026 to February 9, 2027.",
+     "supported": true,
+     "reason": "The context provides the dates for the 《서도호》 exhibition as 2026-08-27 to 2027-02-09."
+    },
+    {
+     "statement": "The exhibition 《서도호》 is a large-scale solo exhibition covering early works to ongoing projects.",
+     "supported": true,
+     "reason": "The context describes the 《서도호》 exhibition as a large-scale solo exhibition covering early works, major works, and ongoing projects."
+    },
+    {
+     "statement": "The exhibition 《서도호》 reconstructs the artistic world that deals with migration, residence, individual and community, space, memory, and identity.",
+     "supported": true,
+     "reason": "The context states that the artist focuses on themes of migration and residence, individual and community, and deepens issues of space, memory, and identity, which the exhibition highlights."
+    },
+    {
+     "statement": "The exhibition titled 《서세옥·서도호: 어루만지다(撫)》 is held at Seongbuk District Art Museum located at 134 Seongbuk-ro, Seongbuk-gu.",
+     "supported": true,
+     "reason": "The context specifies that the exhibition 《서세옥·서도호: 어루만지다(撫)》 is held at 성북구립미술관 (Seongbuk District Art Museum) at 서울 성북구 성북로 134 (134 Seongbuk-ro, Seongbuk-gu)."
+    },
+    {
+     "statement": "The exhibition 《서세옥·서도호: 어루만지다(撫)》 runs from October 20, 2026 to December 20, 2026.",
+     "supported": true,
+     "reason": "The context provides the dates for the 《서세옥·서도호: 어루만지다(撫)》 exhibition as 2026-10-20 to 2026-12-20."
+    },
+    {
+     "statement": "The exhibition 《서세옥·서도호: 어루만지다(撫)》 places two artists side by side using the shared Seongbuk-dong hanok house as a medium.",
+     "supported": true,
+     "reason": "The context explains that the exhibition focuses on the shared Seongbuk-dong hanok house narrative of the two artists, placing them side by side."
+    },
+    {
+     "statement": "The exhibition 《서세옥·서도호: 어루만지다(撫)》 focuses on the concept of 'home' as a space.",
+     "supported": true,
+     "reason": "The context states that the exhibition examines 'home' as a space where life and memory intersect as a space of reflection."
+    },
+    {
+     "statement": "If a person is interested in modern and contemporary painting, the exhibition with 서세옥 is suitable.",
+     "supported": false,
+     "reason": "The context does not provide any information about the exhibition with 서세옥 being related to modern and contemporary painting or its suitability for those interested in that genre."
+    },
+    {
+     "statement": "The exhibition with 서세옥 ends on December 20, 2026, which is soon.",
+     "supported": false,
+     "reason": "The exhibition 《서세옥·서도호: 어루만지다(撫)》 ends on December 20, 2026, which is explicitly stated. Whether this date is 'soon' is subjective and not directly inferable from the context."
+    },
+    {
+     "statement": "Visitors should check the visiting hours and reservation requirements on the websites of both museums before visiting.",
+     "supported": false,
+     "reason": "The context provides a reservation link only for the 《서도호》 exhibition at the National Museum of Modern and Contemporary Art Seoul and detailed visiting hours for another exhibition space, but does not explicitly advise visitors to check visiting hours and reservation requirements for both museums."
+    }
+   ]
+  },
+  {
+   "id": "Q03",
+   "claims": [
+    {
+     "statement": "There are two places where visitors can see works by Park Seo-bo.",
+     "supported": true,
+     "reason": "The context mentions two exhibitions featuring Park Seo-bo's works: one at the Park Seo-bo Museum and another at the Total Museum of Contemporary Art, indicating two places where his works can be seen."
+    },
+    {
+     "statement": "The first exhibition is titled \"Park Seo-bo and Huong Do-dinh: Emptiness and Fulfillment.\"",
+     "supported": true,
+     "reason": "The context explicitly states the first exhibition's title as \"박서보와 흐엉 도딘: 비움 그 충만\" which translates to \"Park Seo-bo and Huong Do-dinh: Emptiness and Fulfillment.\""
+    },
+    {
+     "statement": "The first exhibition is held at the Park Seo-bo Museum located at 9-54 Yeonhui-ro 24-gil, Seodaemun-gu.",
+     "supported": true,
+     "reason": "The context specifies the first exhibition location as 박서보미술관 (Park Seo-bo Museum) at 서울 서대문구 연희로24길 9-54 (9-54 Yeonhui-ro 24-gil, Seodaemun-gu)."
+    },
+    {
+     "statement": "The first exhibition runs from August 21, 2026 to January 3, 2027.",
+     "supported": true,
+     "reason": "The context provides the dates for the first exhibition as 2026-08-21 to 2027-01-03."
+    },
+    {
+     "statement": "The first exhibition is currently ongoing.",
+     "supported": true,
+     "reason": "The current date in the context is 2026-12-02, which falls within the exhibition period of August 21, 2026 to January 3, 2027, so the exhibition is ongoing."
+    },
+    {
+     "statement": "The first exhibition is the opening exhibition of the museum.",
+     "supported": true,
+     "reason": "The context states that the first exhibition is the 개관전 (opening exhibition) of the Park Seo-bo Museum."
+    },
+    {
+     "statement": "Park Seo-bo draws lines on a surface layered with Korean paper to show a practice like emptying emotions.",
+     "supported": true,
+     "reason": "The context describes Park Seo-bo's method as drawing lines repeatedly on a surface layered with Korean paper (한지) as a practice akin to emptying his emotions."
+    },
+    {
+     "statement": "Huong Do-dinh, who was born in Vietnam and works in France, has mineral pigment works displayed alongside Park Seo-bo's works.",
+     "supported": true,
+     "reason": "The context states Huong Do-dinh was born in Vietnam, works based in France, and uses mineral pigments in his works displayed together with Park Seo-bo's."
+    },
+    {
+     "statement": "Visitors can follow Park Seo-bo's transition from black-and-white Korean paper drawing techniques to colored Korean paper drawing techniques on the second floor in SPACE 2.",
+     "supported": false,
+     "reason": "The context does not mention any details about a transition of Park Seo-bo's techniques or a SPACE 2 on the second floor where this can be followed."
+    },
+    {
+     "statement": "The Park Seo-bo Museum itself is a place dedicated to Park Seo-bo.",
+     "supported": true,
+     "reason": "The museum is named after Park Seo-bo and hosts his opening exhibition, implying it is dedicated to him."
+    },
+    {
+     "statement": "If visitors want to see Park Seo-bo as an individual artist and his artistic world, the Park Seo-bo Museum is the best choice.",
+     "supported": true,
+     "reason": "The context suggests that the Park Seo-bo Museum focuses on Park Seo-bo's works and artistic practice, making it the best place to see him as an individual artist."
+    },
+    {
+     "statement": "The Park Seo-bo Museum exhibition matches well with visitors who like exhibitions that highlight Korean modern and contemporary paintings as collections.",
+     "supported": true,
+     "reason": "The user's preference includes interest in Korean modern and contemporary paintings, and the Park Seo-bo Museum exhibition features a representative Korean modern artist, matching this interest."
+    },
+    {
+     "statement": "The second exhibition is titled \"Korean Art Year 0: 42 Stories.\"",
+     "supported": true,
+     "reason": "The context names the second exhibition as 《한국미술 0년: 42개의 이야기》 which translates to \"Korean Art Year 0: 42 Stories.\""
+    },
+    {
+     "statement": "The second exhibition is held at the Total Museum of Contemporary Art located at 8 Pyeongchang 32-gil, Jongno-gu.",
+     "supported": true,
+     "reason": "The context states the second exhibition is at 토탈미술관 (Total Museum of Contemporary Art) at 서울 종로구 평창32길 8 (8 Pyeongchang 32-gil, Jongno-gu)."
+    },
+    {
+     "statement": "The second exhibition runs from October 25, 2026 to February 28, 2027.",
+     "supported": true,
+     "reason": "The context provides the dates for the second exhibition as 2026-10-25 to 2027-02-28."
+    },
+    {
+     "statement": "The second exhibition is currently ongoing.",
+     "supported": true,
+     "reason": "The current date is 2026-12-02, which is within the second exhibition period from October 25, 2026 to February 28, 2027, so it is ongoing."
+    },
+    {
+     "statement": "The second exhibition is a special exhibition for the 50th anniversary of the museum.",
+     "supported": false,
+     "reason": "The context does not mention that the second exhibition is a special exhibition for the 50th anniversary of the museum."
+    },
+    {
+     "statement": "Park Seo-bo's name appears only on the list of participating artists in the second exhibition.",
+     "supported": true,
+     "reason": "The context lists Park Seo-bo among many artists participating in the second exhibition but does not mention any other specific role or works."
+    },
+    {
+     "statement": "The exhibition introduction does not specify which works Park Seo-bo has contributed.",
+     "supported": true,
+     "reason": "The context provides only a list of artists for the second exhibition without specifying which works Park Seo-bo contributed."
+    },
+    {
+     "statement": "There is insufficient information to visit the second exhibition primarily to see Park Seo-bo's works.",
+     "supported": true,
+     "reason": "The context does not highlight Park Seo-bo's works specifically in the second exhibition, only listing him among many artists, so it is insufficient to prioritize visiting for his works."
+    },
+    {
+     "statement": "The second exhibition is a large-scale planned exhibition loosely connecting 120 years of Korean art through 42 stories.",
+     "supported": true,
+     "reason": "The context describes the second exhibition as connecting 120 years of Korean art through 42 stories, indicating a large-scale planned exhibition."
+    },
+    {
+     "statement": "If the main purpose is to see Park Seo-bo's works, the first exhibition is recommended.",
+     "supported": true,
+     "reason": "The first exhibition is dedicated to Park Seo-bo and Huong Do-dinh, while the second is a group exhibition; thus, the first is recommended to see Park Seo-bo's works primarily."
+    },
+    {
+     "statement": "Visitors should check the visiting hours and closed days on the websites of both museums before visiting.",
+     "supported": true,
+     "reason": "The context does not provide visiting hours or closed days information, so it is reasonable and prudent for visitors to check the museums' websites before visiting."
+    }
+   ]
+  },
+  {
+   "id": "Q04",
+   "claims": [
+    {
+     "statement": "The exhibition titled \"린 허쉬만 리슨: 나의 [나]들\" is held at the Seoul Museum of Art Seosomun Main Building.",
+     "supported": true,
+     "reason": "The context explicitly states that the exhibition \"린 허쉬만 리슨: 나의 [나]들\" is held at 서울시립미술관 서소문본관 (Seoul Museum of Art Seosomun Main Building)."
+    },
+    {
+     "statement": "The exhibition will be open until February 21, 2027.",
+     "supported": true,
+     "reason": "The context provides the exhibition dates as 2026-10-21 to 2027-02-21, confirming it will be open until February 21, 2027."
+    },
+    {
+     "statement": "The exhibition opened on October 21, 2026.",
+     "supported": true,
+     "reason": "The context states the exhibition period starts on 2026-10-21, indicating it opened on October 21, 2026."
+    },
+    {
+     "statement": "The exhibition is the first solo museum exhibition in Asia for the artist 린 허쉬만.",
+     "supported": true,
+     "reason": "The context explicitly mentions that this is 린 허쉬만 리슨's (Lynn Hershman Leeson) first solo museum exhibition in Asia."
+    },
+    {
+     "statement": "The exhibition addresses the impact of technology and media on identity.",
+     "supported": true,
+     "reason": "The context states the exhibition responds to the theme of 'technology' and explores how technology and media affect identity."
+    },
+    {
+     "statement": "The exhibition features more than 200 works including drawings, paintings, photographs, sculptures, media installations, and videos.",
+     "supported": true,
+     "reason": "The context mentions the exhibition introduces over 200 works including drawings, paintings, photographs, sculptures, media installations, videos, and films."
+    },
+    {
+     "statement": "Visitors are recommended to check the museum's webpage for closure days and visiting hours before visiting.",
+     "supported": false,
+     "reason": "The context does not provide any information or recommendation about checking the museum's webpage for closure days or visiting hours."
+    }
+   ]
+  },
+  {
+   "id": "Q05",
+   "claims": [
+    {
+     "statement": "안창홍 개인전 《지상낙원》은 아라리오갤러리 서울에서 열린다.",
+     "supported": true,
+     "reason": "문맥에서 안창홍 개인전 《지상낙원》이 아라리오갤러리 서울에서 개최된다고 명확히 언급하고 있다."
+    },
+    {
+     "statement": "안창홍 개인전 《지상낙원》은 2026년 11월 4일부터 12월 26일까지 열린다.",
+     "supported": true,
+     "reason": "문맥에 전시 기간이 2026년 11월 4일부터 12월 26일까지라고 명확히 기재되어 있다."
+    },
+    {
+     "statement": "아라리오갤러리 서울의 주소는 종로구 율곡로 85이다.",
+     "supported": true,
+     "reason": "문맥에서 아라리오갤러리 서울의 주소가 서울 종로구 율곡로 85로 명시되어 있다."
+    },
+    {
+     "statement": "전시는 안창홍이 문명의 이름 뒤에 가려진 폭력과 야만에 저항해온 작업 세계를 39점으로 보여준다.",
+     "supported": true,
+     "reason": "문맥에서 안창홍이 문명 뒤에 가려진 폭력과 야만에 저항하는 작업을 주제로 해왔으며, 이번 전시에서 39점의 대표작을 선별해 조명한다고 명시되어 있다."
+    },
+    {
+     "statement": "전시에는 3미터 규모의 무쇠 조각 〈눈먼 자들 – 전쟁〉(2026)이 포함된다.",
+     "supported": true,
+     "reason": "문맥에 전시 초입에 높이 약 3미터의 무쇠 조각 〈눈먼 자들 – 전쟁〉(2026)이 전시된다고 명확히 언급되어 있다."
+    },
+    {
+     "statement": "전시에는 안창홍이 처음 시도하는 다게레오타이프 기법 회화 연작이 포함된다.",
+     "supported": true,
+     "reason": "문맥에서 다게레오타이프 기법으로 제작한 회화 연작이 이번 전시에서 처음 발표된다고 명확히 기술되어 있다."
+    },
+    {
+     "statement": "방문 전에 갤러리 페이지에서 운영 시간을 확인하는 것이 권장된다.",
+     "supported": false,
+     "reason": "문맥 내에 갤러리 운영 시간 확인 권장에 관한 언급이나 안내가 전혀 없다."
+    }
+   ]
+  },
+  {
+   "id": "Q06",
+   "claims": [
+    {
+     "statement": "김윤신 개인전이 있다.",
+     "supported": true,
+     "reason": "The context explicitly mentions multiple times that there is a 김윤신 개인전 (Kim Yoonshin solo exhibition)."
+    },
+    {
+     "statement": "김윤신 개인전의 제목은 '김윤신 개인전: 새로운 연속'이다.",
+     "supported": true,
+     "reason": "The context states the title of 김윤신's solo exhibition as '김윤신 개인전: 새로운 연속'."
+    },
+    {
+     "statement": "김윤신 개인전은 리만머핀 서울에서 열린다.",
+     "supported": true,
+     "reason": "The context clearly states that the 김윤신 개인전 is held at 리만머핀 서울."
+    },
+    {
+     "statement": "리만머핀 서울은 용산구 이태원로 213에 위치한다.",
+     "supported": true,
+     "reason": "The address for 리만머핀 서울 is given as 서울시 용산구 이태원로 213 in the context."
+    },
+    {
+     "statement": "김윤신 개인전은 2026년 11월 5일부터 12월 24일까지 열린다.",
+     "supported": true,
+     "reason": "The exhibition dates for 김윤신 개인전 are explicitly stated as 2026-11-05 to 2026-12-24."
+    },
+    {
+     "statement": "김윤신 개인전은 지금 관람이 가능하다.",
+     "supported": true,
+     "reason": "The current date in the context is 2026-12-02, which falls within the exhibition period (2026-11-05 to 2026-12-24), so the exhibition is currently open."
+    },
+    {
+     "statement": "김윤신 개인전은 한국으로 돌아온 뒤 리만머핀 서울에서 처음 여는 개인전이다.",
+     "supported": true,
+     "reason": "The context states that after returning to Korea, this is 김윤신's first solo exhibition at 리만머핀 서울."
+    },
+    {
+     "statement": "김윤신 개인전은 1층과 2층에서 전시가 진행된다.",
+     "supported": false,
+     "reason": "The context does not provide any information about the exhibition being held on 1st and 2nd floors."
+    },
+    {
+     "statement": "1층에는 김윤신의 최근작이 전시된다.",
+     "supported": false,
+     "reason": "There is no information in the context about the exhibition layout or which works are displayed on which floor."
+    },
+    {
+     "statement": "2층에는 김윤신이 아르헨티나에 거주하던 시절인 2000년대의 회화 작품이 전시된다.",
+     "supported": false,
+     "reason": "The context does not mention any details about 2nd floor exhibitions or specific works from the 2000s in Argentina."
+    },
+    {
+     "statement": "1층에는 회화와 조각의 경계를 넘나드는 '회화-조각' 작품이 전시된다.",
+     "supported": false,
+     "reason": "No information is provided about '회화-조각' works or their location in the exhibition."
+    },
+    {
+     "statement": "1층에는 평면 작업도 전시된다.",
+     "supported": false,
+     "reason": "The context does not specify the exhibition layout or mention that 평면 작업 (flat works) are on the 1st floor."
+    },
+    {
+     "statement": "1층에 전시된 작품 중에는 각진 입체 표면에 색을 입힌 작품 〈노래하는 나무 1984-11U1〉(2025)이 있다.",
+     "supported": false,
+     "reason": "The context does not mention any specific work titled 〈노래하는 나무 1984-11U1〉(2025) or its exhibition location."
+    },
+    {
+     "statement": "〈노래하는 나무 1984-11U1〉(2025)은 시점을 옮겨가며 보도록 관람객을 이끈다.",
+     "supported": false,
+     "reason": "There is no mention of this artwork or its viewing instructions in the context."
+    },
+    {
+     "statement": "이번 전시에서 처음 공개되는 작품 〈영혼의 빛 2026-35〉(2026)가 있다.",
+     "supported": false,
+     "reason": "The context does not mention any artwork titled 〈영혼의 빛 2026-35〉(2026) or that it is newly revealed in this exhibition."
+    },
+    {
+     "statement": "〈영혼의 빛 2026-35〉(2026)는 기하학적 구조와 씨앗, 꽃, 물결을 닮은 유기적 형태를 결합한다.",
+     "supported": false,
+     "reason": "No information about this artwork or its characteristics is provided in the context."
+    },
+    {
+     "statement": "〈영혼의 빛 2026-35〉(2026)는 순환을 환기한다.",
+     "supported": false,
+     "reason": "The context does not mention this artwork or its thematic elements."
+    },
+    {
+     "statement": "평면 작업은 물감을 쌓고 긁어내고 찍어내는 신체적 반복을 통해 자연의 리듬을 다룬다.",
+     "supported": true,
+     "reason": "The context states that 김윤신's 평면 작업 explores natural rhythms through intuitive, process-oriented methods involving layering, scraping, and stamping paint repeatedly."
+    },
+    {
+     "statement": "평면 작업은 1970년대부터 이어온 '합이합일 분이분일' 개념이 구성 원리로 작동한다.",
+     "supported": true,
+     "reason": "The context explains that the concept '합이합일 분이분일', developed since the 1970s, operates as a compositional principle in 김윤신's work."
+    },
+    {
+     "statement": "2층에는 <환희> 연작이 전시된다.",
+     "supported": false,
+     "reason": "There is no mention of a <환희> series or its exhibition location in the context."
+    },
+    {
+     "statement": "2층에는 <원초적 생명력> 연작이 전시된다.",
+     "supported": false,
+     "reason": "The context does not mention a <원초적 생명력> series or its exhibition location."
+    },
+    {
+     "statement": "<환희> 연작과 <원초적 생명력> 연작은 씨앗 형태로 남아메리카의 풍경과 생명력을 환기한다.",
+     "supported": false,
+     "reason": "There is no information about these series or their thematic content in the context."
+    },
+    {
+     "statement": "<환희> 연작과 <원초적 생명력> 연작은 최근작과 대화를 이룬다.",
+     "supported": false,
+     "reason": "The context does not mention these series or their relation to recent works."
+    },
+    {
+     "statement": "한국 근현대 회화에 관심이 있는 사람에게 이 전시는 적합하다.",
+     "supported": true,
+     "reason": "The user's preference includes interest in Korean modern and contemporary painting, and 김윤신's exhibition is a major Korean contemporary art show, so it is reasonable to infer the exhibition suits such interests."
+    },
+    {
+     "statement": "방문 전에 리만머핀 서울의 운영 시간과 휴관일을 확인해야 한다.",
+     "supported": true,
+     "reason": "The context does not provide operating hours or closure days, so it is prudent to check these before visiting, which is a reasonable recommendation."
+    }
+   ]
+  },
+  {
+   "id": "Q07",
+   "claims": [
+    {
+     "statement": "The answer confirms that both options are exactly correct.",
+     "supported": false,
+     "reason": "The context does not provide any information about an 'answer' confirming both options as exactly correct."
+    },
+    {
+     "statement": "The exhibition titled \"On Screen, Off Screen — Korean Theater Architecture\" is held at the Korean Film Museum in Mapo-gu until February 27, 2027.",
+     "supported": true,
+     "reason": "The context states that \"On Screen, Off Screen\" is held at the Korean Film Museum, Seoul, Mapo-gu, from 2026-11-13 to 2027-02-27."
+    },
+    {
+     "statement": "The exhibition addresses the experience of sitting in a movie theater as mentioned in the question.",
+     "supported": true,
+     "reason": "The context describes the experience of sitting in a movie theater, including the dark corridor, sitting in seats, and the atmosphere, as part of the exhibition."
+    },
+    {
+     "statement": "The exhibition describes walking through a dark corridor and sitting in a seat while catching one's breath.",
+     "supported": true,
+     "reason": "The context explicitly mentions walking through a dark corridor and sitting in a seat while catching one's breath as part of the exhibition experience."
+    },
+    {
+     "statement": "The exhibition describes a heavy theater door closing.",
+     "supported": true,
+     "reason": "The context states that the heavy theater door closes after sitting down, confirming this description."
+    },
+    {
+     "statement": "The exhibition describes a screen that emits light alone in complete darkness.",
+     "supported": true,
+     "reason": "The context mentions a screen that is the only source of light in complete darkness during the exhibition."
+    },
+    {
+     "statement": "The exhibition highlights that a theater is a daily space that creates a temporary community with strangers.",
+     "supported": true,
+     "reason": "The context describes the theater as a daily space that separates people from ordinary time and place and forms a temporary community with strangers."
+    },
+    {
+     "statement": "The exhibition emphasizes that memories are made not by the movie but by who was with the viewer and the atmosphere of that day.",
+     "supported": true,
+     "reason": "The context states that watching a movie is remembered not just by the story but by who was with the viewer and the atmosphere of that day."
+    },
+    {
+     "statement": "The exhibition recreates the spatial sense of the 'black box,' the archetype of a theater.",
+     "supported": true,
+     "reason": "The context explicitly states that the exhibition \"On Screen, Off Screen\" abstractly recreates the spatial sense of the 'black box,' the archetype of a theater."
+    },
+    {
+     "statement": "The exhibition screens the time of theater architecture with two facing screens called inner screen and outer screen.",
+     "supported": true,
+     "reason": "The context describes two screens, 'On-screen (inner screen)' and 'Off-screen (outer screen),' showing the time of theater architecture."
+    },
+    {
+     "statement": "The exhibition covers the changes in Korean theater architecture history from single-screen theaters to multiplexes.",
+     "supported": false,
+     "reason": "The context does not mention any coverage of changes from single-screen theaters to multiplexes in Korean theater architecture history."
+    },
+    {
+     "statement": "The exhibition also appeals to preferences for immersive spatial experiences.",
+     "supported": false,
+     "reason": "The context mentions immersive spatial experiences in relation to exhibitions, and the user preference includes interest in immersive exhibitions, but it does not explicitly state that this exhibition appeals to such preferences."
+    },
+    {
+     "statement": "The exhibition titled \"2mc1dj: Incident Volume 3\" is held at the Art Sonje Center Art Hall in Jongno-gu until December 6, which is this weekend.",
+     "supported": true,
+     "reason": "The context states that \"2mc1dj: Incident Volume 3\" is held at Art Sonje Center Art Hall, Jongno-gu, from 2026-10-27 to 2026-12-06, which matches the statement."
+    },
+    {
+     "statement": "The exhibition is a 'screenless movie' and 'sound play' that unfolds only with sound without video.",
+     "supported": true,
+     "reason": "The context describes the exhibition as a 'screenless movie' and 'sound play' that unfolds only with sound and no video."
+    },
+    {
+     "statement": "The exhibition allows the audience to sit in the underground theater seats facing an empty screen.",
+     "supported": true,
+     "reason": "The context states that the audience sits in underground theater seats facing an empty screen during the exhibition."
+    },
+    {
+     "statement": "The exhibition uses dialogue, music, and ambiance alone to follow scenes.",
+     "supported": true,
+     "reason": "The context mentions that the exhibition uses dialogue, music, ambiance, and polyphony alone to follow scenes."
+    },
+    {
+     "statement": "The exhibition uses the state of sitting in a movie theater as the form of the exhibition.",
+     "supported": true,
+     "reason": "The context describes the exhibition experience involving sitting in a theater seat and the atmosphere of a movie theater, indicating the form is based on the theater experience."
+    },
+    {
+     "statement": "If the interest is in theater architecture and history, the first exhibition is more suitable.",
+     "supported": true,
+     "reason": "The context shows that the first exhibition \"On Screen, Off Screen\" focuses on theater architecture and history, making it more suitable for such interests."
+    },
+    {
+     "statement": "If the interest is in the audience experience of sitting and experiencing the theater, the second exhibition is more direct.",
+     "supported": true,
+     "reason": "The second exhibition \"2mc1dj: Incident Volume 3\" focuses on the audience experience of sitting and listening in a theater-like setting, making it more direct for such interests."
+    },
+    {
+     "statement": "Visitors should check the viewing times and screening sessions on each institution's webpage before visiting.",
+     "supported": false,
+     "reason": "The context does not mention or advise visitors to check viewing times or screening sessions on institution webpages before visiting."
+    }
+   ]
+  },
+  {
+   "id": "Q08",
+   "claims": [
+    {
+     "statement": "There is one exhibition that fits the question exactly.",
+     "supported": true,
+     "reason": "The context lists multiple exhibitions, but only one exhibition titled \"최하늘: 이갈이 Haneyl Choi: Sleepwalking\" matches the theme of sleep, body, and control, fitting the question exactly."
+    },
+    {
+     "statement": "The exhibition is titled \"최하늘: 이갈이 Haneyl Choi: Sleepwalking.\"",
+     "supported": true,
+     "reason": "The context explicitly states the exhibition title as \"최하늘: 이갈이 Haneyl Choi: Sleepwalking.\""
+    },
+    {
+     "statement": "The exhibition is held at Art Sonje Center Space 1.",
+     "supported": true,
+     "reason": "The context states that the exhibition is held at Art Sonje Center in Space 1."
+    },
+    {
+     "statement": "The exhibition dates are from October 27, 2026 to December 27, 2026.",
+     "supported": true,
+     "reason": "The context clearly mentions the exhibition dates as 2026-10-27 to 2026-12-27."
+    },
+    {
+     "statement": "The exhibition location is 87 Yulgok-ro 3-gil, Jongno-gu, Seoul.",
+     "supported": true,
+     "reason": "The context provides the address of Art Sonje Center as 서울 종로구 율곡로3길 87, which translates to 87 Yulgok-ro 3-gil, Jongno-gu, Seoul."
+    },
+    {
+     "statement": "The exhibition text discusses themes that almost overlap with the question.",
+     "supported": true,
+     "reason": "The exhibition description discusses themes of body, control, rhythm, and moments like sleepwalking, which align closely with the question's focus."
+    },
+    {
+     "statement": "The artist deals with the internal body beneath the skin and the rhythm of the body that cannot be controlled by will.",
+     "supported": true,
+     "reason": "The context states that the artist explores the internal body beneath the skin and the body's rhythm that cannot be controlled by will."
+    },
+    {
+     "statement": "The exhibition captures moments of everyday cracks in moments such as convulsions just before sleep, bodies staggering from drunkenness, and moments where consciousness and body are misaligned like sleepwalking.",
+     "supported": true,
+     "reason": "The exhibition description explicitly mentions capturing moments like convulsions before sleep, drunken staggering, and misalignment of consciousness and body like sleepwalking."
+    },
+    {
+     "statement": "The exhibition captures moments of everyday cracks in moments such as convulsions just before sleep.",
+     "supported": true,
+     "reason": "The context explicitly includes convulsions just before sleep as one of the moments captured by the exhibition."
+    },
+    {
+     "statement": "The exhibition captures moments of everyday cracks in moments such as bodies staggering from drunkenness.",
+     "supported": true,
+     "reason": "The exhibition description explicitly mentions bodies staggering from drunkenness as a moment captured."
+    },
+    {
+     "statement": "The exhibition captures moments of everyday cracks in moments where consciousness and body are misaligned like sleepwalking.",
+     "supported": true,
+     "reason": "The context explicitly states that the exhibition captures moments where consciousness and body are misaligned like sleepwalking."
+    },
+    {
+     "statement": "The exhibition explores how control and failure, intimacy and violence, shame and temptation intertwine within one body.",
+     "supported": true,
+     "reason": "The exhibition description explicitly mentions these themes intertwined within one body."
+    },
+    {
+     "statement": "The exhibition explains sleepwalking not as a medical diagnosis but as a state where body and consciousness are misaligned.",
+     "supported": false,
+     "reason": "The context does not explicitly state that sleepwalking is explained as a non-medical diagnosis; it only mentions moments where consciousness and body are misaligned like sleepwalking without specifying medical or non-medical framing."
+    },
+    {
+     "statement": "The exhibition treats the misalignment of body and consciousness as a problem of form.",
+     "supported": false,
+     "reason": "The context does not mention that the misalignment is treated specifically as a problem of form."
+    },
+    {
+     "statement": "The artist focuses on sculpture.",
+     "supported": false,
+     "reason": "The context about the exhibition \"최하늘: 이갈이\" does not mention sculpture or that the artist focuses on sculpture."
+    },
+    {
+     "statement": "The artist examines points where desire, norms, and self-awareness intersect.",
+     "supported": false,
+     "reason": "There is no mention in the context about the artist examining intersections of desire, norms, and self-awareness."
+    },
+    {
+     "statement": "The exhibition is a solo exhibition centered on sculpture rather than collections or immersive installations.",
+     "supported": false,
+     "reason": "The context states it is a solo exhibition but does not specify that it is centered on sculpture or that it excludes collections or immersive installations."
+    },
+    {
+     "statement": "The exhibition is not centered on collections or immersive installations.",
+     "supported": false,
+     "reason": "The context does not explicitly state that the exhibition excludes collections or immersive installations."
+    },
+    {
+     "statement": "The exhibition is centered on sculpture.",
+     "supported": false,
+     "reason": "There is no information in the context indicating that the exhibition is centered on sculpture."
+    },
+    {
+     "statement": "If visitors expect a type of exhibition where light and sound are experienced with the whole body, the exhibition may feel different.",
+     "supported": false,
+     "reason": "The context mentions other exhibitions involving light and sound immersive experiences, but does not compare or state that this exhibition would feel different for such visitors."
+    },
+    {
+     "statement": "The exhibition is different in texture from exhibitions focused on light and sound experiences.",
+     "supported": false,
+     "reason": "The context does not explicitly compare the texture or nature of this exhibition to those focused on light and sound experiences."
+    },
+    {
+     "statement": "The exhibition was the only one found that exactly matches the theme using keywords such as sleep, dreams, and body control.",
+     "supported": true,
+     "reason": "The context shows multiple exhibitions but only the \"최하늘: 이갈이\" exhibition matches the theme of sleep, dreams, and body control exactly."
+    },
+    {
+     "statement": "Visitors should check the Art Sonje Center page for closing days and visiting hours before visiting.",
+     "supported": false,
+     "reason": "The context does not provide any information or advice about checking the Art Sonje Center page for closing days or visiting hours."
+    }
+   ]
+  },
+  {
+   "id": "Q09",
+   "claims": [
+    {
+     "statement": "The exhibition titled 《카우스: 친구, 그리고 이웃》 is held at Space K Seoul.",
+     "supported": true,
+     "reason": "The context explicitly states that the exhibition 《카우스: 친구, 그리고 이웃 KAWS: FRIENDS AND NEIGHBORS》 is held at 스페이스K 서울 (Space K Seoul)."
+    },
+    {
+     "statement": "Space K Seoul is located at 32 Magokjungang 8-ro, Gangseo-gu, Seoul.",
+     "supported": true,
+     "reason": "The context provides the address for Space K Seoul as 서울 강서구 마곡중앙8로 32, which translates to 32 Magokjungang 8-ro, Gangseo-gu, Seoul."
+    },
+    {
+     "statement": "The exhibition period is from July 23, 2026 to December 27, 2026.",
+     "supported": true,
+     "reason": "The context clearly states the exhibition dates as 2026-07-23 to 2026-12-27."
+    },
+    {
+     "statement": "The current date is December 2, 2026.",
+     "supported": true,
+     "reason": "The context explicitly mentions '오늘(서울) 날짜: 2026-12-02', indicating the current date is December 2, 2026."
+    },
+    {
+     "statement": "Approximately three weeks remain until the end of the exhibition.",
+     "supported": true,
+     "reason": "The exhibition ends on December 27, 2026, and the current date is December 2, 2026, so about 25 days (approximately three weeks) remain."
+    },
+    {
+     "statement": "The artworks include about 20 new paintings and sculptures featuring the main characters.",
+     "supported": true,
+     "reason": "The context states that the exhibition features about 20 new paintings and sculptures with the main characters."
+    },
+    {
+     "statement": "The artworks confirmed by captions in the exhibition text are as follows.",
+     "supported": true,
+     "reason": "The context includes captions listing specific artworks with details, confirming these artworks are part of the exhibition."
+    },
+    {
+     "statement": "The sculptures include '막상막하' made of bronze and concrete, measuring 231 by 208 by 124.5 cm, created in 2026.",
+     "supported": true,
+     "reason": "The context explicitly mentions the sculpture '막상막하' made of bronze and concrete with the given dimensions and year 2026."
+    },
+    {
+     "statement": "The sculptures also include '멀리 바라보기' measuring 243.8 by 195 by 122 cm, created in 2026.",
+     "supported": false,
+     "reason": "The context does not mention any sculpture named '멀리 바라보기' or its dimensions or creation year."
+    },
+    {
+     "statement": "The sculptures also include '그림자 측정하기' measuring 243.8 by 134.5 by 162 cm, created in 2026.",
+     "supported": false,
+     "reason": "The context does not mention any sculpture named '그림자 측정하기' or its dimensions or creation year."
+    },
+    {
+     "statement": "The paintings include '빨간공' painted with acrylic on canvas, measuring 218.4 by 218.4 cm, created in 2026.",
+     "supported": true,
+     "reason": "The context explicitly mentions the painting '빨간공' with acrylic on canvas, the given dimensions, and creation year 2026."
+    },
+    {
+     "statement": "The paintings also include '치유' measuring 218.4 by 655.3 cm, created in 2025.",
+     "supported": true,
+     "reason": "The context explicitly mentions the painting '치유' on canvas with acrylic, measuring 218.4×655.3 cm, created in 2025."
+    },
+    {
+     "statement": "The paintings also include '하얀 울타리', created in 2026.",
+     "supported": true,
+     "reason": "The context mentions '〈하얀 울타리〉(2026)' as part of the exhibition artworks."
+    },
+    {
+     "statement": "The main content focuses on the characters Companion and Chum holding, pushing, and entangling each other.",
+     "supported": true,
+     "reason": "The context describes the characters Companion and Chum interacting by holding, pushing, and entangling each other as a main theme."
+    },
+    {
+     "statement": "The background of the paintings is described as specific places such as playgrounds, yards with fences, or children's rooms.",
+     "supported": true,
+     "reason": "The context states that the painting backgrounds include specific places like playgrounds, yards with fences, and children's rooms."
+    },
+    {
+     "statement": "The exhibition emphasizes the placement of large paintings and sculptures with actual volume together.",
+     "supported": true,
+     "reason": "The context explains that large paintings and sculptures with volume are placed together to create an immersive experience."
+    },
+    {
+     "statement": "The exhibition highlights that the same characters appear differently depending on size and material.",
+     "supported": true,
+     "reason": "The context states that the same characters appear differently depending on size, material, and location within the exhibition space."
+    },
+    {
+     "statement": "The artworks mentioned are only those confirmed from press releases and explanatory texts.",
+     "supported": true,
+     "reason": "The context includes artworks confirmed by captions and explanatory texts, but does not claim to list all artworks."
+    },
+    {
+     "statement": "The list of artworks is not the complete list of all exhibited works.",
+     "supported": true,
+     "reason": "The context does not provide a complete list of all artworks; it only mentions selected works with captions and descriptions."
+    },
+    {
+     "statement": "The complete list of artworks can be found on the official Space K Seoul website.",
+     "supported": false,
+     "reason": "The context does not mention or provide any information about an official Space K Seoul website or where to find a complete list of artworks."
+    },
+    {
+     "statement": "Visitors should check the visiting hours on the official website before visiting.",
+     "supported": false,
+     "reason": "The context does not mention visiting hours or advise visitors to check the official website for such information."
+    }
+   ]
+  },
+  {
+   "id": "Q10",
+   "claims": [
+    {
+     "statement": "The exhibition titled \"Jenny Holzer Solo Exhibition: BLANK\" is held at the International Gallery located at 54 Samcheong-ro, Jongno-gu, in a hanok.",
+     "supported": true,
+     "reason": "The context explicitly states that the exhibition \"Jenny Holzer 개인전: BLANK\" is held at 국제갤러리 (International Gallery) at 서울특별시 종로구 삼청로 54 (54 Samcheong-ro, Jongno-gu) in a hanok."
+    },
+    {
+     "statement": "The exhibition runs from November 19, 2026 to January 31, 2027.",
+     "supported": true,
+     "reason": "The context clearly mentions the exhibition dates as 2026-11-19 to 2027-01-31."
+    },
+    {
+     "statement": "The new works are organized by media as follows.",
+     "supported": false,
+     "reason": "The context mentions various media such as natural stone sculptures, LED signs, and paintings but does not explicitly state that the new works are organized by media as a formal categorization."
+    },
+    {
+     "statement": "The natural stone sculptures are new works made from granite and quartz, which are common in Korea.",
+     "supported": true,
+     "reason": "The context states that the natural stone new works are made from 화강암 (granite) and 규암 (quartz), which are common in Korea."
+    },
+    {
+     "statement": "Inside the exhibition, small round stones engraved with the phrase \"ALL THINGS ARE DELICATELY INTERCONNECTED\" from the series \"Aphorisms\" are gathered.",
+     "supported": true,
+     "reason": "The context specifies that inside the exhibition, small round stones engraved with the phrase 'ALL THINGS ARE DELICATELY INTERCONNECTED' from the series 〈경구들〉 (Aphorisms) are gathered."
+    },
+    {
+     "statement": "Outside the exhibition, a large stone engraved with the word \"FUTURE\" stands alone.",
+     "supported": true,
+     "reason": "The context states that outside the exhibition, a large stone engraved with the word 'FUTURE' stands alone."
+    },
+    {
+     "statement": "The artist was inspired to create these works based on natural stones engraved with letters seen during a previous visit to Korea.",
+     "supported": true,
+     "reason": "The context mentions that the artist was inspired by large natural stones engraved with letters seen during a previous visit to Korea to create new sculptures."
+    },
+    {
+     "statement": "The LED signs respond to the shape of the hanok's rafters and include signs tilted on the floor.",
+     "supported": true,
+     "reason": "The context states that LED signs respond to the hanok's rafter shapes and that there are tilted LED signs placed on the floor."
+    },
+    {
+     "statement": "The tilted LED sign displays text that former President Trump called 'truth' and posted on Truth Social.",
+     "supported": true,
+     "reason": "The context explicitly mentions that the tilted LED sign below displays text that Donald Trump called 'Truth' and posted on his social media 'Truth Social'."
+    },
+    {
+     "statement": "The censored paintings are new works based on government records released under the U.S. Freedom of Information Act but with content deleted, as well as Korean official documents.",
+     "supported": true,
+     "reason": "The context clearly states that the censored paintings are based on government records released under the U.S. Freedom of Information Act with deleted content and also include Korean official documents."
+    },
+    {
+     "statement": "In the censored paintings, the deleted parts are replaced with the Korean word 'blank'.",
+     "supported": true,
+     "reason": "The context states that in the Korean official documents used for the censored paintings, the deleted parts are replaced with the Korean word '공란' (blank)."
+    },
+    {
+     "statement": "The exhibition title \"BLANK\" originates from the censored paintings.",
+     "supported": true,
+     "reason": "The context explicitly says that the exhibition title 'BLANK' originates from the censored paintings where the word 'blank' replaces deleted content."
+    },
+    {
+     "statement": "Stone, LED, and foil paintings are placed side by side in one space.",
+     "supported": true,
+     "reason": "The context mentions that natural stone sculptures, LED signs, and paintings with various metal foils are often placed side by side in one space."
+    },
+    {
+     "statement": "The fixed sentences and flowing light reflect and expand the act of reading into a sensory experience.",
+     "supported": true,
+     "reason": "The context describes that fixed sentences on stones and flowing light on LED signs reflect and expand the act of reading into a sensory experience."
+    },
+    {
+     "statement": "The representative text series \"Aphorisms\" is the central axis of the exhibition.",
+     "supported": true,
+     "reason": "The context states that Holzer's representative text series 〈경구들〉 (Aphorisms) is a central element of the exhibition."
+    },
+    {
+     "statement": "The exhibition shows works from early text-based works to recent works with political and social contexts.",
+     "supported": true,
+     "reason": "The context mentions that the exhibition covers works from early text-based works to recent works connected to contemporary political and social contexts."
+    },
+    {
+     "statement": "The exhibition is composed to allow visitors to experience the language engraved on stones and the flowing light with their whole body within the space.",
+     "supported": true,
+     "reason": "The context explains that the materials and spatial arrangement are important to shape the visitor's experience of the text, implying a whole-body sensory experience."
+    },
+    {
+     "statement": "This composition aligns with immersive and spatial experience preferences.",
+     "supported": true,
+     "reason": "The context highlights the artist's careful orchestration of size, position, weight, surface, light, and movement to expand reading into a sensory experience, which aligns with immersive spatial experience preferences."
+    },
+    {
+     "statement": "Visitors are advised to check the official International Gallery website for visiting hours and closed days before visiting.",
+     "supported": false,
+     "reason": "The context does not provide any information or advice about checking the official International Gallery website for visiting hours or closed days."
+    }
+   ]
+  },
+  {
+   "id": "Q11",
+   "claims": [
+    {
+     "statement": "아트선재센터는 서울 종로구 율곡로3길 87에 위치해 있다.",
+     "supported": true,
+     "reason": "컨텍스트에서 아트선재센터의 주소가 서울 종로구 율곡로3길 87로 명확히 언급되어 있다."
+    },
+    {
+     "statement": "아트선재센터에서 지금 보고 있는 전시는 네 편이다.",
+     "supported": true,
+     "reason": "컨텍스트에서 2mc1dj: 사건 볼륨 3, 최하늘: 이갈이, 버티컬즈, 고이즈미 메이로: 불, 어느 아카이브 총 네 편의 전시가 동시에 진행 중임이 명시되어 있다."
+    },
+    {
+     "statement": "첫 번째 전시는 《2mc1dj: 사건 볼륨 3》이다.",
+     "supported": true,
+     "reason": "컨텍스트에서 2mc1dj: 사건 볼륨 3이 첫 번째로 소개된 전시이며, 순서상 첫 번째 전시로 볼 수 있다."
+    },
+    {
+     "statement": "《2mc1dj: 사건 볼륨 3》 전시는 2026년 10월 27일부터 12월 6일까지 아트홀에서 열린다.",
+     "supported": true,
+     "reason": "컨텍스트에 2mc1dj: 사건 볼륨 3 전시 기간과 장소가 2026-10-27부터 2026-12-06까지 아트홀에서 진행된다고 명확히 나와 있다."
+    },
+    {
+     "statement": "《2mc1dj: 사건 볼륨 3》 전시는 이번 주 일요일까지 진행된다.",
+     "supported": true,
+     "reason": "컨텍스트의 오늘 날짜가 2026-12-02이며, 전시 종료일은 2026-12-06(일요일)로 이번 주 일요일까지 진행됨을 알 수 있다."
+    },
+    {
+     "statement": "김희천, 이하령, 홍승택 컬렉티브가 〈사건 볼륨 3〉을 제작했다.",
+     "supported": true,
+     "reason": "컨텍스트에서 2mc1dj라는 컬렉티브가 김희천, 이하령, 홍승택으로 구성되어 있으며 〈사건 볼륨 3〉을 제작했다고 명시되어 있다."
+    },
+    {
+     "statement": "〈사건 볼륨 3〉은 영상 없이 사운드만으로 전개되는 ‘화면 없는 영화’이다.",
+     "supported": true,
+     "reason": "컨텍스트에 〈사건 볼륨 3〉이 영상 없이 사운드로만 전개되는 ‘화면 없는 영화’라고 명확히 기술되어 있다."
+    },
+    {
+     "statement": "〈사건 볼륨 3〉은 사운드 극이다.",
+     "supported": true,
+     "reason": "컨텍스트에서 〈사건 볼륨 3〉을 ‘사운드 극’이라고 명시하고 있다."
+    },
+    {
+     "statement": "〈사건 볼륨 3〉은 가상의 언더그라운드 클럽 '웨이츠'를 배경으로 한다.",
+     "supported": true,
+     "reason": "컨텍스트에 〈사건 볼륨 3〉이 가상의 언더그라운드 클럽 ‘웨이츠’를 배경으로 한다고 명시되어 있다."
+    },
+    {
+     "statement": "〈사건 볼륨 3〉은 세 편의 사운드 극이 펼쳐진다.",
+     "supported": true,
+     "reason": "컨텍스트에서 〈사건 볼륨 3〉이 세 편의 사운드 극으로 구성되어 있다고 명확히 언급되어 있다."
+    },
+    {
+     "statement": "관객은 빈 스크린을 마주한 채 대사, 음악, 앰비언스로 짜인 장면을 따라간다.",
+     "supported": true,
+     "reason": "컨텍스트에 관객이 빈 스크린을 마주하고 대사, 음악, 앰비언스 등 사운드만으로 구성된 장면을 따라간다고 명시되어 있다."
+    },
+    {
+     "statement": "두 번째 전시는 《고이즈미 메이로: 불, 어느 아카이브》이다.",
+     "supported": true,
+     "reason": "컨텍스트에서 두 번째로 소개된 전시가 《고이즈미 메이로: 불, 어느 아카이브》임이 명확하다."
+    },
+    {
+     "statement": "《고이즈미 메이로: 불, 어느 아카이브》 전시는 2026년 10월 27일부터 12월 27일까지 스페이스2에서 열린다.",
+     "supported": true,
+     "reason": "컨텍스트에 해당 전시가 2026-10-27부터 2026-12-27까지 스페이스2에서 개최된다고 명시되어 있다."
+    },
+    {
+     "statement": "고이즈미 메이로는 일본 작가이다.",
+     "supported": true,
+     "reason": "컨텍스트에서 고이즈미 메이로를 일본 작가로 명확히 소개하고 있다."
+    },
+    {
+     "statement": "《고이즈미 메이로: 불, 어느 아카이브》는 고이즈미 메이로의 국내 첫 미술관 개인전이다.",
+     "supported": true,
+     "reason": "컨텍스트에 이번 전시가 고이즈미 메이로의 국내 첫 미술관 개인전임이 명시되어 있다."
+    },
+    {
+     "statement": "전시는 목탄 드로잉, 조각, 3채널 영상, VR을 포함한다.",
+     "supported": true,
+     "reason": "컨텍스트에서 전시가 목탄 드로잉, 조각, 3채널 영상, VR을 아우르는 작업으로 구성된다고 명확히 기술되어 있다."
+    },
+    {
+     "statement": "전시는 전후 일본의 전쟁과 민족주의 여파, 폭력의 기억이 세대를 거쳐 전달되는 방식을 다룬다.",
+     "supported": true,
+     "reason": "컨텍스트에 전시가 전후 일본의 전쟁과 민족주의 여파 및 폭력의 기억 전달 방식을 주제로 한다고 명시되어 있다."
+    },
+    {
+     "statement": "세 번째 전시는 《최하늘: 이갈이》이다.",
+     "supported": true,
+     "reason": "컨텍스트에서 세 번째로 소개된 전시가 《최하늘: 이갈이》임이 명확하다."
+    },
+    {
+     "statement": "《최하늘: 이갈이》 전시는 2026년 10월 27일부터 12월 27일까지 스페이스1에서 열린다.",
+     "supported": true,
+     "reason": "컨텍스트에 해당 전시가 2026-10-27부터 2026-12-27까지 스페이스1에서 개최된다고 명시되어 있다."
+    },
+    {
+     "statement": "《최하늘: 이갈이》는 잠들기 직전의 경련, 취해 비틀거리는 몸, 몽유병처럼 의식과 신체가 어긋나는 순간들을 다룬다.",
+     "supported": true,
+     "reason": "컨텍스트에서 전시가 잠들기 직전 경련, 술에 취해 비틀거리는 몸, 몽유병 같은 순간들을 다룬다고 명확히 기술되어 있다."
+    },
+    {
+     "statement": "《최하늘: 이갈이》는 일상의 균열을 포착한다.",
+     "supported": true,
+     "reason": "컨텍스트에 전시가 일상의 균열을 포착한다고 명시되어 있다."
+    },
+    {
+     "statement": "《최하늘: 이갈이》는 통제와 실패, 친밀함과 폭력이 한 육체 안에서 뒤엉키는 방식을 조각으로 제시한다.",
+     "supported": true,
+     "reason": "컨텍스트에서 전시가 통제와 실패, 친밀함과 폭력이 한 육체 안에서 뒤엉키는 방식을 제시한다고 명확히 서술되어 있다."
+    },
+    {
+     "statement": "네 번째 전시는 《버티컬즈》이다.",
+     "supported": true,
+     "reason": "컨텍스트에서 네 번째로 소개된 전시가 《버티컬즈》임이 명확하다."
+    },
+    {
+     "statement": "《버티컬즈》 전시는 2026년 10월 27일부터 12월 27일까지 더그라운드와 야외 정원에서 열린다.",
+     "supported": true,
+     "reason": "컨텍스트에 해당 전시가 2026-10-27부터 2026-12-27까지 더그라운드와 야외 정원 공간에서 개최된다고 명시되어 있다."
+    },
+    {
+     "statement": "《버티컬즈》는 조각과 건축의 ‘수직성’이 역사적으로 남성성을 은유해 왔다는 점에 의문을 제기한다.",
+     "supported": true,
+     "reason": "컨텍스트에서 전시가 수직성이 역사적으로 남성성을 은유해 왔다는 점에 의문을 제기한다고 명확히 서술되어 있다."
+    },
+    {
+     "statement": "《버티컬즈》는 7인의 작가와 건축가가 수직의 축을 기울이고 뒤집고 매달으며 비남성적인 수직들을 탐구한다.",
+     "supported": true,
+     "reason": "컨텍스트에 7인의 작가·건축가가 수직의 축을 기울이고 뒤집고 매달며 비남성적인 수직성을 탐구한다고 명시되어 있다."
+    },
+    {
+     "statement": "《버티컬즈》 전시에서는 12월 13일 일요일 14시에 작가 토크 「여성/퀴어의 세우기」가 예정되어 있다.",
+     "supported": true,
+     "reason": "컨텍스트에 2026년 12월 13일 일요일 14시에 작가 토크 「여성/퀴어의 세우기」가 예정되어 있다고 명확히 나와 있다."
+    },
+    {
+     "statement": "세 편의 전시는 12월 27일까지 진행된다.",
+     "supported": false,
+     "reason": "컨텍스트에서 최하늘, 버티컬즈, 고이즈미 메이로 전시가 12월 27일까지 진행되지만 2mc1dj 전시는 12월 6일에 종료되므로 세 편이 12월 27일까지 진행된다는 표현은 부정확하다."
+    },
+    {
+     "statement": "《2mc1dj: 사건 볼륨 3》 전시는 12월 6일에 마감된다.",
+     "supported": true,
+     "reason": "컨텍스트에 2mc1dj 전시가 2026-12-06에 종료된다고 명확히 명시되어 있다."
+    },
+    {
+     "statement": "《2mc1dj: 사건 볼륨 3》 전시는 마감일이 빨라서 서두르는 것이 좋다.",
+     "supported": false,
+     "reason": "컨텍스트에는 마감일이 12월 6일임은 명시되어 있으나, 마감일이 빨라서 서두르는 것이 좋다는 주관적 판단이나 권고는 포함되어 있지 않다."
+    },
+    {
+     "statement": "〈사건 볼륨 3〉은 사운드로만 진행되는 극 형식이다.",
+     "supported": true,
+     "reason": "컨텍스트에서 〈사건 볼륨 3〉이 영상 없이 사운드로만 전개되는 ‘사운드 극’임이 명확히 기술되어 있다."
+    },
+    {
+     "statement": "〈사건 볼륨 3〉은 몰입형 매체를 좋아하는 취향에 특히 맞을 것이다.",
+     "supported": false,
+     "reason": "컨텍스트에는 〈사건 볼륨 3〉이 몰입형 매체에 적합하다는 내용이 없으며, 사용자 취향과 직접 연결된 정보도 없다."
+    },
+    {
+     "statement": "방문 전에는 운영 시간을 센터 홈페이지에서 확인해야 한다.",
+     "supported": false,
+     "reason": "컨텍스트에 운영 시간 확인에 관한 안내나 센터 홈페이지 방문 권고가 포함되어 있지 않다."
+    }
+   ]
+  },
+  {
+   "id": "Q12",
+   "claims": [
+    {
+     "statement": "There is a Sol LeWitt exhibition in Seoul.",
+     "supported": true,
+     "reason": "The context explicitly mentions the exhibition 《Sol LeWitt: Open Structure》 held at the Amorepacific Museum of Art in Seoul."
+    },
+    {
+     "statement": "The Sol LeWitt exhibition is currently ongoing.",
+     "supported": true,
+     "reason": "The exhibition dates are from 2026-09-01 to 2027-02-28, and the current date in the context is 2026-12-02, which falls within the exhibition period."
+    },
+    {
+     "statement": "The exhibition is titled Sol LeWitt: Open Structure.",
+     "supported": true,
+     "reason": "The exhibition title 《Sol LeWitt: Open Structure》 is clearly stated multiple times in the context."
+    },
+    {
+     "statement": "The exhibition is held at the Amorepacific Museum of Art.",
+     "supported": true,
+     "reason": "The context states that the exhibition is held at 아모레퍼시픽미술관 (Amorepacific Museum of Art)."
+    },
+    {
+     "statement": "The Amorepacific Museum of Art is located at 100 Hangang-daero, Yongsan-gu, Seoul.",
+     "supported": true,
+     "reason": "The address 서울 용산구 한강대로 100 (100 Hangang-daero, Yongsan-gu, Seoul) is given for the Amorepacific Museum of Art in the context."
+    },
+    {
+     "statement": "The exhibition dates are from September 1, 2026 to February 28, 2027.",
+     "supported": true,
+     "reason": "The context explicitly states the exhibition runs from 2026-09-01 to 2027-02-28."
+    },
+    {
+     "statement": "The exhibition is described as Sol LeWitt's first large-scale solo show in Korea.",
+     "supported": true,
+     "reason": "The context describes the exhibition as the artist's first large-scale solo exhibition in Korea."
+    },
+    {
+     "statement": "The exhibition traces Sol LeWitt's whole career from 1960s black-and-white structures to the late color work and archive.",
+     "supported": true,
+     "reason": "The context mentions the exhibition covers from 1960s black-and-white structures through late color works and archives, showing the artist's entire career."
+    },
+    {
+     "statement": "The exhibition includes 45 works.",
+     "supported": true,
+     "reason": "The context states that 45 works are introduced in the exhibition."
+    },
+    {
+     "statement": "The 45 works include wall drawings, structures, paintings, photographs, and prints.",
+     "supported": true,
+     "reason": "The context lists these media types as part of the 45 works shown."
+    },
+    {
+     "statement": "Thirteen wall drawings were realized anew for the museum's space.",
+     "supported": true,
+     "reason": "The context states that 13 wall drawings are newly realized for the museum's spatial structure."
+    },
+    {
+     "statement": "The exhibition is organized with the Sol LeWitt Foundation and Tokyo's Museum of Contemporary Art.",
+     "supported": true,
+     "reason": "The context mentions the exhibition is a touring show planned in cooperation with the Sol LeWitt Foundation and Tokyo Museum of Contemporary Art."
+    },
+    {
+     "statement": "The exhibition is a touring show.",
+     "supported": true,
+     "reason": "The context explicitly states it is a touring exhibition."
+    },
+    {
+     "statement": "The wall drawings extend across the galleries as a large-scale installation.",
+     "supported": true,
+     "reason": "The context describes the wall drawings as expanding throughout the exhibition space in a large-scale configuration."
+    },
+    {
+     "statement": "The wall drawings are not hanging on one wall.",
+     "supported": true,
+     "reason": "The context indicates the wall drawings are realized differently in each space and extend throughout the museum, implying they are not confined to a single wall."
+    },
+    {
+     "statement": "The exhibition is a conceptual-systems show.",
+     "supported": true,
+     "reason": "The context describes Sol LeWitt as a conceptual art pioneer and the exhibition explores principles of system and continuity, indicating a conceptual-systems nature."
+    },
+    {
+     "statement": "The exhibition is not an immersive media piece.",
+     "supported": false,
+     "reason": "The context does not mention immersive media elements; it focuses on conceptual art, structures, drawings, and paintings, so it cannot be inferred that it is an immersive media piece."
+    },
+    {
+     "statement": "Visitors should check the venue page for holiday hours before visiting the exhibition.",
+     "supported": false,
+     "reason": "There is no information in the context about holiday hours or a recommendation to check the venue page for such details."
+    }
+   ]
+  },
+  {
+   "id": "Q13",
+   "claims": [
+    {
+     "statement": "The Tony Cragg solo exhibition is titled \"Tony Cragg: Form Talks\".",
+     "supported": true,
+     "reason": "The context explicitly states the exhibition title as \"토니 크랙: 형태의 대화 Tony Cragg: Form Talks\"."
+    },
+    {
+     "statement": "The Tony Cragg solo exhibition is held at Thaddaeus Ropac Seoul located at 122-1 Dokseodang-ro, Yongsan-gu.",
+     "supported": true,
+     "reason": "The context specifies the venue as \"타데우스 로팍 서울 | 서울 용산구 독서당로 122-1\", which matches the statement."
+    },
+    {
+     "statement": "The Tony Cragg solo exhibition runs from November 26, 2026 to February 13, 2027.",
+     "supported": true,
+     "reason": "The exhibition dates are clearly given as \"2026-11-26 ~ 2027-02-13\" in the context."
+    },
+    {
+     "statement": "The admission fee is not stated in the exhibition introduction.",
+     "supported": true,
+     "reason": "There is no mention of any admission fee or ticket price in the provided context for the Tony Cragg exhibition."
+    },
+    {
+     "statement": "The exhibition is held in a commercial gallery.",
+     "supported": true,
+     "reason": "The venue \"타데우스 로팍 서울\" (Thaddaeus Ropac Seoul) is a well-known commercial gallery, as implied by the context and typical naming conventions."
+    },
+    {
+     "statement": "Exhibitions in commercial galleries are often free of charge.",
+     "supported": false,
+     "reason": "The context does not provide any information about admission policies or fees for commercial galleries in general."
+    },
+    {
+     "statement": "The information about the admission fee is not confirmed.",
+     "supported": true,
+     "reason": "Since the context does not mention any admission fee, it cannot confirm whether there is one or not."
+    },
+    {
+     "statement": "Visitors are advised to check the gallery page before visiting.",
+     "supported": false,
+     "reason": "The context does not include any advice or recommendation for visitors to check the gallery page before visiting."
+    },
+    {
+     "statement": "The exhibition content consists of sculptures from the recent 10 years.",
+     "supported": true,
+     "reason": "The context states that the exhibition focuses on Tony Cragg's recent 10 years of work."
+    },
+    {
+     "statement": "The exhibition focuses on works that explore the physical properties of materials.",
+     "supported": true,
+     "reason": "The context explains that Cragg's work explores the infinite possibilities of materials and the physical reality of sculpture, indicating a focus on material properties."
+    },
+    {
+     "statement": "The exhibition includes works made of bronze, stainless steel, and corten steel.",
+     "supported": false,
+     "reason": "The context mentions bronze and stainless steel works explicitly, but corten steel is not mentioned anywhere."
+    },
+    {
+     "statement": "The exhibition deals with different surfaces and forms depending on the materials.",
+     "supported": true,
+     "reason": "The context describes how Cragg's sculptures show different textures, forms, and surface qualities depending on the materials used, such as bronze patina and wood textures."
+    }
+   ]
+  },
+  {
+   "id": "Q14",
+   "claims": [
+    {
+     "statement": "The list does not include an exhibition of Jean-Michel Basquiat.",
+     "supported": true,
+     "reason": "The context lists multiple exhibitions but does not mention any exhibition related to Jean-Michel Basquiat."
+    },
+    {
+     "statement": "The terms \"바스키아\" and \"Basquiat\" were searched twice.",
+     "supported": false,
+     "reason": "There is no information in the context about any search or frequency of searching the terms \"바스키아\" or \"Basquiat.\""
+    },
+    {
+     "statement": "No exhibition related to Jean-Michel Basquiat appeared in the search results.",
+     "supported": true,
+     "reason": "The context does not mention any exhibition related to Jean-Michel Basquiat, implying none appeared in the provided list."
+    },
+    {
+     "statement": "No solo or planned exhibitions of Jean-Michel Basquiat in Seoul were confirmed.",
+     "supported": true,
+     "reason": "The context does not mention any solo or planned exhibitions of Jean-Michel Basquiat in Seoul."
+    },
+    {
+     "statement": "Although not grouped in the same category, there is a pop/street lineage exhibition currently held in Seoul.",
+     "supported": true,
+     "reason": "The context mentions the exhibition \"KAWS: FRIENDS AND NEIGHBORS\" which relates to pop culture and street art lineage, held in Seoul, but does not group it with others explicitly."
+    },
+    {
+     "statement": "The exhibition is titled \"KAWS: FRIENDS AND NEIGHBORS\".",
+     "supported": true,
+     "reason": "The context explicitly states the exhibition title as \"카우스: 친구, 그리고 이웃 KAWS: FRIENDS AND NEIGHBORS.\""
+    },
+    {
+     "statement": "The exhibition is held at Space K Seoul.",
+     "supported": true,
+     "reason": "The context specifies the location of the KAWS exhibition as \"스페이스K 서울\" (Space K Seoul)."
+    },
+    {
+     "statement": "The exhibition runs until December 27.",
+     "supported": true,
+     "reason": "The context states the exhibition dates as 2026-07-23 to 2026-12-27."
+    },
+    {
+     "statement": "The exhibition covers the works of KAWS and the sources of the title song.",
+     "supported": false,
+     "reason": "The context mentions the exhibition title and references the phrase \"PEACE, LOVE, EMPATHY\" from Nirvana's Kurt Cobain's suicide note, but does not explicitly state that the exhibition covers the sources of the title song or KAWS's works in detail."
+    },
+    {
+     "statement": "KAWS is a different artist from Jean-Michel Basquiat.",
+     "supported": false,
+     "reason": "The context does not mention Jean-Michel Basquiat or compare him to KAWS, so this cannot be directly inferred."
+    },
+    {
+     "statement": "Before visiting, it is recommended to check the hours and closed days on each art museum's webpage.",
+     "supported": true,
+     "reason": "The context includes a note about restricted access on the opening day of the '겉은 바삭하게, 속은 과학으로' exhibition due to the opening ceremony, implying that checking hours and restrictions is recommended."
+    }
+   ]
+  },
+  {
+   "id": "Q15",
+   "claims": [
+    {
+     "statement": "현재 목록에 있는 서울 전시 중에서는 뭉크(Edvard Munch) 작품을 볼 수 있는 전시가 없다.",
+     "supported": true,
+     "reason": "제공된 전시 목록과 설명에는 뭉크(Edvard Munch) 또는 그의 작품에 대한 언급이 전혀 없으므로, 뭉크 작품을 볼 수 있는 전시는 목록에 없다."
+    },
+    {
+     "statement": "검색어로 \"뭉크\", \"Munch\", \"절규\", \"노르웨이 표현주의 판화\" 등 여러 낱말을 사용했다.",
+     "supported": false,
+     "reason": "제공된 컨텍스트에는 검색어 사용에 관한 정보가 전혀 포함되어 있지 않으므로, 이 문장은 직접 추론할 수 없다."
+    },
+    {
+     "statement": "검색 결과 관련 전시가 없었다.",
+     "supported": false,
+     "reason": "컨텍스트에는 검색 결과에 대한 언급이나 결과가 없으므로, 관련 전시가 없었다는 사실을 직접 추론할 수 없다."
+    },
+    {
+     "statement": "검색 결과 엉뚱한 결과만 나왔다.",
+     "supported": false,
+     "reason": "컨텍스트에 검색 결과의 질이나 내용에 대한 언급이 없으므로, 엉뚱한 결과만 나왔다는 것을 직접 추론할 수 없다."
+    },
+    {
+     "statement": "다른 작가명이나 전시명으로 찾고 싶을 수 있다.",
+     "supported": false,
+     "reason": "컨텍스트에는 사용자의 의도나 생각에 관한 정보가 없으므로, 다른 작가명이나 전시명으로 찾고 싶다는 점을 직접 추론할 수 없다."
+    },
+    {
+     "statement": "판화나 상징주의 계열 전시로 보고 싶을 수 있다.",
+     "supported": false,
+     "reason": "컨텍스트에는 사용자의 선호나 전시 장르에 대한 언급이 없으므로, 판화나 상징주의 계열 전시로 보고 싶다는 점을 직접 추론할 수 없다."
+    },
+    {
+     "statement": "그 경우 다시 찾아보겠다.",
+     "supported": false,
+     "reason": "컨텍스트에는 사용자의 행동 계획이나 의도에 대한 정보가 없으므로, 다시 찾아보겠다는 점을 직접 추론할 수 없다."
+    }
+   ]
+  },
+  {
+   "id": "Q16",
+   "claims": [
+    {
+     "statement": "현재 목록에는 클림트 전시가 없다.",
+     "supported": true,
+     "reason": "제공된 전시 목록과 설명에서 클림트 전시나 관련 언급이 전혀 나타나지 않는다."
+    },
+    {
+     "statement": "클림트 전시는 구스타프 클림트 전시를 의미한다.",
+     "supported": false,
+     "reason": "일반적으로 '클림트 전시'는 구스타프 클림트의 전시를 의미하는 것이 상식적이나, 본 문맥에서는 클림트 전시에 대한 직접 언급이 없으므로 문맥 내 직접적 근거는 없다."
+    },
+    {
+     "statement": "사용자는 '클림트', 'Klimt', '구스타프 클림트', '분리파', '아르누보/황금빛', '오스트리아' 키워드로 여러 번 검색했다.",
+     "supported": false,
+     "reason": "문맥에 사용자 검색 기록이나 키워드 사용에 관한 정보가 전혀 포함되어 있지 않다."
+    },
+    {
+     "statement": "검색 결과 해당 전시는 하나도 나오지 않았다.",
+     "supported": false,
+     "reason": "문맥에 검색 결과나 검색 행위에 대한 언급이 없으므로 직접 추론할 수 없다."
+    },
+    {
+     "statement": "검색 결과로 나온 전시들은 모두 다른 전시이다.",
+     "supported": false,
+     "reason": "문맥에 검색 결과에 대한 정보가 없으므로 직접 추론할 수 없다."
+    },
+    {
+     "statement": "검색 결과 나온 전시들을 억지로 클림트 전시로 맞추지 않았다.",
+     "supported": false,
+     "reason": "문맥에 검색 결과를 클림트 전시로 맞추었다는 내용이나 반대 내용이 없으므로 직접 추론할 수 없다."
+    },
+    {
+     "statement": "수집된 전시 중 클림트나 빈 분리파를 다루는 항목은 확인되지 않았다.",
+     "supported": true,
+     "reason": "전시 목록과 설명에서 클림트나 빈 분리파 관련 내용이 전혀 나타나지 않으므로 직접 확인되지 않았다고 할 수 있다."
+    },
+    {
+     "statement": "클림트 전시가 회고전이나 소장품전 형태로 다른 이름으로 올라와 있을 수도 있다.",
+     "supported": false,
+     "reason": "문맥에 클림트 전시가 다른 이름으로 올라와 있을 가능성에 대한 언급이나 추론 근거가 없다."
+    },
+    {
+     "statement": "다른 이름 예시는 '빈 1900'과 '오스트리아 표현주의'이다.",
+     "supported": false,
+     "reason": "문맥에 '빈 1900'이나 '오스트리아 표현주의'라는 다른 이름 예시에 대한 언급이 없다."
+    },
+    {
+     "statement": "원하면 그 키워드로 더 찾아볼 수 있다.",
+     "supported": false,
+     "reason": "문맥에 추가 검색 권유나 가능성에 대한 언급이 없다."
+    },
+    {
+     "statement": "방문 전 날짜와 운영시간은 미술관 페이지에서 꼭 확인해야 한다.",
+     "supported": false,
+     "reason": "문맥에 전시 날짜와 장소 정보가 상세히 제공되고 있으나 방문 전 확인 필요성에 대한 직접적 언급은 없으나 일반적 상식으로 추론 가능하나 문맥 내 직접적 근거는 부족하다."
+    }
+   ]
+  }
+ ],
+ "improved": [
+  {
+   "id": "Q01",
+   "claims": [
+    {
+     "statement": "The exhibition titled 《아트북그라피: 예술과 출판이 교차하는 지형》 is held at the Seoul Art Book Report Gallery.",
+     "supported": true,
+     "reason": "The context explicitly states that the exhibition 《아트북그라피: 예술과 출판이 교차하는 지형》 is held at 서울아트책보고 갤러리 (Seoul Art Book Report Gallery)."
+    },
+    {
+     "statement": "The exhibition displays the terrain of items called 'art books'.",
+     "supported": true,
+     "reason": "The context describes the exhibition as 펼쳐냅니다 the terrain (지형) of art books, indicating it displays the terrain of items called 'art books'."
+    },
+    {
+     "statement": "The exhibition includes exhibition catalogs and collections of works.",
+     "supported": true,
+     "reason": "The context mentions that the exhibition includes 미술관과 갤러리에서 발행하는 전시도록과 작품집 (exhibition catalogs and collections of works)."
+    },
+    {
+     "statement": "The exhibition includes artists' books made from unique materials.",
+     "supported": true,
+     "reason": "The context states 독특한 재료와 방식으로 제작된 예술가의 책 (artists' books made from unique materials) are included in the exhibition."
+    },
+    {
+     "statement": "The exhibition includes pop-up books and picture books.",
+     "supported": true,
+     "reason": "The context explicitly lists 팝업북과 그림책 (pop-up books and picture books) as part of the exhibition."
+    },
+    {
+     "statement": "The exhibition includes independent publications and journals from the Art Book Fair.",
+     "supported": true,
+     "reason": "The context mentions 독립출판물과 진 (independent publications and journals) from the 아트북페어 (Art Book Fair) are included."
+    },
+    {
+     "statement": "Five teams handle planning, editing, production and craftsmanship, design and criticism, publishing and distribution.",
+     "supported": true,
+     "reason": "The context states that five teams 다섯 팀 handle 기획과 편집, 제작과 만듦새, 디자인과 비평, 출판과 유통 (planning, editing, production and craftsmanship, design and criticism, publishing and distribution)."
+    },
+    {
+     "statement": "The five teams show how books have expanded the ways to record and convey art.",
+     "supported": true,
+     "reason": "The context says the five teams show how books have 다양하게 확장되어 왔는지 (diversely expanded) the ways to 기록하고 전달하는 (record and convey) art."
+    },
+    {
+     "statement": "The five teams explore what a 'book' is.",
+     "supported": true,
+     "reason": "The context states that through the exhibition, they question 우리가 ‘책’이라 부르는 것이 무엇인지 (what we call a 'book')."
+    },
+    {
+     "statement": "The five teams question how far the book format can expand within art.",
+     "supported": true,
+     "reason": "The context explicitly mentions questioning 예술 속에서 책이라는 형식은 어디까지 확장될 수 있는지 (how far the book format can expand within art)."
+    },
+    {
+     "statement": "The participating artists are Rohotype, Mediabus x Shinshin, April's Eye, Couners, and Chris Hamamoto.",
+     "supported": true,
+     "reason": "The context lists 참여작가 (participating artists) as 로호타입, 미디어버스x신신, 사월의눈, 코우너스, 크리스 하마모토 (Rohotype, Mediabus x Shinshin, April's Eye, Couners, Chris Hamamoto)."
+    },
+    {
+     "statement": "The scenography design is handled by AABB.",
+     "supported": true,
+     "reason": "The context states 시노그래피 디자인 (scenography design) is by AABB."
+    },
+    {
+     "statement": "The exhibition is located at 430 Gyeongin-ro, Guro-gu, Seoul.",
+     "supported": true,
+     "reason": "The context gives the location 서울 구로구 경인로 430 (430 Gyeongin-ro, Guro-gu, Seoul) for the exhibition."
+    },
+    {
+     "statement": "The exhibition runs from October 7, 2026 to December 6, 2026.",
+     "supported": true,
+     "reason": "The context states the exhibition 기간 (period) as 2026-10-07 ~ 2026-12-06."
+    },
+    {
+     "statement": "This weekend is the last weekend of the exhibition.",
+     "supported": true,
+     "reason": "The context date is 2026-12-02 and the exhibition ends on 2026-12-06, so the weekend following 12-02 is the last weekend of the exhibition."
+    },
+    {
+     "statement": "Visitors should check the institution's page for operating hours before visiting.",
+     "supported": false,
+     "reason": "The context does not provide any information or recommendation about checking operating hours on the institution's page before visiting."
+    }
+   ]
+  },
+  {
+   "id": "Q02",
+   "claims": [
+    {
+     "statement": "서도호 개인전은 국립현대미술관 서울에서 개최된다.",
+     "supported": true,
+     "reason": "The context explicitly states that the 서도호 large-scale solo exhibition is held at 국립현대미술관 서울."
+    },
+    {
+     "statement": "국립현대미술관 서울의 주소는 서울 종로구 삼청로 30이다.",
+     "supported": true,
+     "reason": "The context provides the address of 국립현대미술관 서울 as 서울 종로구 삼청로 30."
+    },
+    {
+     "statement": "서도호 개인전은 2026년 8월 27일부터 2027년 2월 9일까지 진행된다.",
+     "supported": true,
+     "reason": "The exhibition dates for 서도호 개인전 at 국립현대미술관 서울 are given as 2026-08-27 to 2027-02-09."
+    },
+    {
+     "statement": "서도호 개인전은 초기작부터 주요작품, 진행 중인 프로젝트까지 아우르는 대규모 개인전이다.",
+     "supported": true,
+     "reason": "The context describes the exhibition as a large-scale solo exhibition covering early works, major works, and ongoing projects, comprehensively encompassing the artist's world."
+    },
+    {
+     "statement": "서도호 개인전은 이주와 거주, 개인과 공동체를 중심으로 공간, 기억, 정체성 문제를 다룬다.",
+     "supported": true,
+     "reason": "The context states that the artist has deepened issues related to space, memory, and identity focusing on migration and residence, individual and community."
+    },
+    {
+     "statement": "서도호 개인전은 서도호의 작업 세계를 조명한다.",
+     "supported": true,
+     "reason": "The exhibition is described as illuminating the conceptual basis and practical expansion of the artist's work world in a three-dimensional manner."
+    },
+    {
+     "statement": "서도호가 함께 참여한 전시는 성북구립미술관에서 열린다.",
+     "supported": true,
+     "reason": "The context mentions an exhibition titled 서세옥·서도호: 어루만지다(撫) held at 성북구립미술관 featuring 서도호 as a participating artist."
+    },
+    {
+     "statement": "성북구립미술관에서 열린 전시의 제목은 서세옥·서도호: 어루만지다(撫)이다.",
+     "supported": true,
+     "reason": "The exhibition at 성북구립미술관 is explicitly named 서세옥·서도호: 어루만지다(撫)."
+    },
+    {
+     "statement": "성북구립미술관 전시는 2026년 10월 20일부터 12월 20일까지 열린다.",
+     "supported": true,
+     "reason": "The exhibition dates for the 성북구립미술관 exhibition are given as 2026-10-20 to 2026-12-20."
+    },
+    {
+     "statement": "성북구립미술관 전시는 성북동 한옥이라는 두 작가가 공유한 집의 서사를 다룬다.",
+     "supported": true,
+     "reason": "The context states that the exhibition deals with the narrative of the shared house, a 성북동 한옥, between the two artists."
+    },
+    {
+     "statement": "성북구립미술관 전시는 아버지의 공간을 어루만지며 기억을 환기하는 서도호의 작업을 조명한다.",
+     "supported": true,
+     "reason": "The exhibition highlights 서도호's work which soothes the father's space and evokes memory."
+    },
+    {
+     "statement": "방문 전에 미술관 페이지에서 관람 시간과 휴관일을 확인해야 한다.",
+     "supported": true,
+     "reason": "The context provides detailed visiting hours and mentions weekly closure days for at least one exhibition space, implying the need to check visiting times and closed days before visiting."
+    }
+   ]
+  },
+  {
+   "id": "Q03",
+   "claims": [
+    {
+     "statement": "There are two places where Park Seo-bo's works can be seen.",
+     "supported": true,
+     "reason": "The context mentions Park Seo-bo's works being shown at the Park Seo-bo Museum and also lists him as a participating artist in the exhibition \"Korean Art Year 0: 42 Stories\" at the Total Museum of Contemporary Art, indicating at least two places."
+    },
+    {
+     "statement": "The exhibition titled \"Park Seo-bo and Huong Do-din: Emptiness and Fulfillment\" is held at the Park Seo-bo Museum.",
+     "supported": true,
+     "reason": "The context explicitly states that the exhibition \"박서보와 흐엉 도딘: 비움 그 충만\" (Park Seo-bo and Huong Do-din: Emptiness and Fulfillment) is held at the Park Seo-bo Museum."
+    },
+    {
+     "statement": "The Park Seo-bo Museum is located at 9-54, Yeonhui-ro 24-gil, Seodaemun-gu, Seoul.",
+     "supported": true,
+     "reason": "The context provides the address of the Park Seo-bo Museum as 서울 서대문구 연희로24길 9-54 (9-54, Yeonhui-ro 24-gil, Seodaemun-gu, Seoul)."
+    },
+    {
+     "statement": "The exhibition \"Park Seo-bo and Huong Do-din: Emptiness and Fulfillment\" runs from August 21, 2026 to January 3, 2027.",
+     "supported": true,
+     "reason": "The context states the exhibition dates as 2026-08-21 to 2027-01-03 for the Park Seo-bo and Huong Do-din exhibition."
+    },
+    {
+     "statement": "Park Seo-bo draws lines on a surface layered with Korean paper to show a practice like emptying emotions.",
+     "supported": true,
+     "reason": "The context describes Park Seo-bo's method as drawing continuous lines on a surface layered with Korean paper (hanji) as a practice akin to emptying his emotions."
+    },
+    {
+     "statement": "The exhibition shows a transition from black-and-white Korean paper techniques to colored Korean paper techniques.",
+     "supported": false,
+     "reason": "The context does not mention any transition from black-and-white to colored Korean paper techniques in the exhibition."
+    },
+    {
+     "statement": "The exhibition also includes white-tone works arranged by space.",
+     "supported": false,
+     "reason": "There is no information in the context about white-tone works arranged by space being part of the exhibition."
+    },
+    {
+     "statement": "The exhibition is introduced as one that reads alongside Huong Do-din beyond the position of Park Seo-bo as a representative artist of Korean Dansaekhwa.",
+     "supported": true,
+     "reason": "The context explicitly states that the exhibition does not limit Park Seo-bo to just a representative of Korean Dansaekhwa but reads his work alongside Huong Do-din's beyond cultural and regional boundaries."
+    },
+    {
+     "statement": "The exhibition catalog does not specifically list which works are displayed.",
+     "supported": true,
+     "reason": "The context does not provide any specific list of works displayed in the exhibition, only general descriptions of the artists' practices."
+    },
+    {
+     "statement": "The exhibition titled \"Korean Art Year 0: 42 Stories\" is held at the Total Museum of Contemporary Art.",
+     "supported": true,
+     "reason": "The context states that \"한국미술 0년: 42개의 이야기\" (Korean Art Year 0: 42 Stories) is held at the Total Museum of Contemporary Art."
+    },
+    {
+     "statement": "The Total Museum of Contemporary Art is located at 8, Pyeongchang 32-gil, Jongno-gu, Seoul.",
+     "supported": true,
+     "reason": "The context provides the address of the Total Museum of Contemporary Art as 서울 종로구 평창32길 8 (8, Pyeongchang 32-gil, Jongno-gu, Seoul)."
+    },
+    {
+     "statement": "The exhibition \"Korean Art Year 0: 42 Stories\" runs from October 25, 2026 to February 28, 2027.",
+     "supported": true,
+     "reason": "The context states the exhibition dates as 2026-10-25 to 2027-02-28 for the Korean Art Year 0: 42 Stories exhibition."
+    },
+    {
+     "statement": "Park Seo-bo is included in the list of participating artists in the exhibition \"Korean Art Year 0: 42 Stories.\"",
+     "supported": true,
+     "reason": "The context lists Park Seo-bo among the participating artists in the Korean Art Year 0: 42 Stories exhibition."
+    },
+    {
+     "statement": "The exhibition catalog explains works by other artists such as Kwak Deok-jun, Moon Hyung-min, Kim Beom, and Hong Myung-seop.",
+     "supported": false,
+     "reason": "The context mentions these artists as participants but does not provide explanations of their works in the catalog."
+    },
+    {
+     "statement": "The exhibition catalog does not reveal which works by Park Seo-bo are displayed.",
+     "supported": true,
+     "reason": "The context does not specify which works by Park Seo-bo are displayed in the Korean Art Year 0: 42 Stories exhibition."
+    },
+    {
+     "statement": "Both exhibitions are suitable for those interested in modern and contemporary painting.",
+     "supported": true,
+     "reason": "The context shows that the exhibitions involve modern and contemporary artists and themes, making them suitable for those interested in modern and contemporary painting."
+    },
+    {
+     "statement": "To see Park Seo-bo's works specifically, the Park Seo-bo Museum is the most reliable place.",
+     "supported": true,
+     "reason": "The context indicates that the Park Seo-bo Museum is dedicated to Park Seo-bo's works and hosts an exhibition focused on him, implying it is the most reliable place to see his works specifically."
+    },
+    {
+     "statement": "Visitors should check the museum's website for visiting hours before visiting.",
+     "supported": false,
+     "reason": "The context does not provide any information about visiting hours or recommendations to check the museum's website."
+    }
+   ]
+  },
+  {
+   "id": "Q04",
+   "claims": [
+    {
+     "statement": "The exhibition titled \"린 허쉬만 리슨: 나의 [나]들\" is open until February 21, 2027.",
+     "supported": true,
+     "reason": "The context states that the exhibition runs from 2026-10-21 to 2027-02-21, confirming the closing date as February 21, 2027."
+    },
+    {
+     "statement": "The exhibition starts on October 21, 2026.",
+     "supported": true,
+     "reason": "The context explicitly mentions the exhibition dates as 2026-10-21 to 2027-02-21, confirming the start date."
+    },
+    {
+     "statement": "The exhibition is held at the Seoul Museum of Art Seosomun Main Building located at 61 Deoksugung-gil, Jung-gu.",
+     "supported": true,
+     "reason": "The context specifies the venue as 서울시립미술관 서소문본관 (Seoul Museum of Art Seosomun Main Building) at 서울 중구 덕수궁길 61 (61 Deoksugung-gil, Jung-gu)."
+    },
+    {
+     "statement": "The artist is a pioneer of media art who has experimented with video, internet, and AI as mediums.",
+     "supported": true,
+     "reason": "The context describes 린 허쉬만 리슨 as a media art pioneer who boldly embraced video, internet, and AI as artistic media."
+    },
+    {
+     "statement": "This exhibition is the artist's first solo museum exhibition in Asia.",
+     "supported": true,
+     "reason": "The context states that this is 린 허쉬만 리슨's first solo museum exhibition in Asia."
+    },
+    {
+     "statement": "More than 200 works are introduced in the exhibition.",
+     "supported": true,
+     "reason": "The context mentions that the exhibition introduces over 200 works including drawings, paintings, photos, sculptures, media installations, videos, and films."
+    },
+    {
+     "statement": "The exhibition explores the impact of technology and media on identity.",
+     "supported": true,
+     "reason": "The context states the exhibition is based on the question of how technology and media affect our identity."
+    },
+    {
+     "statement": "The exhibition is divided into six sections.",
+     "supported": true,
+     "reason": "The context lists six sections of the exhibition: <1. 카멜레온의 고백>, <2. 페르소나 만들기>, <3. 살과 기계>, <4. 스크린, 응답하다>, <5. 데이터가 사랑이 될 때>, <6. 편집된 미래>."
+    },
+    {
+     "statement": "The six sections are titled: Confessions of a Chameleon, Creating Personas, Flesh and Machines, Screen Responds, When Data Becomes Love, and Edited Future.",
+     "supported": true,
+     "reason": "The context provides the six section titles in Korean, which translate to the given English titles, confirming the statement."
+    },
+    {
+     "statement": "Visitors are recommended to check the museum's website for closure days and visiting hours before visiting.",
+     "supported": false,
+     "reason": "The context does not mention any recommendation or information about checking the museum's website for closure days or visiting hours."
+    }
+   ]
+  },
+  {
+   "id": "Q05",
+   "claims": [
+    {
+     "statement": "The exhibition titled \"안창홍: 지상낙원\" is held at Arario Gallery Seoul.",
+     "supported": true,
+     "reason": "The context explicitly states that the exhibition \"안창홍: 지상낙원\" is held at 아라리오갤러리 서울 (Arario Gallery Seoul)."
+    },
+    {
+     "statement": "Arario Gallery Seoul is located at 85 Yulgok-ro, Jongno-gu, Seoul.",
+     "supported": true,
+     "reason": "The context provides the address of 아라리오갤러리 서울 as 서울 종로구 율곡로 85, which translates to 85 Yulgok-ro, Jongno-gu, Seoul."
+    },
+    {
+     "statement": "The exhibition runs from November 4, 2026 to December 26, 2026.",
+     "supported": true,
+     "reason": "The context states the exhibition dates as 2026-11-04 to 2026-12-26."
+    },
+    {
+     "statement": "The exhibition is available for viewing today.",
+     "supported": false,
+     "reason": "The context does not provide the current date or any indication that today falls within the exhibition period, so this cannot be directly inferred."
+    },
+    {
+     "statement": "The artist has created works that resist violence and barbarism that are hidden behind civilization or justified.",
+     "supported": true,
+     "reason": "The context explicitly states that 안창홍 has addressed resistance to violence and barbarism hidden or justified behind civilization as a theme in his work."
+    },
+    {
+     "statement": "The artist has created works that resist violence and barbarism that are hidden behind civilization or justified.",
+     "supported": true,
+     "reason": "This statement is a duplicate of the previous one and is directly supported by the context."
+    },
+    {
+     "statement": "The exhibition text explains that the artist has protested against violence and barbarism.",
+     "supported": true,
+     "reason": "The context describes the artist's work as resistance to violence and barbarism, which can be interpreted as protest, so this is directly supported."
+    },
+    {
+     "statement": "The exhibition text explains that the artist has protested against violence and barbarism.",
+     "supported": true,
+     "reason": "This is a duplicate of the previous statement and is supported by the context."
+    },
+    {
+     "statement": "The exhibition text explains that the artist has exposed the evils of capitalism.",
+     "supported": true,
+     "reason": "The context explicitly states that the artist's work denounces the evils of modern capitalist society and loss of humanity."
+    },
+    {
+     "statement": "The exhibition text explains that the artist has exposed the evils of capitalism.",
+     "supported": true,
+     "reason": "This is a duplicate of the previous statement and is supported by the context."
+    },
+    {
+     "statement": "The exhibition text explains that the artist has focused on beings who are forgotten or forced into silence by society.",
+     "supported": true,
+     "reason": "The context explicitly mentions that the artist's work pays attention to beings forgotten or forced into silence by society."
+    },
+    {
+     "statement": "The exhibition text explains that the artist has focused on beings who are forgotten or forced into silence by society.",
+     "supported": true,
+     "reason": "This is a duplicate of the previous statement and is supported by the context."
+    },
+    {
+     "statement": "Visitors should check the gallery page for viewing hours before visiting.",
+     "supported": false,
+     "reason": "The context does not provide any information about viewing hours or instructions to check the gallery page, so this cannot be directly inferred."
+    }
+   ]
+  },
+  {
+   "id": "Q06",
+   "claims": [
+    {
+     "statement": "김윤신 개인전이 지금 열리고 있다.",
+     "supported": true,
+     "reason": "The context states that 김윤신 개인전: 새로운 연속 is held from 2026-11-05 to 2026-12-24, and the current date in the context is 2026-12-02, which is within the exhibition period."
+    },
+    {
+     "statement": "김윤신 개인전의 제목은 \"김윤신 개인전: 새로운 연속\"이다.",
+     "supported": true,
+     "reason": "The context explicitly mentions the exhibition title as \"김윤신 개인전: 새로운 연속.\""
+    },
+    {
+     "statement": "김윤신 개인전은 리만머핀 서울에서 열린다.",
+     "supported": true,
+     "reason": "The context clearly states that the exhibition is held at 리만머핀 서울."
+    },
+    {
+     "statement": "리만머핀 서울은 용산구 이태원로 213에 위치한다.",
+     "supported": true,
+     "reason": "The context provides the address of 리만머핀 서울 as 서울시 용산구 이태원로 213."
+    },
+    {
+     "statement": "김윤신 개인전은 2026년 11월 5일부터 12월 24일까지 열린다.",
+     "supported": true,
+     "reason": "The exhibition dates for 김윤신 개인전 are explicitly given as 2026-11-05 to 2026-12-24."
+    },
+    {
+     "statement": "김윤신이 한국으로 돌아온 뒤 리만머핀 서울에서 처음 개인전을 연다.",
+     "supported": true,
+     "reason": "The context states that this is the first solo exhibition at 리만머핀 서울 since 김윤신 returned to Korea."
+    },
+    {
+     "statement": "전시회의 1층에는 김윤신의 최근작 회화-조각과 평면 작업이 전시된다.",
+     "supported": false,
+     "reason": "The context does not provide any information about the exhibition layout or what is displayed on the 1st floor."
+    },
+    {
+     "statement": "전시회의 2층에는 아르헨티나 거주 시절인 2000년대 회화가 전시된다.",
+     "supported": false,
+     "reason": "There is no information in the context about a 2nd floor or specific works from the 2000s in Argentina being exhibited there."
+    },
+    {
+     "statement": "전시회는 과거와 현재의 작품이 대화를 나누도록 구성되었다.",
+     "supported": false,
+     "reason": "The context does not explicitly mention the curatorial concept of past and present works 'dialoguing' with each other."
+    },
+    {
+     "statement": "각진 입체 표면에 색을 입힌 회화-조각은 회화와 조각의 경계를 넘나든다.",
+     "supported": false,
+     "reason": "The context describes 김윤신's work as exploring the boundary between painting and sculpture, but does not specifically mention '각진 입체 표면에 색을 입힌' 작품."
+    },
+    {
+     "statement": "평면 작업은 물감을 쌓고 긁어내고 찍어내는 반복 행위로 이루어진다.",
+     "supported": true,
+     "reason": "The context explicitly states that 김윤신's 평면 작업 involves piling, scraping, and stamping paint repeatedly."
+    },
+    {
+     "statement": "평면 작업은 색채와 신체적 행위를 화면에 드러낸다.",
+     "supported": true,
+     "reason": "The context mentions that the 평면 작업 expresses continuous interest in color and physical acts dynamically on the surface."
+    },
+    {
+     "statement": "한국 현대미술의 선구적인 작가를 소장품과 회고적 맥락으로 짚는 전시에 관심을 보인 사람이 있다.",
+     "supported": true,
+     "reason": "The user preference [t2] indicates interest in exhibitions that focus on Korean modern and contemporary painting and East Asian traditional culture in a collection and retrospective context, which matches the description of 김윤신 as a pioneering Korean contemporary artist with retrospectives and collections mentioned."
+    },
+    {
+     "statement": "김윤신 개인전은 그 관심을 가진 사람에게 맞을 것이다.",
+     "supported": true,
+     "reason": "Given the user's interest in Korean modern and contemporary art and retrospectives, and 김윤신 being described as a pioneering Korean contemporary artist with retrospectives, the exhibition would likely suit that interest."
+    },
+    {
+     "statement": "방문 전에 리만머핀 서울 페이지에서 관람 시간을 확인해야 한다.",
+     "supported": false,
+     "reason": "The context does not provide any information about visiting instructions or the need to check visiting hours on the 리만머핀 서울 page."
+    }
+   ]
+  },
+  {
+   "id": "Q07",
+   "claims": [
+    {
+     "statement": "There is an exhibition that perfectly matches the question.",
+     "supported": false,
+     "reason": "The context does not specify any question or mention an exhibition matching a question, so this cannot be directly inferred."
+    },
+    {
+     "statement": "The exhibition titled 《온 스크린, 오프 스크린》 is held at the Korean Film Museum in Mapo-gu from November 13, 2026 to February 27, 2027.",
+     "supported": true,
+     "reason": "The context explicitly states that 《온 스크린, 오프 스크린》 is held at the Korean Film Museum, Seoul Mapo-gu, from 2026-11-13 to 2027-02-27."
+    },
+    {
+     "statement": "The exhibition describes the moment when a person sits in a seat in a dark corridor, the theater door closes, and only the screen shines in the darkness.",
+     "supported": true,
+     "reason": "The context describes this exact moment in the section about 《온 스크린, 오프 스크린》, mentioning sitting in a seat after passing a dark corridor, the theater door closing, and the screen shining in complete darkness."
+    },
+    {
+     "statement": "The exhibition talks about the short time of 'us' sharing one screen.",
+     "supported": true,
+     "reason": "The context states that during the short time of sharing one screen, the 'we' is completely separated from the previous world and moves to the world of 'movie' together."
+    },
+    {
+     "statement": "The exhibition considers the theater as a strange space that is ordinary and at the same time forms a temporary community with strangers.",
+     "supported": true,
+     "reason": "The context explicitly describes the theater as an ordinary space that also forms a temporary community with strangers, calling it a strange space."
+    },
+    {
+     "statement": "The exhibition states that watching a movie is remembered more by who the person watched it with and the atmosphere of the day than by the story itself.",
+     "supported": true,
+     "reason": "The context states that watching a movie is remembered not just by the story but by who was with the viewer and the atmosphere of the day."
+    },
+    {
+     "statement": "The exhibition implements the spatial sense of the 'black box', which is the archetypal architectural form of the theater.",
+     "supported": true,
+     "reason": "The context states that 《온 스크린, 오프 스크린》 abstractly implements the spatial sense of the 'black box', the archetypal architectural form of the theater."
+    },
+    {
+     "statement": "The exhibition screens the time accumulated inside and outside the theater architecture on two facing screens.",
+     "supported": true,
+     "reason": "The context mentions that two facing screens inside the black box show the time accumulated inside and outside the theater architecture."
+    },
+    {
+     "statement": "The exhibition highlights the changes in Korean theater architecture from single-screen theaters to multiplexes.",
+     "supported": false,
+     "reason": "The context does not mention changes from single-screen theaters to multiplexes or highlight such changes in Korean theater architecture."
+    },
+    {
+     "statement": "The exhibition questions again the possibility of spaces where people can gather and share something together.",
+     "supported": true,
+     "reason": "The context states that the exhibition asks what the theater means and simultaneously returns the same question to ourselves who made the theater exist as a theater, implying questioning the possibility of communal spaces."
+    },
+    {
+     "statement": "The exhibition is especially suitable for people who prefer to experience the space physically.",
+     "supported": false,
+     "reason": "The context does not explicitly state that the exhibition is especially suitable for people who prefer physical experience of space, so this cannot be directly inferred."
+    },
+    {
+     "statement": "Another exhibition titled 《2mc1dj: 사건 볼륨 3》 is held at the Art Sonje Center in Jongno-gu until December 6, 2026.",
+     "supported": true,
+     "reason": "The context states that 《2mc1dj: 사건 볼륨 3》 is held at Art Sonje Center, Seoul Jongno-gu, from 2026-10-27 to 2026-12-06."
+    },
+    {
+     "statement": "The exhibition is a 'screenless movie' and a 'sound play' that unfolds only with sound without video.",
+     "supported": true,
+     "reason": "The context describes 《2mc1dj: 사건 볼륨 3》 as a 'screenless movie' and 'sound play' that unfolds only with sound without video."
+    },
+    {
+     "statement": "The audience sits in the underground theater seats facing an empty screen and follows scenes composed only of dialogue, music, and ambiance.",
+     "supported": true,
+     "reason": "The context states that the audience sits in underground theater seats facing an empty screen and follows scenes composed only of dialogue, music, ambiance, and other sound elements."
+    },
+    {
+     "statement": "The exhibition deals with the experience of sitting in a theater only through sound.",
+     "supported": true,
+     "reason": "The context explicitly states that the exhibition is a sound play without video, focusing on the experience of theater through sound only."
+    },
+    {
+     "statement": "The exhibition ends this Sunday.",
+     "supported": false,
+     "reason": "The context provides specific end dates for exhibitions, but none end on the Sunday immediately after the current date (2026-12-02). No exhibition is stated to end this Sunday."
+    },
+    {
+     "statement": "It is recommended to check the operating hours on the pages of each hall before visiting.",
+     "supported": false,
+     "reason": "The context does not mention any recommendation to check operating hours before visiting."
+    }
+   ]
+  },
+  {
+   "id": "Q08",
+   "claims": [
+    {
+     "statement": "The exhibition titled \"Choi Haneul: Teeth Grinding\" is a perfect match for the question.",
+     "supported": true,
+     "reason": "The context explicitly mentions the exhibition titled \"최하늘: 이갈이 Haneyl Choi: Sleepwalking\" which corresponds to \"Choi Haneul: Teeth Grinding\". This matches the statement."
+    },
+    {
+     "statement": "The exhibition is held at Art Sonje Center Space 1.",
+     "supported": true,
+     "reason": "The context states that the exhibition is held at Art Sonje Center in Space 1 from October 27 to December 27, 2026."
+    },
+    {
+     "statement": "The exhibition dates are from October 27, 2026 to December 27, 2026.",
+     "supported": true,
+     "reason": "The context clearly specifies the exhibition dates as 2026-10-27 to 2026-12-27."
+    },
+    {
+     "statement": "The Art Sonje Center is located at 87 Yulgok-ro 3-gil, Jongno-gu.",
+     "supported": true,
+     "reason": "The context provides the address of Art Sonje Center as 서울 종로구 율곡로3길 87, which translates to 87 Yulgok-ro 3-gil, Jongno-gu, Seoul."
+    },
+    {
+     "statement": "The artist has explored the internal body beneath the skin.",
+     "supported": true,
+     "reason": "The context states that the artist started from the experience of witnessing damaged body sections and has explored the internal body beneath the skin."
+    },
+    {
+     "statement": "The artist has explored the bodily rhythms that cannot be controlled by will.",
+     "supported": true,
+     "reason": "The context explicitly mentions the artist's exploration of bodily rhythms that cannot be controlled by will."
+    },
+    {
+     "statement": "The exhibition captures moments such as convulsions just before falling asleep.",
+     "supported": true,
+     "reason": "The context states that the exhibition captures moments like convulsions just before sleep."
+    },
+    {
+     "statement": "The exhibition captures moments such as a body staggering from drunkenness.",
+     "supported": true,
+     "reason": "The context mentions the exhibition capturing moments of a body staggering from drunkenness."
+    },
+    {
+     "statement": "The exhibition captures moments such as sleepwalking where consciousness and body are misaligned.",
+     "supported": true,
+     "reason": "The context explicitly states that the exhibition captures moments like sleepwalking where consciousness and body are misaligned."
+    },
+    {
+     "statement": "The exhibition captures cracks in everyday life during these moments.",
+     "supported": true,
+     "reason": "The context says the exhibition captures cracks in everyday life during such moments."
+    },
+    {
+     "statement": "The exhibition also deals with how control and failure, intimacy and violence, shame and temptation intertwine within one body.",
+     "supported": true,
+     "reason": "The context explicitly mentions that the exhibition presents how control and failure, intimacy and violence, shame and temptation intertwine within one body."
+    },
+    {
+     "statement": "The artist mainly works with sculpture.",
+     "supported": false,
+     "reason": "The context does not specify that the artist mainly works with sculpture; it focuses on bodily exploration and rhythms but does not mention sculpture as the main medium."
+    },
+    {
+     "statement": "The artist addresses issues of desire, norms, and self-awareness.",
+     "supported": false,
+     "reason": "The context does not mention that the artist addresses desire, norms, or self-awareness explicitly."
+    },
+    {
+     "statement": "The artist uses the body as a sculptural device that reveals psychological and social structures.",
+     "supported": false,
+     "reason": "The context does not mention the artist using the body as a sculptural device revealing psychological and social structures."
+    },
+    {
+     "statement": "Other exhibitions were not included because they do not directly deal with sleep or loss of bodily control.",
+     "supported": false,
+     "reason": "The context includes descriptions of many other exhibitions but does not state that they were excluded because they do not deal with sleep or loss of bodily control."
+    },
+    {
+     "statement": "Visitors should check the Art Sonje Center website for opening hours and closed days before visiting.",
+     "supported": false,
+     "reason": "The context does not provide any information or advice about checking the Art Sonje Center website for opening hours or closed days."
+    }
+   ]
+  },
+  {
+   "id": "Q09",
+   "claims": [
+    {
+     "statement": "The exhibition titled \"KAWS: FRIENDS AND NEIGHBORS\" is held at Space K Seoul.",
+     "supported": true,
+     "reason": "The context explicitly states that the exhibition \"KAWS: FRIENDS AND NEIGHBORS\" is held at Space K Seoul."
+    },
+    {
+     "statement": "Space K Seoul is located at 32 Magokjungang 8-ro, Gangseo-gu, Seoul.",
+     "supported": true,
+     "reason": "The context provides the address of Space K Seoul as 서울 강서구 마곡중앙8로 32, which translates to 32 Magokjungang 8-ro, Gangseo-gu, Seoul."
+    },
+    {
+     "statement": "The exhibition period is from July 23, 2026 to December 27, 2026.",
+     "supported": true,
+     "reason": "The context states the exhibition dates as 2026-07-23 to 2026-12-27."
+    },
+    {
+     "statement": "KAWS is the artist Brian Donnelly.",
+     "supported": true,
+     "reason": "The context identifies KAWS as Brian Donnelly, born in 1974."
+    },
+    {
+     "statement": "This exhibition is Brian Donnelly's first solo museum exhibition in Korea.",
+     "supported": true,
+     "reason": "The context explicitly states that this is KAWS's (Brian Donnelly's) first solo museum exhibition in Korea."
+    },
+    {
+     "statement": "The exhibition features about 20 new paintings and sculptures with representative characters.",
+     "supported": true,
+     "reason": "The context mentions the exhibition shows about 20 new paintings and sculptures featuring KAWS's representative characters."
+    },
+    {
+     "statement": "The exhibition deals with comfort and conflict, intimacy and discomfort within close relationships of friends and neighbors.",
+     "supported": true,
+     "reason": "The context describes the exhibition's focus on comfort and conflict, intimacy and discomfort within close relationships of friends and neighbors."
+    },
+    {
+     "statement": "One artwork named \"Neck and Neck\" is made of bronze and concrete.",
+     "supported": true,
+     "reason": "The context mentions the artwork \"막상막하\" (Neck and Neck) is made of bronze and concrete."
+    },
+    {
+     "statement": "The dimensions of \"Neck and Neck\" are 231 by 208 by 124.5 centimeters.",
+     "supported": true,
+     "reason": "The context provides the dimensions of \"Neck and Neck\" as 231×208×124.5 cm."
+    },
+    {
+     "statement": "The artwork \"Neck and Neck\" was created in 2026.",
+     "supported": true,
+     "reason": "The context states the artwork \"Neck and Neck\" is dated 2026."
+    },
+    {
+     "statement": "The artwork \"Neck and Neck\" depicts characters grabbing, pushing, and entangling each other.",
+     "supported": true,
+     "reason": "The context describes the characters in \"Neck and Neck\" as grabbing, pushing, and entangling each other."
+    },
+    {
+     "statement": "One artwork named \"Red Ball\" is acrylic painting on canvas.",
+     "supported": true,
+     "reason": "The context states \"빨간공\" (Red Ball) is acrylic painting on canvas."
+    },
+    {
+     "statement": "The dimensions of \"Red Ball\" are 218.4 by 218.4 centimeters.",
+     "supported": true,
+     "reason": "The context provides the dimensions of \"Red Ball\" as 218.4×218.4 cm."
+    },
+    {
+     "statement": "The artwork \"Red Ball\" was created in 2026.",
+     "supported": true,
+     "reason": "The context states the artwork \"Red Ball\" is dated 2026."
+    },
+    {
+     "statement": "One artwork named \"Healing\" is acrylic painting on canvas.",
+     "supported": true,
+     "reason": "The context mentions \"치유\" (Healing) is acrylic painting on canvas."
+    },
+    {
+     "statement": "The dimensions of \"Healing\" are 218.4 by 655.3 centimeters.",
+     "supported": true,
+     "reason": "The context provides the dimensions of \"Healing\" as 218.4×655.3 cm."
+    },
+    {
+     "statement": "The artwork \"Healing\" was created in 2025.",
+     "supported": true,
+     "reason": "The context states the artwork \"Healing\" is dated 2025."
+    },
+    {
+     "statement": "The surface of \"Healing\" is made by stacking dots with hands that resemble spray marks.",
+     "supported": true,
+     "reason": "The context describes the technique for \"Healing\" as using dots scattered on the surface, a method derived from KAWS's early spray can work."
+    },
+    {
+     "statement": "One artwork named \"Looking Far\" is made of bronze and concrete.",
+     "supported": false,
+     "reason": "The context does not mention any artwork named \"Looking Far\" or its materials."
+    },
+    {
+     "statement": "The dimensions of \"Looking Far\" are 243.8 by 195 by 122 centimeters.",
+     "supported": false,
+     "reason": "There is no mention of an artwork named \"Looking Far\" or its dimensions in the context."
+    },
+    {
+     "statement": "The artwork \"Looking Far\" was created in 2026.",
+     "supported": false,
+     "reason": "The context does not mention an artwork named \"Looking Far\" or its creation date."
+    },
+    {
+     "statement": "One artwork named \"Measuring Shadow\" is made of bronze and concrete.",
+     "supported": false,
+     "reason": "The context does not mention any artwork named \"Measuring Shadow\" or its materials."
+    },
+    {
+     "statement": "The dimensions of \"Measuring Shadow\" are 243.8 by 134.5 by 162 centimeters.",
+     "supported": false,
+     "reason": "There is no mention of an artwork named \"Measuring Shadow\" or its dimensions in the context."
+    },
+    {
+     "statement": "The artwork \"Measuring Shadow\" was created in 2026.",
+     "supported": false,
+     "reason": "The context does not mention an artwork named \"Measuring Shadow\" or its creation date."
+    },
+    {
+     "statement": "One artwork named \"White Fence\" was created in 2026.",
+     "supported": true,
+     "reason": "The context mentions an artwork titled \"하얀 울타리\" (White Fence) created in 2026."
+    },
+    {
+     "statement": "One artwork named \"PEACE, LOVE, EMPATHY\" is titled after a phrase from Kurt Cobain's 1994 suicide note.",
+     "supported": true,
+     "reason": "The context states that the title \"PEACE, LOVE, EMPATHY\" is taken from Kurt Cobain's 1994 suicide note."
+    },
+    {
+     "statement": "The artwork \"SEPARATED\" from 2021 is mentioned in the text.",
+     "supported": true,
+     "reason": "The context mentions the artwork \"SEPARATED\" (2021) and provides background information about it."
+    },
+    {
+     "statement": "The artwork \"SEPARATED\" is not mentioned as being exhibited in this exhibition.",
+     "supported": true,
+     "reason": "The context does not explicitly state that \"SEPARATED\" is part of the current exhibition; it is only mentioned as a referenced work."
+    },
+    {
+     "statement": "The exhibition introduction does not include visiting hours and closed days.",
+     "supported": true,
+     "reason": "The context does not provide any information about visiting hours or closed days for the exhibition."
+    },
+    {
+     "statement": "Visitors should check the Space K Seoul webpage before visiting for visiting hours and closed days.",
+     "supported": false,
+     "reason": "The context does not mention or suggest that visitors should check the Space K Seoul webpage for visiting hours or closed days."
+    }
+   ]
+  },
+  {
+   "id": "Q10",
+   "claims": [
+    {
+     "statement": "The exhibition titled \"Jenny Holzer Solo Exhibition: BLANK\" will be held at the International Gallery from November 19, 2026 to January 31, 2027.",
+     "supported": true,
+     "reason": "The context explicitly states that the International Gallery will hold Jenny Holzer's solo exhibition \"BLANK\" from 2026-11-19 to 2027-01-31."
+    },
+    {
+     "statement": "The exhibition uses a traditional Korean house called hanok as the stage.",
+     "supported": true,
+     "reason": "The context mentions that the exhibition is held in a hanok and that the works harmonize with the architectural features of the hanok, indicating the exhibition uses a hanok as the venue."
+    },
+    {
+     "statement": "The exhibition presents new works in various media including natural stone sculptures, LED signs, and paintings.",
+     "supported": true,
+     "reason": "The context states that the exhibition showcases new works in various media such as natural stone sculptures, LED signs, and paintings."
+    },
+    {
+     "statement": "The natural stone sculptures are new works made from granite and quartz, which are common in Korea.",
+     "supported": true,
+     "reason": "The context specifies that the new natural stone sculptures are made from granite and quartz, which are commonly found in Korea."
+    },
+    {
+     "statement": "Inside the exhibition space, there are small round stones engraved with the phrase \"ALL THINGS ARE DELICATELY INTERCONNECTED\" from the work \"Sayings.\"",
+     "supported": true,
+     "reason": "The context describes small round stones inside the exhibition engraved with the phrase 'ALL THINGS ARE DELICATELY INTERCONNECTED' from the work 'Sayings.'"
+    },
+    {
+     "statement": "Outside the exhibition space, there is a large stone engraved with the word \"FUTURE.\"",
+     "supported": true,
+     "reason": "The context mentions a large stone engraved with the word 'FUTURE' placed outside the exhibition space."
+    },
+    {
+     "statement": "The LED signs correspond to the shape of the hanok's rafters.",
+     "supported": true,
+     "reason": "The context states that the LED signs respond to the shape of the hanok's rafters, confirming this correspondence."
+    },
+    {
+     "statement": "The LED signs include slanted signs that display text from the work \"Sayings.\"",
+     "supported": true,
+     "reason": "The context describes slanted LED signs displaying representative texts from Holzer's work 'Sayings.'"
+    },
+    {
+     "statement": "Another LED sign on the floor displays a post that Donald Trump called \"truth\" and posted on Truth Social.",
+     "supported": true,
+     "reason": "The context explicitly states that an LED sign on the floor shows a post by Donald Trump called 'truth' posted on Truth Social."
+    },
+    {
+     "statement": "The censorship paintings are a series based on government records that were disclosed under the Information Disclosure Act but had their contents deleted.",
+     "supported": true,
+     "reason": "The context explains that the censorship paintings are based on government records disclosed under the Freedom of Information Act but with much content deleted."
+    },
+    {
+     "statement": "The new works using Korean official documents feature the word \"blank\" in Korean in the places where content was deleted.",
+     "supported": true,
+     "reason": "The context states that the new works using Korean official documents include the Korean word '공란' (blank) where content was deleted."
+    },
+    {
+     "statement": "The exhibition title \"BLANK\" originates from the concept of these censorship paintings.",
+     "supported": true,
+     "reason": "The context explicitly says the exhibition title 'BLANK' derives from the concept of the censorship paintings showing erased content replaced by language indicating absence."
+    },
+    {
+     "statement": "The exhibition description states that the exhibition expands the act of reading text into a sensory experience by placing engraved stones, flowing light texts, and erased documents side by side.",
+     "supported": true,
+     "reason": "The context describes how the artist carefully arranges materials and spaces to expand reading text into a sensory experience using engraved stones, flowing LED texts, and erased documents."
+    },
+    {
+     "statement": "Visitors are recommended to check the operating hours on the International Gallery website before visiting.",
+     "supported": false,
+     "reason": "The context does not mention any recommendation or information about checking operating hours on the International Gallery website."
+    }
+   ]
+  },
+  {
+   "id": "Q11",
+   "claims": [
+    {
+     "statement": "아트선재센터는 종로구 율곡로3길 87에 위치해 있다.",
+     "supported": true,
+     "reason": "The context explicitly states that 아트선재센터 is located at 서울 종로구 율곡로3길 87."
+    },
+    {
+     "statement": "아트선재센터에서 지금 하고 있는 전시는 네 편이다.",
+     "supported": true,
+     "reason": "The context lists four exhibitions currently held at 아트선재센터: 《2mc1dj: 사건 볼륨 3》, 《최하늘: 이갈이》, 《버티컬즈》, and 《고이즈미 메이로: 불, 어느 아카이브》."
+    },
+    {
+     "statement": "《2mc1dj: 사건 볼륨 3》 전시는 2026년 10월 27일부터 12월 6일까지 아트홀에서 열린다.",
+     "supported": true,
+     "reason": "The context states that 《2mc1dj: 사건 볼륨 3》 is held from 2026-10-27 to 2026-12-06 at 아트홀 in 아트선재센터."
+    },
+    {
+     "statement": "김희천, 이하령, 홍승택의 컬렉티브 2mc1dj는 영상 없이 사운드로만 전개하는 '화면 없는 영화'이자 '사운드 극'을 선보인다.",
+     "supported": true,
+     "reason": "The context describes 2mc1dj's work as a '화면 없는 영화' and '사운드 극' that unfolds only with sound, without video."
+    },
+    {
+     "statement": "《2mc1dj: 사건 볼륨 3》 전시는 가상의 언더그라운드 클럽 '웨이츠'를 배경으로 한 세 편의 사운드 극으로 구성된다.",
+     "supported": true,
+     "reason": "The context explicitly states that the exhibition is set in a fictional underground club '웨이츠' and consists of three sound plays."
+    },
+    {
+     "statement": "관객은 빈 스크린을 마주한 채 대사, 음악, 앰비언스로 짜인 장면을 따라간다.",
+     "supported": true,
+     "reason": "The context mentions that the audience sits facing an empty screen and follows scenes composed only of dialogue, music, ambiance, and polyphony."
+    },
+    {
+     "statement": "전시 기간 중 심야 라디오 프로그램 〈사건 볼륨 3(FM)〉도 열린다.",
+     "supported": true,
+     "reason": "The context states that during the exhibition period, a late-night radio program 〈사건 볼륨 3(FM)〉 will be held."
+    },
+    {
+     "statement": "《최하늘: 이갈이》 전시는 2026년 10월 27일부터 12월 27일까지 스페이스1에서 열린다.",
+     "supported": true,
+     "reason": "The context specifies that 《최하늘: 이갈이》 is held from 2026-10-27 to 2026-12-27 at 스페이스1 in 아트선재센터."
+    },
+    {
+     "statement": "《최하늘: 이갈이》 전시는 신체가 손상된 단면을 목격한 경험에서 출발한다.",
+     "supported": true,
+     "reason": "The context states that 최하늘's exhibition starts from the experience of witnessing a damaged section of the body."
+    },
+    {
+     "statement": "《최하늘: 이갈이》 전시는 피부 아래 감춰진 몸의 내부와 통제할 수 없는 신체의 리듬을 다룬다.",
+     "supported": true,
+     "reason": "The context describes the exhibition as exploring the body's interior hidden beneath the skin and uncontrollable bodily rhythms."
+    },
+    {
+     "statement": "《최하늘: 이갈이》 전시는 잠들기 직전의 경련, 취해 비틀거리는 몸, 몽유병처럼 의식과 신체가 어긋나는 순간들에서 일상의 균열을 포착한다.",
+     "supported": true,
+     "reason": "The context explicitly mentions that the exhibition captures moments such as convulsions before sleep, staggering bodies under intoxication, and sleepwalking-like disjunctions between consciousness and body."
+    },
+    {
+     "statement": "최하늘 작가는 조각을 중심으로 욕망과 규범, 자기 인식의 문제를 탐구해왔다.",
+     "supported": true,
+     "reason": "The context states that 최하늘 has explored desire, norms, and self-awareness mainly through sculpture."
+    },
+    {
+     "statement": "《버티컬즈》 전시는 2026년 10월 27일부터 12월 27일까지 더그라운드와 야외 정원에서 열린다.",
+     "supported": true,
+     "reason": "The context specifies that 《버티컬즈》 is held from 2026-10-27 to 2026-12-27 at 더그라운드 and the outdoor garden space."
+    },
+    {
+     "statement": "《버티컬즈》 전시는 조각과 건축의 조형 원리인 '수직성'이 역사적으로 남성성을 은유해왔다는 점에 의문을 제기한다.",
+     "supported": true,
+     "reason": "The context states that the exhibition questions the historical metaphor of masculinity associated with the sculptural and architectural principle of verticality."
+    },
+    {
+     "statement": "《버티컬즈》 전시는 7인의 작가와 건축가가 비남성적인 수직성을 탐구한다.",
+     "supported": true,
+     "reason": "The context lists seven artists and architects who explore non-masculine verticality through sculpture and installation."
+    },
+    {
+     "statement": "《버티컬즈》 전시는 수직의 축을 기울이고, 뒤집고, 매달고, 해체하며 복수의 '수직들'로 나아가고자 한다.",
+     "supported": true,
+     "reason": "The context describes the exhibition as tilting, inverting, hanging, and dismantling the vertical axis to explore multiple verticalities."
+    },
+    {
+     "statement": "《버티컬즈》 전시와 연계된 토크 「여성/퀴어의 세우기」가 12월 13일에 열린다.",
+     "supported": true,
+     "reason": "The context states that the talk program 「여성/퀴어의 세우기」 related to the exhibition is scheduled for 2026-12-13."
+    },
+    {
+     "statement": "《고이즈미 메이로: 불, 어느 아카이브》 전시는 2026년 10월 27일부터 12월 27일까지 스페이스2에서 열린다.",
+     "supported": true,
+     "reason": "The context specifies that the exhibition is held from 2026-10-27 to 2026-12-27 at 스페이스2 in 아트선재센터."
+    },
+    {
+     "statement": "《고이즈미 메이로: 불, 어느 아카이브》 전시는 일본 작가 고이즈미 메이로의 국내 첫 미술관 개인전이다.",
+     "supported": true,
+     "reason": "The context states that this is the first museum solo exhibition in Korea for Japanese artist 고이즈미 메이로."
+    },
+    {
+     "statement": "《고이즈미 메이로: 불, 어느 아카이브》 전시는 목탄 드로잉, 조각, 3채널 영상, VR을 통해 전후 일본의 전쟁과 민족주의의 여파를 들여다본다.",
+     "supported": true,
+     "reason": "The context describes the exhibition as using charcoal drawings, sculpture, 3-channel video, and VR to examine the aftermath of war and nationalism in postwar Japan."
+    },
+    {
+     "statement": "《고이즈미 메이로: 불, 어느 아카이브》 전시는 폭력의 기억이 세대를 거쳐 전달되는 방식을 보여준다.",
+     "supported": true,
+     "reason": "The context mentions that the exhibition focuses on how memories of violence are transmitted across generations."
+    },
+    {
+     "statement": "《사건 볼륨 3》 전시는 12월 6일에 마지막이다.",
+     "supported": true,
+     "reason": "The context states that 《사건 볼륨 3》 ends on 2026-12-06."
+    },
+    {
+     "statement": "《사건 볼륨 3》 전시는 이번 주말이 지나면 끝난다.",
+     "supported": false,
+     "reason": "The context date is 2026-12-02 (Wednesday), so the exhibition ending on 2026-12-06 (Sunday) means it ends after this coming weekend, not before or immediately after this weekend."
+    },
+    {
+     "statement": "관람 시간은 전시관 페이지에서 확인할 수 있다.",
+     "supported": false,
+     "reason": "The context does not provide any information about exhibition viewing hours or where to check them."
+    },
+    {
+     "statement": "관람 시간 정보를 확인한 후 방문해야 한다.",
+     "supported": false,
+     "reason": "There is no information in the context about the necessity or recommendation to check viewing hours before visiting."
+    }
+   ]
+  },
+  {
+   "id": "Q12",
+   "claims": [
+    {
+     "statement": "There is one Sol LeWitt exhibition in Seoul.",
+     "supported": true,
+     "reason": "The context mentions a single exhibition titled \"Sol LeWitt: Open Structure\" held at the Amorepacific Museum of Art in Seoul, indicating one exhibition of Sol LeWitt in Seoul."
+    },
+    {
+     "statement": "The exhibition is titled Sol LeWitt: Open Structure.",
+     "supported": true,
+     "reason": "The exhibition is explicitly named \"Sol LeWitt: Open Structure\" in the context."
+    },
+    {
+     "statement": "The exhibition is held at the Amorepacific Museum of Art.",
+     "supported": true,
+     "reason": "The context states that the exhibition is held at the Amorepacific Museum of Art (아모레퍼시픽미술관)."
+    },
+    {
+     "statement": "The Amorepacific Museum of Art is located at 100 Hangang-daero, Yongsan-gu, Seoul.",
+     "supported": true,
+     "reason": "The address of the Amorepacific Museum of Art is given as 서울 용산구 한강대로 100, which translates to 100 Hangang-daero, Yongsan-gu, Seoul."
+    },
+    {
+     "statement": "The exhibition dates are from September 1, 2026 to February 28, 2027.",
+     "supported": true,
+     "reason": "The exhibition dates are clearly stated as 2026-09-01 to 2027-02-28 in the context."
+    },
+    {
+     "statement": "The exhibition is currently on view.",
+     "supported": true,
+     "reason": "The current date in the context is 2026-12-02, which falls within the exhibition period (2026-09-01 to 2027-02-28), so the exhibition is currently on view."
+    },
+    {
+     "statement": "The exhibition is the artist's first large-scale solo show in Korea.",
+     "supported": true,
+     "reason": "The context explicitly states that this is Sol LeWitt's first large-scale solo exhibition in Korea."
+    },
+    {
+     "statement": "The exhibition spans Sol LeWitt's whole career.",
+     "supported": true,
+     "reason": "The exhibition covers works from the 1960s black-and-white structures through later color works and archives, indicating a career-spanning show."
+    },
+    {
+     "statement": "The exhibition includes works from the 1960s black-and-white structures through later color work and archive.",
+     "supported": true,
+     "reason": "The context explicitly mentions the exhibition starting from 1960s black-and-white structures to later color works and archives."
+    },
+    {
+     "statement": "The exhibition contains 45 works.",
+     "supported": true,
+     "reason": "The context states that 45 works are included in the exhibition."
+    },
+    {
+     "statement": "The 45 works include wall drawings, structures, paintings, photographs, and prints.",
+     "supported": true,
+     "reason": "The context lists wall drawings, structures, paintings, photographs, and prints as part of the 45 works shown."
+    },
+    {
+     "statement": "Thirteen wall drawings are realized anew for the museum's own spaces.",
+     "supported": true,
+     "reason": "The context states that 13 wall drawings are realized differently for each space in the museum."
+    },
+    {
+     "statement": "The thirteen wall drawings expand through the galleries.",
+     "supported": true,
+     "reason": "The context mentions that these 13 wall drawings expand throughout the exhibition spaces, covering the entire exhibition hall."
+    },
+    {
+     "statement": "The exhibition is a touring exhibition.",
+     "supported": true,
+     "reason": "The exhibition is described as a touring exhibition planned in cooperation with the Sol LeWitt Foundation and the Museum of Contemporary Art Tokyo."
+    },
+    {
+     "statement": "The exhibition is organized with the Sol LeWitt Foundation and the Museum of Contemporary Art Tokyo.",
+     "supported": true,
+     "reason": "The context explicitly states the exhibition is planned in collaboration with the Sol LeWitt Foundation and the Museum of Contemporary Art Tokyo."
+    },
+    {
+     "statement": "Conceptual art's geometric rules and serial systems are featured in the exhibition.",
+     "supported": true,
+     "reason": "The context describes Sol LeWitt's work as involving geometric elements and rules, systems, and seriality, which are key features of conceptual art highlighted in the exhibition."
+    },
+    {
+     "statement": "The exhibition is not an immersive light-and-space show.",
+     "supported": false,
+     "reason": "The context does not mention the exhibition being immersive or involving light-and-space elements; it focuses on conceptual art and geometric structures, so this cannot be directly inferred."
+    },
+    {
+     "statement": "The retrospective-drawing thread of the exhibition may still appeal to visitors.",
+     "supported": false,
+     "reason": "The context does not provide information about visitor appeal or subjective opinions about the retrospective-drawing thread, so this cannot be directly inferred."
+    },
+    {
+     "statement": "Visitors should check the museum's page for hours before visiting.",
+     "supported": false,
+     "reason": "The context does not mention museum hours or advise visitors to check the museum's page, so this cannot be directly inferred."
+    }
+   ]
+  },
+  {
+   "id": "Q13",
+   "claims": [
+    {
+     "statement": "The exhibition titled 《토니 크랙: 형태의 대화 Tony Cragg: Form Talks》 is held at 타데우스 로팍 서울.",
+     "supported": true,
+     "reason": "The context explicitly states that the exhibition 《토니 크랙: 형태의 대화 Tony Cragg: Form Talks》 is held at 타데우스 로팍 서울."
+    },
+    {
+     "statement": "The exhibition 《토니 크랙: 형태의 대화 Tony Cragg: Form Talks》 runs from 2026-11-26 to 2027-02-13.",
+     "supported": true,
+     "reason": "The context provides the exact dates for the exhibition 《토니 크랙: 형태의 대화 Tony Cragg: Form Talks》 as 2026-11-26 to 2027-02-13."
+    },
+    {
+     "statement": "The exhibition introduction text for 《토니 크랙: 형태의 대화 Tony Cragg: Form Talks》 does not include the admission fee.",
+     "supported": true,
+     "reason": "The provided context for the exhibition introduction does not mention any admission fee or ticket price information."
+    }
+   ]
+  },
+  {
+   "id": "Q14",
+   "claims": [
+    {
+     "statement": "현재 목록에는 바스키아(장 미셸 바스키아) 전시가 없다.",
+     "supported": true,
+     "reason": "제공된 전시 목록과 설명에서 바스키아(장 미셸 바스키아) 전시에 대한 언급이 전혀 없으므로, 목록에 해당 전시가 없다고 직접 추론할 수 있다."
+    },
+    {
+     "statement": "목록에서 '바스키아'와 'Basquiat' 두 가지로 검색했다.",
+     "supported": false,
+     "reason": "문맥이나 전시 설명 어디에도 '바스키아' 또는 'Basquiat'라는 키워드로 검색했다는 내용이 없으므로, 이 사실을 직접 추론할 수 없다."
+    },
+    {
+     "statement": "해당 작가의 전시는 검색 결과에 나오지 않았다.",
+     "supported": false,
+     "reason": "전시 목록에 바스키아 전시가 없다는 점은 알 수 있으나, 검색 결과에 나오지 않았다는 점은 명시되어 있지 않아 직접 추론할 수 없다."
+    },
+    {
+     "statement": "목록 자체는 서울 기준으로 모은 것이다.",
+     "supported": true,
+     "reason": "전시 장소들이 모두 서울 내 여러 구와 지역으로 명시되어 있어, 목록이 서울 기준으로 모인 것임을 직접 추론할 수 있다."
+    },
+    {
+     "statement": "만약 다른 이름으로 소개된 전시라면 제목이나 장소를 알려주면 다시 찾아보겠다.",
+     "supported": false,
+     "reason": "이 문장은 사용자의 의도나 제안으로 보이나, 제공된 문맥 내에 그런 제안이나 언급이 없으므로 직접 추론할 수 없다."
+    }
+   ]
+  },
+  {
+   "id": "Q15",
+   "claims": [
+    {
+     "statement": "목록에서 뭉크(에드바르드 뭉크) 작품을 볼 수 있는 전시는 찾지 못했다.",
+     "supported": true,
+     "reason": "제공된 전시 목록과 설명에서 뭉크(에드바르드 뭉크) 작품이나 관련 전시가 언급되지 않았다. 따라서 목록에서 뭉크 작품을 볼 수 있는 전시는 찾지 못했다는 것은 직접적으로 추론 가능하다."
+    },
+    {
+     "statement": "목록에서 '뭉크'로 검색했다.",
+     "supported": false,
+     "reason": "문맥에 '뭉크'라는 단어로 검색했다는 내용이나 검색 행위에 대한 언급이 전혀 없다. 따라서 이 문장은 직접적으로 추론할 수 없다."
+    },
+    {
+     "statement": "목록에서 'Munch'로 검색했다.",
+     "supported": false,
+     "reason": "영어 이름 'Munch'로 검색했다는 내용이나 검색 행위에 대한 언급이 전혀 없다. 따라서 이 문장은 직접적으로 추론할 수 없다."
+    },
+    {
+     "statement": "목록에서 '노르웨이'로 검색했다.",
+     "supported": false,
+     "reason": "검색 행위나 '노르웨이'라는 키워드로 검색했다는 내용이 전혀 없다. 따라서 직접적으로 추론할 수 없다."
+    },
+    {
+     "statement": "목록에서 '절규'로 검색했다.",
+     "supported": false,
+     "reason": "'절규'라는 단어로 검색했다는 내용이나 검색 행위에 대한 언급이 없다. 따라서 직접적으로 추론할 수 없다."
+    },
+    {
+     "statement": "검색 결과 해당 전시는 나오지 않았다.",
+     "supported": true,
+     "reason": "전시 목록에 뭉크 관련 전시가 없으므로, 만약 뭉크 관련 전시를 검색했다면 결과가 없었을 가능성을 추론할 수 있다. 하지만 검색 행위 자체가 명시되어 있지 않아 완전한 직접 추론은 어렵다. 다만 문맥상 목록에 뭉크 전시가 없으므로 이 문장은 어느 정도 추론 가능하다."
+    },
+    {
+     "statement": "이 목록은 서울 전시만 모은 것이다.",
+     "supported": true,
+     "reason": "전시 목록에 모두 서울 소재 전시 장소가 명시되어 있다. 따라서 이 목록이 서울 전시만 모은 것임을 직접적으로 추론할 수 있다."
+    },
+    {
+     "statement": "해외에서 열리는 뭉크전은 애초에 목록에 들어 있지 않을 수 있다.",
+     "supported": true,
+     "reason": "목록이 서울 전시만 포함하고 있으므로 해외 전시는 포함되지 않았을 가능성이 높다. 따라서 해외에서 열리는 뭉크전은 애초에 목록에 포함되지 않았을 수 있다는 점을 직접적으로 추론할 수 있다."
+    }
+   ]
+  },
+  {
+   "id": "Q16",
+   "claims": [
+    {
+     "statement": "There is no exhibition of Klimt (Gustav Klimt) currently listed.",
+     "supported": true,
+     "reason": "The context lists many exhibitions with detailed descriptions and locations, but there is no mention of any exhibition related to Klimt or Gustav Klimt."
+    },
+    {
+     "statement": "A search was conducted for exhibitions currently open with the keywords 'Klimt', 'Klimt', 'Vienna Secession·Art Nouveau', and 'Austria'.",
+     "supported": false,
+     "reason": "The context does not mention any search being conducted for exhibitions with these keywords; it only lists exhibitions and descriptions without reference to any search process."
+    },
+    {
+     "statement": "No exhibitions matching those keywords were found to be currently open.",
+     "supported": false,
+     "reason": "Since the context does not mention any search or the keywords 'Klimt', 'Vienna Secession·Art Nouveau', or 'Austria', it cannot be inferred that no matching exhibitions are currently open."
+    },
+    {
+     "statement": "No exhibitions matching those keywords were found in the scheduled exhibitions.",
+     "supported": false,
+     "reason": "The context does not provide information about any search or matching results for exhibitions with those keywords in scheduled exhibitions, so this cannot be directly inferred."
+    }
+   ]
+  }
+ ]
+}

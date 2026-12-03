@@ -7,7 +7,7 @@ import threading
 from functools import lru_cache
 from pathlib import Path
 
-from .. import config, curator, domain, taste
+from .. import config, curator, domain, guard, taste
 from ..store import Store
 from . import prompts
 
@@ -115,6 +115,10 @@ class RunManager:
                                     '답변을 만들지 못했습니다 (%s). 다시 물어봐 주세요.' % status, run_id=run_id)
                 return
             text, suggestion = curator.taste_suggestion((final or {}).get('final_response') or '')
+            verdict, text = guard.check_answer(text)   # output rail
+            if verdict == 'block':
+                suggestion = None
+                store.add_event(run_id, 10 ** 6, 0, 'guard.output_blocked', None, 'answer replaced')
             text, citations = curator.check_citations(store, text, taste_now)
             curator.add_message(store, thread_id, 'assistant', text, citations=citations, run_id=run_id,
                                 taste_suggestion=suggestion)
