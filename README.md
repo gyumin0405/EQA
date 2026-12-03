@@ -21,6 +21,21 @@ python -m venv .venv
 .\.venv\Scripts\python.exe -m pytest backend
 ```
 
+## 공개 데모 배포
+
+발표 청중이 전시를 보고, 지도에서 찾고, 큐레이터에게 물어볼 수 있는 데모. 가입은 없고, 목록은 고정이며(아트맵 출처 제외),
+전시 수집과 개인 기능(별표·반응·취향)은 꺼져 있다. 큐레이터는 동시에 20개까지 답한다(한 브라우저 하루 10개). 자세한 내용(위험, 서버 사양, HTTPS)은 [docs/deploy.md](docs/deploy.md)에 있다.
+
+```powershell
+.\.venv\Scripts\python.exe -X utf8 scripts\make_public_snapshot.py    # deploy\data: 공개용 스냅숏
+docker build -t eqa-demo .                                           # 앱 + 화면 + 임베딩 모델 + Hermes v0.22.5(Linux)
+Copy-Item deploy\.env.example deploy\.env                            # DEPLOY_API_KEY 등 채우기 (git 밖)
+docker run --rm --env-file deploy\.env -p 8765:8765 -v eqa-data:/data eqa-demo
+```
+
+서버(VM 한 대, 8 vCPU·8GB)에서는 `EQA_DOMAIN=<도메인> docker compose -f deploy/docker-compose.yml up -d --build`로
+Caddy(HTTPS)와 함께 띄운다.
+
 ## 구조
 
 ```text

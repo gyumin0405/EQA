@@ -65,7 +65,7 @@ def taste_snapshot(store):
             'claims': [{'id': c['id'], 'text': c['text']} for c in (profile or {}).get('claims', [])]}
 
 
-def system_text(today=None, taste=None):
+def system_text(today=None, taste=None, taste_note=True):
     text = SYSTEM.format(today=(today or domain.seoul_today()).isoformat())
     if taste and (taste['principles'] or taste['claims']):
         lines = []
@@ -74,7 +74,7 @@ def system_text(today=None, taste=None):
         if taste['claims']:
             lines += ["Summary (written from the user's records):"] + ['[%s] %s' % (c['id'], c['text']) for c in taste['claims']]
         text += TASTE.format(lines='\n'.join(lines))
-    return text + TASTE_NOTE
+    return text + (TASTE_NOTE if taste_note else '')
 
 
 def taste_suggestion(text):

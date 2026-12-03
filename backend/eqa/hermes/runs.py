@@ -2,6 +2,7 @@
 import json
 import os
 import re
+import signal
 import subprocess
 import threading
 from functools import lru_cache
@@ -15,17 +16,23 @@ WORKER = Path(__file__).with_name('worker.py')
 TASTE_TIMEOUT = 600   # seconds; a summary run normally takes one to two minutes
 
 
+def hermes_python():
+    """Hermes's own interpreter in its managed tool store: python.exe on Windows, bin/python3 on Linux."""
+    tools = config.HERMES_INSTALL / 'tools'
+    return next(tools.glob('python-*/python.exe'), None) or next(tools.glob('python-*/bin/python3'), None)
+
+
 def hermes_missing():
     """Why no agent can start (Hermes is not where config says), or None when it can."""
-    if next((config.HERMES_INSTALL / 'tools').glob('python-*/python.exe'), None) is None:
+    if hermes_python() is None:
         return 'Hermes를 찾지 못했습니다 (%s). Hermes가 설치되어 있어야 큐레이터와 에이전트가 동작합니다.' % config.HERMES_INSTALL
     return None
 
 
 @lru_cache(maxsize=1)
 def hermes_runtime():
-    """Hermes's interpreter and composed environment (what activate.ps1 sets up)."""
-    python = next((config.HERMES_INSTALL / 'tools').glob('python-*/python.exe'))
+    """Hermes's interpreter and composed environment (what activate.ps1 / activate set up)."""
+    python = hermes_python()
     composed = subprocess.run([str(python), '-m', 'pm.environments'], capture_output=True, check=True,
                               env={**os.environ, 'PYTHONPATH': str(config.HERMES_INSTALL / 'hermes-agent')},
                               encoding='utf-8')
@@ -62,7 +69,9 @@ class RunManager:
         self.lock = threading.Lock()
         self.active = {}     # run_id -> Popen, the one scout run
         self.queue = []      # scout run_ids waiting, oldest first
-        self.curating = {}   # run_id -> Popen, curator answers
+        # (database, run_id) -> Popen, curator and taste answers. In the public demo every visitor has
+        # a database of their own, so run ids repeat across visitors.
+        self.curating = {}
         self.on_learned = None   # called with a store after each scout run (e.g. refresh the index)
 
     def learn(self, source_id, *, limit=8):
@@ -91,9 +100,14 @@ class RunManager:
         self._launch_next()
         return run_id
 
+    def curating_count(self):
+        with self.lock:
+            return len(self.curating)
+
     def curate(self, thread_id, question):
         """One curator answer in a thread. Not queued: it is short and touches no skills or browser."""
-        store = Store(config.db_path())
+        db, folder = config.db_path(), config.runs_dir()
+        store = Store(db)
         try:
             history = curator.history(store, thread_id)
             # The taste the answer is given under; its [p]/[t] citations are checked against this.
@@ -104,7 +118,9 @@ class RunManager:
         finally:
             store.close()
         self._write_job(run_id, {'role': 'curator', 'prompt': question, 'history': history,
-                                 'system': curator.system_text(taste=taste_now), 'task_id': 'eqa-curate-%d' % run_id})
+                                 'system': curator.system_text(taste=taste_now, taste_note=not config.PUBLIC),
+                                 'task_id': 'eqa-curate-%d' % run_id},
+                        folder)
 
         def done(store, status, final):
             if status == 'stopped':
@@ -115,6 +131,8 @@ class RunManager:
                                     '답변을 만들지 못했습니다 (%s). 다시 물어봐 주세요.' % status, run_id=run_id)
                 return
             text, suggestion = curator.taste_suggestion((final or {}).get('final_response') or '')
+            if config.PUBLIC:   # no taste page to keep it on
+                suggestion = None
             verdict, text = guard.check_answer(text)   # output rail
             if verdict == 'block':
                 suggestion = None
@@ -122,10 +140,10 @@ class RunManager:
             text, citations = curator.check_citations(store, text, taste_now)
             curator.add_message(store, thread_id, 'assistant', text, citations=citations, run_id=run_id,
                                 taste_suggestion=suggestion)
-        process, stderr = self._spawn(run_id)
+        process, stderr = self._spawn(run_id, folder)
         with self.lock:
-            self.curating[run_id] = process
-        threading.Thread(target=self._follow, args=(run_id, process, stderr, done), daemon=True).start()
+            self.curating[(str(db), run_id)] = process
+        threading.Thread(target=self._follow, args=(run_id, process, stderr, done, db), daemon=True).start()
         return run_id
 
     def taste(self):
@@ -146,10 +164,11 @@ class RunManager:
 
         def done(store, status, final):
             taste.link_run(store, run_id, started_at)
+        db = config.db_path()
         process, stderr = self._spawn(run_id)
         with self.lock:
-            self.curating[run_id] = process
-        threading.Thread(target=self._follow, args=(run_id, process, stderr, done), daemon=True).start()
+            self.curating[(str(db), run_id)] = process
+        threading.Thread(target=self._follow, args=(run_id, process, stderr, done, db), daemon=True).start()
         # 2026-11-16: a run hung for hours retrying an unreachable model provider, and while it
         # "ran" no new summary could start. Past the limit it is stopped (a no-op if already done).
         timer = threading.Timer(TASTE_TIMEOUT, lambda: self.stop(run_id))
@@ -158,21 +177,23 @@ class RunManager:
         return run_id
 
     @staticmethod
-    def _write_job(run_id, job):
-        folder = config.DATA / 'runs'
+    def _write_job(run_id, job, folder=None):
+        folder = folder or config.runs_dir()
         folder.mkdir(parents=True, exist_ok=True)
         (folder / ('%d.job.json' % run_id)).write_text(json.dumps(job, ensure_ascii=False), encoding='utf-8')
 
     @staticmethod
-    def _spawn(run_id):
-        folder = config.DATA / 'runs'
+    def _spawn(run_id, folder=None):
+        folder = folder or config.runs_dir()
         python, env = hermes_runtime()
         work = config.DATA / 'work'
         work.mkdir(parents=True, exist_ok=True)
         stderr = open(folder / ('%d.stderr.log' % run_id), 'w', encoding='utf-8')
+        # Its own process group on Linux, so stopping a run can end everything it started.
+        extra = {} if os.name == 'nt' else {'start_new_session': True}
         process = subprocess.Popen([python, str(WORKER), str(folder / ('%d.job.json' % run_id))],
                                    stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=stderr, env=env,
-                                   cwd=work, encoding='utf-8', errors='replace')
+                                   cwd=work, encoding='utf-8', errors='replace', **extra)
         return process, stderr
 
     def _launch_next(self):
@@ -198,8 +219,9 @@ class RunManager:
                 self.on_learned(store)
         threading.Thread(target=self._follow, args=(run_id, process, stderr, done), daemon=True).start()
 
-    def _follow(self, run_id, process, stderr, done):
-        store = Store(config.db_path())
+    def _follow(self, run_id, process, stderr, done, db=None):
+        """db: the database of a curator or taste run; None for a scout run (the shared one)."""
+        store = Store(db or config.shared_db_path())
         seq, calls, final, status = 0, 0, None, 'failed'
         try:
             for line in process.stdout:
@@ -229,8 +251,10 @@ class RunManager:
                 store.close()
                 stderr.close()
                 with self.lock:
-                    self.active.pop(run_id, None)
-                    self.curating.pop(run_id, None)
+                    if db is None:
+                        self.active.pop(run_id, None)
+                    else:
+                        self.curating.pop((str(db), run_id), None)
                 self._launch_next()
 
     def stop(self, run_id):
@@ -241,10 +265,18 @@ class RunManager:
                 store.finish_run(run_id, 'stopped', error='removed from the queue')
                 store.close()
                 return True
-            process = self.active.get(run_id) or self.curating.get(run_id)
+            process = self.curating.get((str(config.db_path()), run_id))
+            if process is None and config.VISITOR_DB.get() is None:
+                process = self.active.get(run_id)
         if process is None:
             return False
         process.eqa_stopped = True
         # The agent may have started a browser; end the whole tree.
-        subprocess.run(['taskkill', '/T', '/F', '/PID', str(process.pid)], capture_output=True)
+        if os.name == 'nt':
+            subprocess.run(['taskkill', '/T', '/F', '/PID', str(process.pid)], capture_output=True)
+        else:
+            try:
+                os.killpg(process.pid, signal.SIGKILL)
+            except ProcessLookupError:
+                pass
         return True

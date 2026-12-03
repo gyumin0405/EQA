@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api, type Exhibition, type Place, type Reaction, type ReactionKind, type Region } from '../api'
 import { dateLong, leftLabel, period, when } from '../format'
 import { Notice, Sheet, UndoBar, useTitle } from '../ui'
+import { useSettings } from '../settings'
 
 const REASONS: Record<string, string> = {
   period_incomplete: '기간이 확인되지 않았습니다',
@@ -44,8 +45,10 @@ function PlaceFact({ exhibitionId, place, mapHref, onHidden }: { exhibitionId: n
       if (region === 'outside') onHidden()
     },
   })
+  // The public demo's list is fixed: nobody places a venue there.
+  const readOnly = useSettings().public
   const sure = place.region && place.region_by !== 'judge'
-  const ask = !sure || changing
+  const ask = !readOnly && (!sure || changing)
   return (
     <>
       {place.address && (
@@ -69,9 +72,11 @@ function PlaceFact({ exhibitionId, place, mapHref, onHidden }: { exhibitionId: n
       {sure && !changing && (
         <span className="note">
           {place.region === 'seoul' ? '서울' : '서울 밖'} ({FOUND_BY[place.region_by ?? ''] ?? '확인'}){' '}
-          <button type="button" className="text-button inline" onClick={() => setChanging(true)}>
-            바꾸기
-          </button>
+          {!readOnly && (
+            <button type="button" className="text-button inline" onClick={() => setChanging(true)}>
+              바꾸기
+            </button>
+          )}
         </span>
       )}
       {ask && (
@@ -156,6 +161,7 @@ function ReactionFact({ exhibitionId, reaction }: { exhibitionId: number; reacti
 
 export default function ExhibitionSheet({ id, onClose }: { id: number; onClose: () => void }) {
   const client = useQueryClient()
+  const readOnly = useSettings().public
   const detail = useQuery({ queryKey: ['exhibition', id], queryFn: () => api.exhibition(id) })
   const [removed, setRemoved] = useState(false)
   const refresh = () => client.invalidateQueries({ queryKey: ['exhibitions'] })
@@ -210,7 +216,7 @@ export default function ExhibitionSheet({ id, onClose }: { id: number; onClose: 
           )}
           <div className="detail-title">
             <h2 translate="no">{item.title}</h2>
-            <button
+            {!readOnly && <button
               type="button"
               className="star"
               aria-pressed={!!starred}
@@ -222,7 +228,7 @@ export default function ExhibitionSheet({ id, onClose }: { id: number; onClose: 
               <svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true">
                 <path d="M12 2.8l2.84 5.76 6.36.92-4.6 4.49 1.09 6.33L12 17.31l-5.69 2.99 1.09-6.33-4.6-4.49 6.36-.92z" />
               </svg>
-            </button>
+            </button>}
           </div>
           {item.title_aliases.length > 0 && <p className="muted aliases">다른 사이트의 제목: {item.title_aliases.join(' / ')}</p>}
 
@@ -260,7 +266,7 @@ export default function ExhibitionSheet({ id, onClose }: { id: number; onClose: 
             )}
           </dl>
 
-          {item.status === 'candidate' && <ReactionFact exhibitionId={id} reaction={item.reaction} />}
+          {!readOnly && item.status === 'candidate' && <ReactionFact exhibitionId={id} reaction={item.reaction} />}
 
           {item.review_reasons.length > 0 && (
             <p className="review-reasons">확인이 필요한 이유: {item.review_reasons.map((r) => REASONS[r] ?? r).join(', ')}</p>
@@ -291,7 +297,7 @@ export default function ExhibitionSheet({ id, onClose }: { id: number; onClose: 
             <p className="muted">관람 시간과 휴관일은 방문 전에 전시 페이지에서 확인하세요.</p>
           </section>
 
-          <div className="detail-actions">
+          {!readOnly && <div className="detail-actions">
             {item.auto_registered && !item.reviewed_at && item.status === 'candidate' && (
               <button type="button" className="button" disabled={reviewed.isPending} onClick={() => reviewed.mutate()}>
                 {reviewed.isPending ? '저장하는 중…' : '확인했어요'}
@@ -302,7 +308,7 @@ export default function ExhibitionSheet({ id, onClose }: { id: number; onClose: 
                 목록에서 지우기
               </button>
             )}
-          </div>
+          </div>}
           {star.isError && <p role="alert" className="error">관심 전시를 저장하지 못했습니다. ({star.error.message})</p>}
           {(reviewed.isError || remove.isError) && <p role="alert" className="error">저장하지 못했습니다. 다시 시도해 주세요.</p>}
         </article>

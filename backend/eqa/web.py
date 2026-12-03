@@ -1,15 +1,16 @@
-"""HTTP API for the frontend. Loopback only; single user."""
+"""HTTP API for the frontend. Loopback and single user, or the public demo (EQA_PUBLIC=1, public.py)."""
 import asyncio
 import json
+import os
 import re
 from contextlib import asynccontextmanager
 
-from fastapi import Depends, FastAPI, HTTPException
+from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, Response, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, HttpUrl
 
-from . import config, curator, fast, guard, index, scheduler, taste, views
+from . import config, curator, fast, guard, index, public, scheduler, taste, views
 from .hermes.runs import RunManager, hermes_missing
 from .judge import Judge
 from .store import Store
@@ -24,6 +25,11 @@ async def lifespan(app):
     s = Store(config.db_path())   # migrate once at start
     s.interrupt_unfinished_runs()
     s.close()
+    if config.PUBLIC and public.visitors_dir().exists():   # answers cut off by a restart
+        for path in public.visitors_dir().glob('*/app.db'):
+            v = Store(path)
+            v.interrupt_unfinished_runs()
+            v.close()
     task = asyncio.create_task(scheduler.loop(runs)) if config.SCHEDULE else None
     yield
     if task:
@@ -31,6 +37,8 @@ async def lifespan(app):
 
 
 app = FastAPI(title='EQA', lifespan=lifespan)
+if config.PUBLIC:
+    app.add_middleware(public.VisitorMiddleware)
 
 
 def store():
@@ -51,6 +59,12 @@ class NewSource(BaseModel):
 @app.get('/api/health')
 def health():
     return {'ok': True}
+
+
+@app.get('/api/settings')
+def settings():
+    """Whether this is the public demo, and its limits, for the screen."""
+    return public.settings()
 
 
 @app.get('/api/sources')
@@ -473,7 +487,7 @@ def list_threads(s: Store = Depends(store)):
 
 
 @app.post('/api/curator/threads', status_code=202)
-def new_thread(body: Question, s: Store = Depends(store)):
+def new_thread(body: Question, request: Request, s: Store = Depends(store)):
     if not body.question.strip():
         raise HTTPException(422, 'empty question')
     verdict, question = guard.check_question(body.question.strip())   # input rail
@@ -481,12 +495,13 @@ def new_thread(body: Question, s: Store = Depends(store)):
         thread_id = curator.new_thread(s, guard.mask(body.question))
         return {'thread_id': thread_id, 'run_id': _refuse(s, thread_id, body.question.strip(), question)}
     _need_hermes()
+    _limit(request, question)
     thread_id = curator.new_thread(s, question)
     return {'thread_id': thread_id, 'run_id': runs.curate(thread_id, question)}
 
 
 @app.post('/api/curator/threads/{thread_id}', status_code=202)
-def follow_up(thread_id: int, body: Question, s: Store = Depends(store)):
+def follow_up(thread_id: int, body: Question, request: Request, s: Store = Depends(store)):
     if curator.thread(s, thread_id) is None:
         raise HTTPException(404, 'no_thread')
     if not body.question.strip():
@@ -495,7 +510,15 @@ def follow_up(thread_id: int, body: Question, s: Store = Depends(store)):
     if verdict == 'block':
         return {'thread_id': thread_id, 'run_id': _refuse(s, thread_id, body.question.strip(), question)}
     _need_hermes()
+    _limit(request, question)
     return {'thread_id': thread_id, 'run_id': runs.curate(thread_id, question)}
+
+
+def _limit(request, question):
+    """Public demo: questions per address and per day, and how many answers run at once. A question
+    the input rail stopped never gets here, so it costs nothing and counts for nothing."""
+    if config.PUBLIC:
+        public.take_question(request, question, runs.curating_count())
 
 
 def _refuse(s, thread_id, question, reply):
@@ -583,7 +606,9 @@ if FRONTEND.exists():
 
 def main():
     import uvicorn
-    uvicorn.run(app, host='127.0.0.1', port=8765)
+    # The public demo listens on all interfaces inside its container (EQA_HOST=0.0.0.0) behind a proxy.
+    uvicorn.run(app, host=os.environ.get('EQA_HOST', '127.0.0.1'), port=int(os.environ.get('EQA_PORT', '8765')),
+                proxy_headers=os.environ.get('EQA_TRUST_PROXY') == '1')
 
 
 if __name__ == '__main__':

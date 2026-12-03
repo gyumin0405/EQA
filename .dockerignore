@@ -1,0 +1,13 @@
+.git
+.venv
+.hermes-home
+data
+spike
+docs
+frontend/node_modules
+frontend/dist
+**/__pycache__
+**/*.egg-info
+.env
+deploy/.env
+*.log

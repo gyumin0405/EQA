@@ -1,5 +1,6 @@
 # EQA's own Hermes home. Only what EQA changes; Hermes fills the rest from its defaults.
-# scripts/setup_hermes_home.py copies this to .hermes-home/config.yaml and replaces {ROOT} and {PYTHON}.
+# scripts/setup_hermes_home.py copies this to .hermes-home/config.yaml and replaces {ROOT}, {DATA},
+# {EMBEDDING_CACHE} and {PYTHON}.
 model:
   default: "deepseek-ai/deepseek-v4.1-flash-1017"
   provider: "custom"
@@ -8,7 +9,7 @@ model:
 
 terminal:
   # Scratch work stays inside the project (Phase 0: an inherited C:\workspace leaked files there).
-  cwd: "{ROOT}/data/work"
+  cwd: "{DATA}/work"
 
 skills:
   # Skills the agent creates land in the repository, under git.
@@ -29,7 +30,7 @@ mcp_servers:
     args: ["-X", "utf8", "-m", "eqa.mcp_server"]
     env:
       PYTHONUTF8: "1"
-      EQA_DATA: "{ROOT}/data"
+      EQA_DATA: "{DATA}"
       EQA_SKILLS: "{ROOT}/skills"
   curator:
     # Read-only views for the curator role; a separate server so its toolset cannot save anything.
@@ -37,7 +38,8 @@ mcp_servers:
     args: ["-X", "utf8", "-m", "eqa.curator_server"]
     env:
       PYTHONUTF8: "1"
-      EQA_DATA: "{ROOT}/data"
+      EQA_DATA: "{DATA}"
+      EQA_EMBEDDING_CACHE: "{EMBEDDING_CACHE}"
       HF_HUB_OFFLINE: "1"
   taste:
     # The taste summary role: reads taste records, proposes claims the app checks; cannot change records.
@@ -45,4 +47,4 @@ mcp_servers:
     args: ["-X", "utf8", "-m", "eqa.taste_server"]
     env:
       PYTHONUTF8: "1"
-      EQA_DATA: "{ROOT}/data"
+      EQA_DATA: "{DATA}"

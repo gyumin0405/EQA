@@ -1,0 +1,19 @@
+{$EQA_DOMAIN} {
+	encode zstd gzip
+	# Questions take 60-90 s and their progress comes as server-sent events: no buffering, long reads.
+	reverse_proxy app:8765 {
+		flush_interval -1
+		transport http {
+			read_timeout 10m
+		}
+	}
+	request_body {
+		max_size 64KB
+	}
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+		-Server
+	}
+}

@@ -1,0 +1,35 @@
+# The public demo on one VM: the app behind Caddy, which gets an HTTPS certificate on its own.
+#   EQA_DOMAIN=eqa.example.com docker compose -f deploy/docker-compose.yml up -d --build
+# Keys: deploy/.env on the server only (git and the image ignore it). See docs/deploy.md.
+services:
+  app:
+    build: ..
+    image: eqa-demo
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      EQA_TRUST_PROXY: "1"      # the address limits read the last X-Forwarded-For hop, which Caddy adds
+    volumes:
+      - eqa-data:/data
+    expose:
+      - "8765"
+    # Measured: 20 answers at once peaked at 4.4 GB (one shared curator MCP server, a Hermes worker each).
+    mem_limit: 7g
+
+  caddy:
+    image: caddy:2.10
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      EQA_DOMAIN: ${EQA_DOMAIN:?set EQA_DOMAIN to the demo's host name}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+    depends_on:
+      - app
+
+volumes:
+  eqa-data:
+  caddy-data:

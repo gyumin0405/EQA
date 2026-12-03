@@ -9,3 +9,5 @@ __pycache__/
 *.log
 skills/*/scripts/*.json
 skills/*/scripts/*.bak.py
+deploy/data/
+deploy/.env

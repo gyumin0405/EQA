@@ -292,3 +292,6 @@ table.fixed tbody th { white-space: nowrap; }
 .stations rect { fill: var(--bg); stroke: var(--fg-2); }
 .stations text { fill: var(--fg-2); font-weight: 600; paint-order: stroke; stroke: var(--surface); stroke-linejoin: round; }
 .map-link { color: var(--fg); font-weight: 700; text-decoration-thickness: 2px; }
+
+/* Public demo: one line under the bar saying what is kept where, and that answers are AI-written. */
+.demo-note { margin: 0 auto; padding-block: 6px; border-top: 1px solid var(--line-strong); color: var(--muted); font-size: 13px; line-height: 1.45; }

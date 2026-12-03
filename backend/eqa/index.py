@@ -8,6 +8,7 @@ import hashlib
 import json
 import math
 import re
+import threading
 from datetime import date, timedelta
 
 from . import config, domain
@@ -25,12 +26,17 @@ class E5:
 
     def __init__(self):
         self.model = None
+        self.lock = threading.Lock()   # one encode at a time when a shared server serves many runs
 
     def encode(self, texts, *, query=False):
+        with self.lock:
+            return self._encode(texts, query)
+
+    def _encode(self, texts, query):
         if self.model is None:
             from sentence_transformers import SentenceTransformer
             self.model = SentenceTransformer(MODEL, revision=REVISION, device='cpu', local_files_only=True,
-                                             cache_folder=str(config.DATA / 'embedding-cache'))
+                                             cache_folder=str(config.embedding_cache()))
             self.model.max_seq_length = 512
         prefix = 'query: ' if query else 'passage: '
         vectors = self.model.encode([prefix + t for t in texts], batch_size=16, normalize_embeddings=True,
