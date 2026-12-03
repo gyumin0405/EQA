@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>EQA 아키텍처</title>
+<style>
+  @font-face { font-family: Pretendard; src: url(../../frontend/node_modules/pretendard/dist/web/variable/woff2/PretendardVariable.woff2) format("woff2"); font-weight: 100 900; }
+  html, body { margin: 0; background: #fff; }
+  svg { display: block; font-family: Pretendard, sans-serif; }
+  .zone { fill: #f3f3f3; }
+  .zlabel { font-size: 20px; font-weight: 800; fill: #0a0a0a; }
+  .lane { fill: none; stroke: #9a9a9a; stroke-width: 1.5; stroke-dasharray: 6 5; }
+  .llabel { font-size: 16px; font-weight: 700; fill: #6b6b6b; }
+  .box { fill: #fff; stroke: #0a0a0a; stroke-width: 2; }
+  .agent { fill: #fff; stroke: #e3120b; stroke-width: 3.5; }
+  .t { font-size: 21px; font-weight: 800; fill: #0a0a0a; }
+  .s { font-size: 16px; font-weight: 500; fill: #555; }
+  .tag { font-size: 13px; font-weight: 800; fill: #fff; }
+  .edge { fill: none; stroke: #0a0a0a; stroke-width: 2; }
+  .elabel { font-size: 15px; font-weight: 700; fill: #0a0a0a; }
+  .lbg { fill: #f3f3f3; }
+</style>
+</head>
+<body>
+<svg width="1800" height="960" viewBox="0 0 1800 960" xmlns="http://www.w3.org/2000/svg" aria-label="EQA 시스템 아키텍처">
+  <defs>
+    <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#0a0a0a"/>
+    </marker>
+  </defs>
+
+  <!-- 구역 -->
+  <rect class="zone" x="30" y="70" width="230" height="860"/>
+  <text class="zlabel" x="46" y="100">클라이언트</text>
+  <rect class="zone" x="290" y="70" width="820" height="860"/>
+  <text class="zlabel" x="306" y="100">EQA 서버 · FastAPI · 로컬</text>
+  <rect class="zone" x="1140" y="70" width="290" height="860"/>
+  <text class="zlabel" x="1156" y="100">데이터 · 로컬 파일</text>
+  <rect class="zone" x="1460" y="70" width="320" height="860"/>
+  <text class="zlabel" x="1476" y="100">외부 서비스</text>
+
+  <rect class="lane" x="306" y="118" width="788" height="320"/>
+  <text class="llabel" x="320" y="140">질문 경로</text>
+  <rect class="lane" x="306" y="470" width="788" height="440"/>
+  <text class="llabel" x="320" y="492">수집 경로</text>
+
+  <!-- 화살표 (상자 밑에 깔림) -->
+  <path class="edge" d="M140 196 V234" marker-end="url(#ah)"/>
+  <path class="edge" d="M230 250 H318" marker-start="url(#ah)" marker-end="url(#ah)"/>
+  <path class="edge" d="M520 210 H568" marker-end="url(#ah)"/>
+  <path class="edge" d="M790 210 H828" marker-end="url(#ah)"/>
+  <path class="edge" d="M680 260 V318" marker-end="url(#ah)"/>
+  <path class="edge" d="M790 365 H1158" marker-end="url(#ah)"/>
+  <path class="edge" d="M680 160 V44 H1620 V158" marker-end="url(#ah)"/>
+  <path class="edge" d="M520 585 H568" marker-end="url(#ah)"/>
+  <path class="edge" d="M790 585 H828" marker-end="url(#ah)"/>
+  <path class="edge" d="M1070 570 H1290 V472" marker-end="url(#ah)"/>
+  <path class="edge" d="M1070 615 H1468" marker-end="url(#ah)"/>
+  <path class="edge" d="M480 630 V730 H1468" marker-end="url(#ah)"/>
+  <path class="edge" d="M790 820 H1158" marker-end="url(#ah)"/>
+  <path class="edge" d="M420 760 V632" marker-end="url(#ah)"/>
+
+  <!-- 화살표 이름 -->
+  <rect class="lbg" x="244" y="226" width="62" height="20"/><text class="elabel" x="248" y="242">질문·답</text>
+  <rect fill="#fff" x="1000" y="30" width="190" height="20"/><text class="elabel" x="1006" y="46">LLM 호출 (Hermes 공통)</text>
+  <rect class="lbg" x="900" y="345" width="132" height="20"/><text class="elabel" x="904" y="361">전시·장소·취향 읽기</text>
+  <rect class="lbg" x="1150" y="550" width="40" height="20"/><text class="elabel" x="1154" y="566">저장</text>
+  <rect class="lbg" x="1200" y="595" width="190" height="20"/><text class="elabel" x="1204" y="611">주소·같은 전시 판정</text>
+  <rect class="lbg" x="1150" y="710" width="180" height="20"/><text class="elabel" x="1154" y="726">사이트 읽기 (HTTP)</text>
+  <rect class="lbg" x="880" y="800" width="186" height="20"/><text class="elabel" x="884" y="816">스크립트 작성 · 수리</text>
+  <rect class="lbg" x="334" y="684" width="78" height="20"/><text class="elabel" x="338" y="700">주기마다</text>
+
+  <!-- 클라이언트 -->
+  <rect class="box" x="50" y="136" width="180" height="60"/>
+  <text class="t" x="66" y="173">사용자</text>
+  <rect class="box" x="50" y="236" width="180" height="300"/>
+  <text class="t" x="66" y="272">React 화면</text>
+  <text class="s" x="66" y="304">전시 (포스터)</text>
+  <text class="s" x="66" y="330">지도</text>
+  <text class="s" x="66" y="356">관심 공간</text>
+  <text class="s" x="66" y="382">관심 전시</text>
+  <text class="s" x="66" y="408">취향</text>
+  <text class="s" x="66" y="434">큐레이터</text>
+  <text class="s" x="66" y="476">목록·지도는 API로</text>
+  <text class="s" x="66" y="500">DB를 바로 읽음</text>
+
+  <!-- 질문 경로 -->
+  <rect class="box" x="320" y="160" width="200" height="100"/>
+  <text class="t" x="336" y="196">입력 가드레일</text>
+  <text class="s" x="336" y="224">인젝션·범위 밖 차단</text>
+  <text class="s" x="336" y="246">에이전트 실행 전 0초</text>
+
+  <rect class="agent" x="570" y="160" width="220" height="100"/>
+  <rect x="570" y="160" width="112" height="22" fill="#e3120b"/><text class="tag" x="578" y="176">HERMES AGENT</text>
+  <text class="t" x="586" y="212">큐레이터</text>
+  <text class="s" x="586" y="240">근거를 골라 답을 씀</text>
+
+  <rect class="box" x="830" y="160" width="240" height="100"/>
+  <text class="t" x="846" y="196">출력 가드레일</text>
+  <text class="s" x="846" y="224">인용을 원문과 대조</text>
+  <text class="s" x="846" y="246">지시문 노출·약속 차단</text>
+
+  <rect class="box" x="570" y="320" width="220" height="90"/>
+  <text class="t" x="586" y="356">MCP 서버</text>
+  <text class="s" x="586" y="384">읽기 전용 · 쓰기 도구 없음</text>
+
+  <!-- 수집 경로 -->
+  <rect class="box" x="320" y="540" width="200" height="90"/>
+  <text class="t" x="336" y="576">스크립트 실행기</text>
+  <text class="s" x="336" y="604">샌드박스 · 모델 없이</text>
+
+  <rect class="box" x="570" y="540" width="220" height="90"/>
+  <text class="t" x="586" y="576">정리</text>
+  <text class="s" x="586" y="604">전시 추출 · 포스터 · 색인</text>
+
+  <rect class="box" x="830" y="540" width="240" height="90"/>
+  <text class="t" x="846" y="576">판정</text>
+  <text class="s" x="846" y="604">중복 · 서울 여부 · 상설</text>
+
+  <rect class="box" x="320" y="762" width="200" height="90"/>
+  <text class="t" x="336" y="798">일정 실행기</text>
+  <text class="s" x="336" y="826">공간별 주기 (매일~한 달)</text>
+
+  <rect class="agent" x="570" y="770" width="220" height="100"/>
+  <rect x="570" y="770" width="112" height="22" fill="#e3120b"/><text class="tag" x="578" y="786">HERMES AGENT</text>
+  <text class="t" x="586" y="822">학습 · 수리</text>
+  <text class="s" x="586" y="850">처음·고장 날 때만</text>
+
+  <!-- 데이터 -->
+  <rect class="box" x="1160" y="300" width="250" height="170"/>
+  <text class="t" x="1176" y="336">SQLite</text>
+  <text class="s" x="1176" y="366">전시 · 장소 · 취향 · 대화</text>
+  <text class="s" x="1176" y="392">구절 1,708개</text>
+  <text class="s" x="1176" y="418">sqlite-vec + FTS5 + RRF</text>
+  <text class="s" x="1176" y="444">로컬 임베딩 e5-small</text>
+
+  <rect class="box" x="1160" y="770" width="250" height="100"/>
+  <text class="t" x="1176" y="806">수집 스크립트</text>
+  <text class="s" x="1176" y="834">skills/venue-* (공간별)</text>
+  <text class="s" x="1176" y="856">실행기가 불러 씀</text>
+
+  <!-- 외부 -->
+  <rect class="box" x="1470" y="160" width="300" height="100"/>
+  <text class="t" x="1486" y="196">LLM · DeepSeek</text>
+  <text class="s" x="1486" y="224">Deploy API 경유</text>
+  <text class="s" x="1486" y="246">큐레이터·학습·수리·취향 요약</text>
+
+  <rect class="box" x="1470" y="570" width="300" height="100"/>
+  <text class="t" x="1486" y="606">판정 보조</text>
+  <text class="s" x="1486" y="634">카카오 장소 검색 · 웹 검색</text>
+  <text class="s" x="1486" y="656">Jev (OpenRouter)</text>
+
+  <rect class="box" x="1470" y="690" width="300" height="100"/>
+  <text class="t" x="1486" y="726">관심 공간 웹사이트</text>
+  <text class="s" x="1486" y="754">미술관 · 갤러리 · 포털 7곳</text>
+
+  <!-- 범례 -->
+  <rect class="agent" x="1476" y="842" width="28" height="18"/>
+  <text class="s" x="1514" y="857">Hermes Agent (모델이 판단)</text>
+  <rect class="box" x="1476" y="878" width="28" height="18"/>
+  <text class="s" x="1514" y="893">코드 (모델 없음)</text>
+</svg>
+</body>
+</html>
