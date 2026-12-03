@@ -385,10 +385,14 @@ function Records({ items, onDone, onDeleted }: { items: TasteSignal[]; onDone: (
       onDeleted(id)
     },
   })
+  // Stars already have their own screen (관심 전시); here only what the user said in words or as a
+  // judgement. Stars still count as records for the summary.
+  const stars = items.filter((s) => s.kind === 'interest').length
+  const shown = items.filter((s) => s.kind !== 'interest')
   return (
     <section className="taste-block" aria-labelledby="records-title">
       <h2 id="records-title">
-        기록 {items.length > 0 && <span className="taste-count num">{items.length}</span>}
+        메모와 반응 {shown.length > 0 && <span className="taste-count num">{shown.length}</span>}
       </h2>
       <form
         className="taste-add"
@@ -416,11 +420,11 @@ function Records({ items, onDone, onDeleted }: { items: TasteSignal[]; onDone: (
           저장하지 못했습니다. ({(add.error ?? remove.error)?.message})
         </p>
       )}
-      {items.length === 0 ? (
-        <p className="muted">아직 기록이 없습니다. 전시를 열어 별을 누르거나 좋았음·별로·가고 싶음을 남겨 보세요.</p>
+      {shown.length === 0 ? (
+        <p className="taste-lead">아직 메모와 반응이 없습니다. 전시를 열어 좋았음, 별로, 가고 싶음을 남길 수 있습니다.</p>
       ) : (
         <ul className="records">
-          {items.map((s) => (
+          {shown.map((s) => (
             <li key={s.id}>
               <span className="record-kind">{KIND[s.kind]}</span>
               <span className="record-body">
@@ -452,7 +456,19 @@ function Records({ items, onDone, onDeleted }: { items: TasteSignal[]; onDone: (
           ))}
         </ul>
       )}
-      <p className="taste-lead">별표와 반응은 전시를 열어 바꿉니다.</p>
+      <p className="taste-lead">
+        반응은 전시를 열어 바꿉니다.
+        {stars > 0 && (
+          <>
+            {' '}
+            별표한 전시 {stars}개는{' '}
+            <Link className="text-button inline" to="/starred">
+              관심 전시
+            </Link>
+            에서 봅니다.
+          </>
+        )}
+      </p>
     </section>
   )
 }
