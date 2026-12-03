@@ -69,3 +69,14 @@ def test_related_venues_are_a_house_and_its_branch():
     assert domain.related_venues(key('국립현대미술관'), key('국립현대미술관 과천'))
     assert not domain.related_venues(key('가나아트 한남'), key('가나아트센터'))
     assert not domain.related_venues(key('봄'), key('봄갤러리'))   # too short to say
+
+
+def test_closed_for_today_only_after_closing_on_the_last_day():
+    from datetime import datetime
+    from eqa.domain import SEOUL, closed_for_today
+    today = date(2026, 11, 11)
+    evening, noon = datetime(2026, 11, 11, 19, 0, tzinfo=SEOUL), datetime(2026, 11, 11, 12, 0, tzinfo=SEOUL)
+    assert closed_for_today('2026-11-11', today, evening)
+    assert not closed_for_today('2026-11-11', today, noon)
+    assert not closed_for_today('2026-11-12', today, evening)
+    assert not closed_for_today(None, today, evening)

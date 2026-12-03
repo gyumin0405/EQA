@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { api, type Exhibition, type Place, type Region } from '../api'
-import { dateLong, daysLeftLabel, period, when } from '../format'
-import { Notice, Sheet, UndoBar } from '../ui'
+import { api, type Exhibition, type Place, type Reaction, type ReactionKind, type Region } from '../api'
+import { dateLong, leftLabel, period, when } from '../format'
+import { Notice, Sheet, UndoBar, useTitle } from '../ui'
 
 const REASONS: Record<string, string> = {
   period_incomplete: '기간이 확인되지 않았습니다',
@@ -90,6 +90,70 @@ function PlaceFact({ exhibitionId, place, mapHref, onHidden }: { exhibitionId: n
   )
 }
 
+const REACTIONS: [ReactionKind, string][] = [
+  ['liked', '좋았음'],
+  ['disliked', '별로'],
+  ['want', '가고 싶음'],
+]
+
+/** 좋았음 · 별로 · 가고 싶음 and a line of why: taste records, kept apart from the star (docs/taste-design.md).
+ * Pressing the chosen one again takes it back. */
+function ReactionFact({ exhibitionId, reaction }: { exhibitionId: number; reaction: Reaction | null }) {
+  const client = useQueryClient()
+  const [note, setNote] = useState(reaction?.note ?? '')
+  useEffect(() => setNote(reaction?.note ?? ''), [reaction?.note, reaction?.kind])
+  const save = useMutation({
+    mutationFn: ({ kind, note }: { kind: ReactionKind | null; note: string }) =>
+      kind ? api.react(exhibitionId, kind, note) : api.unreact(exhibitionId),
+    onSuccess: (data) => client.setQueryData(['exhibition', exhibitionId], data),
+  })
+  const kind = save.isPending ? save.variables.kind : (reaction?.kind ?? null)
+  const changed = note.trim() !== (reaction?.note ?? '')
+  return (
+    <section className="reaction" aria-label="이 전시에 대한 내 기록">
+      <div role="group" aria-label="이 전시는" className="reaction-kinds">
+        {REACTIONS.map(([value, label]) => (
+          <button
+            key={value}
+            type="button"
+            className="button small ghost"
+            aria-pressed={kind === value}
+            disabled={save.isPending}
+            onClick={() => save.mutate({ kind: kind === value ? null : value, note: note.trim() })}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+      {kind && (
+        <form
+          className="reaction-note"
+          onSubmit={(event) => {
+            event.preventDefault()
+            if (changed) save.mutate({ kind, note: note.trim() })
+          }}
+        >
+          <label className="note" htmlFor={`reaction-note-${exhibitionId}`}>
+            왜 그런지 한 줄 (선택)
+          </label>
+          <input
+            id={`reaction-note-${exhibitionId}`}
+            value={note}
+            maxLength={300}
+            placeholder="예: 공간을 비워 둔 배치가 좋았다"
+            onChange={(event) => setNote(event.target.value)}
+          />
+          <button type="submit" className="button small" disabled={!changed || save.isPending}>
+            {save.isPending ? '저장하는 중…' : '저장'}
+          </button>
+        </form>
+      )}
+      {!kind && <p className="note">관심(★)과 따로, 큐레이터가 취향을 알아 가는 데 쓰입니다.</p>}
+      {save.isError && <p role="alert" className="error note">저장하지 못했습니다. ({save.error.message})</p>}
+    </section>
+  )
+}
+
 export default function ExhibitionSheet({ id, onClose }: { id: number; onClose: () => void }) {
   const client = useQueryClient()
   const detail = useQuery({ queryKey: ['exhibition', id], queryFn: () => api.exhibition(id) })
@@ -107,6 +171,7 @@ export default function ExhibitionSheet({ id, onClose }: { id: number; onClose: 
     },
   })
   const item = detail.data
+  useTitle(item?.title)
   const navigate = useNavigate()
   // Starring fills the star, then goes to 관심 전시 a moment later so the fill is seen (2026-11-03).
   const star = useMutation({
@@ -176,7 +241,7 @@ export default function ExhibitionSheet({ id, onClose }: { id: number; onClose: 
                 <>
                   <span className="num">{period(item.start_date, item.end_date)}</span>
                   {item.permanent && <span className="days"> 상설</span>}
-                  {!item.permanent && daysLeftLabel(item.days_left) && <span className="days num"> {daysLeftLabel(item.days_left)}</span>}
+                  {!item.permanent && leftLabel(item) && <span className={`days num${item.closed_today ? ' done' : ''}`}> {leftLabel(item)}</span>}
                   {item.start_date_assumed && <span className="note">시작일은 발견한 날로 채웠습니다. 실제 시작일은 전시 페이지에서 확인하세요.</span>}
                 </>
               )}
@@ -194,6 +259,8 @@ export default function ExhibitionSheet({ id, onClose }: { id: number; onClose: 
               </>
             )}
           </dl>
+
+          {item.status === 'candidate' && <ReactionFact exhibitionId={id} reaction={item.reaction} />}
 
           {item.review_reasons.length > 0 && (
             <p className="review-reasons">확인이 필요한 이유: {item.review_reasons.map((r) => REASONS[r] ?? r).join(', ')}</p>

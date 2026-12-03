@@ -7,7 +7,7 @@ import sys
 
 from mcp.server.mcpserver import MCPServer
 
-from . import index, places
+from . import guard, index, places
 from .config import db_path
 from .store import Store
 
@@ -28,7 +28,8 @@ def store():
 
 
 def cited(result):
-    return {**result, 'cite_as': 'c%d' % result.pop('chunk_id')}
+    # Retrieval rail: exhibition text is scraped web text; lines that address an AI are dropped.
+    return {**result, 'passage': guard.scrub(result.get('passage')), 'cite_as': 'c%d' % result.pop('chunk_id')}
 
 
 def origin(near):
@@ -102,7 +103,7 @@ def get_exhibition(exhibition_id: int) -> dict:
     item = store().exhibition(exhibition_id)
     if not item or item['status'] != 'candidate':
         return {'error': 'not on the list'}
-    passages = [{'cite_as': 'c%d' % r['id'], 'text': r['text'], 'kind': r['kind']} for r in store().db.execute(
+    passages = [{'cite_as': 'c%d' % r['id'], 'text': guard.scrub(r['text']), 'kind': r['kind']} for r in store().db.execute(
         'SELECT id, text, kind FROM chunks WHERE exhibition_id=? ORDER BY ord', (exhibition_id,))]
     pages = [r['page_url'] for r in store().db.execute(
         'SELECT page_url FROM exhibition_links WHERE exhibition_id=?', (exhibition_id,))]

@@ -23,7 +23,6 @@ export default function Bookmarks() {
     <section className="exhibitions" aria-labelledby="bookmarks-title">
       <div className="page-head">
         <h1 id="bookmarks-title">관심 전시</h1>
-        <p className="muted">전시 상세에서 별을 누른 전시입니다. 별을 다시 누르면 빠집니다.</p>
       </div>
 
       <div aria-busy={list.isPending}>

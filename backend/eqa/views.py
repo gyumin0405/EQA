@@ -1,11 +1,12 @@
 """Read models for the screens: what each list shows, already filtered and ordered."""
-from . import domain
+from . import domain, taste as taste_summary
 
 VIEWS = ('now', 'upcoming', 'permanent', 'review')
 
 
-def card(item, today):
-    """One exhibition as the poster grid shows it."""
+def card(item, today, now=None):
+    """One exhibition as the poster grid shows it. `closed_today`: its last day is today and it
+    is past closing time."""
     end = item['end_date']
     days_left = (domain.date.fromisoformat(end) - today).days if end else None
     return {'id': item['id'], 'title': item['title'], 'venue': item['venue'],
@@ -13,11 +14,13 @@ def card(item, today):
             'days_left': days_left, 'poster': '/posters/%s.webp' % item['poster_id'] if item['poster_id'] else None,
             'auto_registered': bool(item['auto_registered_at']) and not item['reviewed_at'],
             'review_reasons': item['review_reasons'], 'permanent': item['permanent'],
-            'bookmarked': bool(item['bookmarked_at']), 'new': not item['opened_at']}
+            'bookmarked': bool(item['bookmarked_at']), 'new': not item['opened_at'],
+            'closed_today': domain.closed_for_today(end, today, now)}
 
 
-def exhibitions(store, view, today=None):
-    """now: on view, ending soonest first. upcoming: not started, opening soonest first.
+def exhibitions(store, view, today=None, now=None):
+    """now: on view, ending soonest first, those already closed for good tonight last.
+    upcoming: not started, opening soonest first.
     permanent: standing displays, by title (2026-11-01: kept apart from the dated ones).
     review: proposed ones waiting for the user, newest first."""
     today = today or domain.seoul_today()
@@ -25,18 +28,19 @@ def exhibitions(store, view, today=None):
     if view == 'review':
         items = [x for x in store.exhibitions(status='proposed') if x['venue_id'] not in outside]
         items.sort(key=lambda x: x['created_at'], reverse=True)
-        return [card(x, today) for x in items]
+        return [card(x, today, now) for x in items]
     items = [x for x in store.exhibitions(status='candidate')
              if not domain.has_ended(x, today) and x['venue_id'] not in outside]
     if view == 'permanent':
-        return [card(x, today) for x in sorted((x for x in items if x['permanent']), key=lambda x: x['title'])]
+        return [card(x, today, now) for x in sorted((x for x in items if x['permanent']), key=lambda x: x['title'])]
     items = [x for x in items if not x['permanent']]
     started = lambda x: x['start_date_assumed'] or not x['start_date'] or x['start_date'] <= today.isoformat()
     if view == 'now':
-        items = sorted((x for x in items if started(x)), key=lambda x: (x['end_date'] or '9999', x['title']))
+        items = sorted((x for x in items if started(x)),
+                       key=lambda x: (domain.closed_for_today(x['end_date'], today, now), x['end_date'] or '9999', x['title']))
     else:
         items = sorted((x for x in items if not started(x)), key=lambda x: (x['start_date'], x['title']))
-    return [card(x, today) for x in items]
+    return [card(x, today, now) for x in items]
 
 
 def bookmarks(store, today=None):
@@ -81,7 +85,42 @@ def detail(store, exhibition_id, today=None):
     return {**card(item, today), 'status': item['status'], 'artists': item['artists'],
             'title_aliases': item['title_aliases'], 'description': item['description'],
             'start_date_assumed': item['start_date_assumed'], 'period_from_image': item['period_from_image'],
-            'reviewed_at': item['reviewed_at'], 'pages': pages, 'place': place(store, item['venue_id'])}
+            'reviewed_at': item['reviewed_at'], 'pages': pages, 'place': place(store, item['venue_id']),
+            'reaction': reaction(store, exhibition_id)}
+
+
+TASTE_KIND = {'interest': '관심(★)', 'liked': '좋았음', 'disliked': '별로', 'want': '가고 싶음', 'note': '메모'}
+
+
+def taste(store):
+    """The taste page: the user's principles in their order, then the live records, newest first."""
+    return {'principles': store.principles(), 'summary': taste_summary.view(store),
+            'signals': [{k: s[k] for k in ('id', 'exhibition_id', 'title', 'venue', 'kind', 'note', 'origin', 'created_at')}
+                        for s in store.taste_signals()]}
+
+
+def taste_markdown(store, today=None):
+    """One page to keep or carry elsewhere: principles, then records."""
+    today = today or domain.seoul_today()
+    page = taste(store)
+    lines = ['# 내 전시 취향', '', '내보낸 날: %s' % today.isoformat(), '', '## 원칙 (직접 쓴 것)', '']
+    lines += ['%d. %s' % (n, p['text']) for n, p in enumerate(page['principles'], start=1)] or ['(아직 없음)']
+    lines += ['', '## 기록', '']
+    for s in page['signals']:
+        what = s['title'] + (' — %s' % s['venue'] if s['venue'] else '') if s['title'] else ''
+        why = s['note'] if s['kind'] != 'note' else ''
+        body = s['note'] if s['kind'] == 'note' else what
+        lines.append('- %s · **%s** %s%s' % (s['created_at'][:10], TASTE_KIND[s['kind']], body,
+                                             ': %s' % why if why else ''))
+    if not page['signals']:
+        lines.append('(아직 없음)')
+    return '\n'.join(lines) + '\n'
+
+
+def reaction(store, exhibition_id):
+    """The user's 좋았음 | 별로 | 가고 싶음 and its line, or None."""
+    live = store.reaction(exhibition_id)
+    return {'kind': live['kind'], 'note': live['note'], 'at': live['created_at']} if live else None
 
 
 def place(store, venue_id):

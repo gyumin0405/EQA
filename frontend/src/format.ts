@@ -19,6 +19,18 @@ export function dateLong(iso: string): string {
   return dayYear.format(asDay(iso))
 }
 
+/** What the days-left place says for a card; after closing time on the last day, that it is over. */
+export function leftLabel(item: { days_left: number | null; permanent: boolean; closed_today?: boolean }): string | null {
+  if (item.permanent) return '상설'
+  if (item.closed_today) return '오늘 끝남'
+  return daysLeftLabel(item.days_left)
+}
+
+/** Red for the last week, unless it is already over for today. */
+export function isSoon(item: { days_left: number | null; permanent: boolean; closed_today?: boolean }): boolean {
+  return !item.permanent && !item.closed_today && item.days_left !== null && item.days_left <= 7
+}
+
 export function daysLeftLabel(days: number | null): string | null {
   if (days === null) return null
   if (days === 0) return '오늘 종료'

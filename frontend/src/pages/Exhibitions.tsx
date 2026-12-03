@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { api, type Card, type View } from '../api'
-import { daysLeftLabel, period } from '../format'
+import { isSoon, leftLabel, period } from '../format'
 import { paper } from '../paper'
 import { Notice } from '../ui'
 import ExhibitionSheet from './ExhibitionSheet'
@@ -164,7 +164,7 @@ export function hrefWith(params: URLSearchParams, id: number) {
 
 export function PosterCard({ item, eager, href, onOpen }: { item: Card; eager: boolean; href: string; onOpen: () => void }) {
   const [loaded, setLoaded] = useState(false)
-  const left = item.permanent ? '상설' : daysLeftLabel(item.days_left)
+  const left = leftLabel(item)
   return (
     <li className="card">
       <a
@@ -205,7 +205,7 @@ export function PosterCard({ item, eager, href, onOpen }: { item: Card; eager: b
         </span>
         {left && (
           <span
-            className={`days num${!item.permanent && item.days_left !== null && item.days_left <= 7 ? ' soon' : ''}`}
+            className={`days num${isSoon(item) ? ' soon' : ''}${item.closed_today ? ' done' : ''}`}
             title={item.permanent ? '상설 전시' : period(item.start_date, item.end_date)}
           >
             {left}

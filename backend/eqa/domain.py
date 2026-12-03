@@ -25,6 +25,17 @@ def seoul_today():
     return datetime.now(SEOUL).date()
 
 
+# Most venues close at 18:00 (some at 19:00 or later); opening hours are not collected yet.
+CLOSING_HOUR = 18
+
+
+def closed_for_today(end_date, today, now=None):
+    """An exhibition whose last day is today, looked at after closing time (2026-11-11, the user:
+    at night the ones already closed filled the front of the list)."""
+    now = now or datetime.now(SEOUL)
+    return bool(end_date) and end_date == today.isoformat() and now.date() == today and now.hour >= CLOSING_HOUR
+
+
 def read_start(item):
     """The start date as the source gave it; one filled in for an end-only period is not."""
     return None if item.get('start_date_assumed') else item.get('start_date')

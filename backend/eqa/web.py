@@ -5,12 +5,12 @@ import re
 from contextlib import asynccontextmanager
 
 from fastapi import Depends, FastAPI, HTTPException
-from fastapi.responses import FileResponse, StreamingResponse
+from fastapi.responses import FileResponse, Response, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, HttpUrl
 
-from . import config, curator, fast, index, scheduler, views
-from .hermes.runs import RunManager
+from . import config, curator, fast, guard, index, scheduler, taste, views
+from .hermes.runs import RunManager, hermes_missing
 from .judge import Judge
 from .store import Store
 
@@ -206,7 +206,180 @@ def _set_bookmark(s, exhibition_id, on):
     if s.exhibition(exhibition_id) is None:
         raise HTTPException(404, 'no_exhibition')
     s.set_bookmark(exhibition_id, on)
+    _taste_maybe(s)
     return views.detail(s, exhibition_id)
+
+
+def _taste_maybe(s):
+    """After a taste record changes: write the summary again if enough has changed (taste.due).
+    Never fails the user's action."""
+    try:
+        if config.TASTE_AUTO and taste.due(s) and not hermes_missing():
+            runs.taste()
+    except Exception:   # the record is saved; the summary waits for the next change or the button
+        pass
+
+
+class Reaction(BaseModel):
+    kind: str
+    note: str = ''
+
+
+@app.put('/api/exhibitions/{exhibition_id}/reaction')
+def react(exhibition_id: int, body: Reaction, s: Store = Depends(store)):
+    """좋았음 | 별로 | 가고 싶음 with a line of why: a taste record (docs/taste-design.md)."""
+    if body.kind not in ('liked', 'disliked', 'want'):
+        raise HTTPException(422, 'kind must be liked|disliked|want')
+    if s.exhibition(exhibition_id) is None:
+        raise HTTPException(404, 'no_exhibition')
+    s.set_reaction(exhibition_id, body.kind, body.note)
+    _taste_maybe(s)
+    return views.detail(s, exhibition_id)
+
+
+@app.delete('/api/exhibitions/{exhibition_id}/reaction')
+def unreact(exhibition_id: int, s: Store = Depends(store)):
+    if s.exhibition(exhibition_id) is None:
+        raise HTTPException(404, 'no_exhibition')
+    s.set_reaction(exhibition_id, None)
+    _taste_maybe(s)
+    return views.detail(s, exhibition_id)
+
+
+@app.get('/api/taste/signals')
+def taste_signals(s: Store = Depends(store)):
+    """Live taste records, newest first (stars as interest, reactions with their notes)."""
+    return s.taste_signals()
+
+
+class TasteText(BaseModel):
+    text: str
+
+
+class Order(BaseModel):
+    ids: list[int]
+
+
+@app.get('/api/taste')
+def taste_page(s: Store = Depends(store)):
+    return views.taste(s)
+
+
+@app.get('/api/taste/export.md')
+def taste_export(s: Store = Depends(store)):
+    return Response(views.taste_markdown(s), media_type='text/markdown; charset=utf-8',
+                    headers={'Content-Disposition': "attachment; filename*=UTF-8''eqa-taste.md"})
+
+
+def _text_or_422(call):
+    try:
+        return call()
+    except ValueError:
+        raise HTTPException(422, 'text must not be empty')
+
+
+@app.post('/api/taste/notes', status_code=201)
+def add_note(body: TasteText, s: Store = Depends(store)):
+    """"이런 전시가 좋다" without a particular exhibition."""
+    _text_or_422(lambda: s.add_note(body.text))
+    _taste_maybe(s)
+    return views.taste(s)
+
+
+@app.delete('/api/taste/notes/{signal_id}')
+def delete_note(signal_id: int, s: Store = Depends(store)):
+    if not s.set_note_deleted(signal_id, True):
+        raise HTTPException(404, 'no_note')
+    _taste_maybe(s)
+    return views.taste(s)
+
+
+@app.post('/api/taste/notes/{signal_id}/restore')
+def restore_note(signal_id: int, s: Store = Depends(store)):
+    if not s.set_note_deleted(signal_id, False):
+        raise HTTPException(404, 'no_note')
+    _taste_maybe(s)
+    return views.taste(s)
+
+
+@app.post('/api/taste/principles', status_code=201)
+def add_principle(body: TasteText, s: Store = Depends(store)):
+    _text_or_422(lambda: s.add_principle(body.text))
+    return views.taste(s)
+
+
+@app.put('/api/taste/principles/order')
+def order_principles(body: Order, s: Store = Depends(store)):
+    try:
+        s.order_principles(body.ids)
+    except ValueError:
+        raise HTTPException(409, 'the list changed; reload')
+    return views.taste(s)
+
+
+@app.put('/api/taste/principles/{principle_id}')
+def update_principle(principle_id: int, body: TasteText, s: Store = Depends(store)):
+    if not _text_or_422(lambda: s.update_principle(principle_id, body.text)):
+        raise HTTPException(404, 'no_principle')
+    return views.taste(s)
+
+
+@app.delete('/api/taste/principles/{principle_id}')
+def delete_principle(principle_id: int, s: Store = Depends(store)):
+    if not s.set_principle_deleted(principle_id, True):
+        raise HTTPException(404, 'no_principle')
+    return views.taste(s)
+
+
+@app.post('/api/taste/principles/{principle_id}/restore')
+def restore_principle(principle_id: int, s: Store = Depends(store)):
+    if not s.set_principle_deleted(principle_id, False):
+        raise HTTPException(404, 'no_principle')
+    return views.taste(s)
+
+
+@app.post('/api/taste/summary/refresh', status_code=202)
+def refresh_summary(s: Store = Depends(store)):
+    """다시 정리: write the summary now, without waiting for enough new records."""
+    if not s.taste_signals():
+        raise HTTPException(409, 'no records yet')
+    missing = hermes_missing()
+    if missing:
+        raise HTTPException(503, missing)
+    return {'run_id': runs.taste()}
+
+
+@app.post('/api/taste/summary/revert')
+def revert_summary(s: Store = Depends(store)):
+    """Back to the summary before the current one."""
+    if not taste.revert(s):
+        raise HTTPException(409, 'no earlier summary')
+    return views.taste(s)
+
+
+@app.post('/api/taste/claims/{claim_id}/reject')
+def reject_claim(claim_id: str, s: Store = Depends(store)):
+    """The claim leaves the summary and is never proposed again. Returns the page and the
+    rejection id (for undo)."""
+    rejection = taste.reject(s, claim_id)
+    if rejection is None:
+        raise HTTPException(404, 'no_claim')
+    return {**views.taste(s), 'rejection_id': rejection}
+
+
+@app.delete('/api/taste/rejections/{rejection_id}')
+def unreject_claim(rejection_id: int, s: Store = Depends(store)):
+    if not taste.unreject(s, rejection_id):
+        raise HTTPException(404, 'no_rejection')
+    return views.taste(s)
+
+
+@app.post('/api/taste/claims/{claim_id}/principle')
+def claim_to_principle(claim_id: str, s: Store = Depends(store)):
+    """The user takes a claim as their own principle."""
+    if taste.to_principle(s, claim_id) is None:
+        raise HTTPException(404, 'no_claim')
+    return views.taste(s)
 
 
 @app.post('/api/exhibitions/{exhibition_id}/opened')
@@ -303,8 +476,13 @@ def list_threads(s: Store = Depends(store)):
 def new_thread(body: Question, s: Store = Depends(store)):
     if not body.question.strip():
         raise HTTPException(422, 'empty question')
-    thread_id = curator.new_thread(s, body.question)
-    return {'thread_id': thread_id, 'run_id': runs.curate(thread_id, body.question.strip())}
+    verdict, question = guard.check_question(body.question.strip())   # input rail
+    if verdict == 'block':
+        thread_id = curator.new_thread(s, guard.mask(body.question))
+        return {'thread_id': thread_id, 'run_id': _refuse(s, thread_id, body.question.strip(), question)}
+    _need_hermes()
+    thread_id = curator.new_thread(s, question)
+    return {'thread_id': thread_id, 'run_id': runs.curate(thread_id, question)}
 
 
 @app.post('/api/curator/threads/{thread_id}', status_code=202)
@@ -313,7 +491,26 @@ def follow_up(thread_id: int, body: Question, s: Store = Depends(store)):
         raise HTTPException(404, 'no_thread')
     if not body.question.strip():
         raise HTTPException(422, 'empty question')
-    return {'thread_id': thread_id, 'run_id': runs.curate(thread_id, body.question.strip())}
+    verdict, question = guard.check_question(body.question.strip())
+    if verdict == 'block':
+        return {'thread_id': thread_id, 'run_id': _refuse(s, thread_id, body.question.strip(), question)}
+    _need_hermes()
+    return {'thread_id': thread_id, 'run_id': runs.curate(thread_id, question)}
+
+
+def _refuse(s, thread_id, question, reply):
+    """The input rail stopped a question: no agent runs; the thread gets the fixed reply at once."""
+    curator.add_message(s, thread_id, 'user', guard.mask(question))
+    curator.add_message(s, thread_id, 'assistant', reply)
+    return None
+
+
+def _need_hermes():
+    """Refuse before anything is saved, so a question never sits unanswered (2026-11-11: with
+    Hermes gone the server answered 500 and left the question waiting forever)."""
+    missing = hermes_missing()
+    if missing:
+        raise HTTPException(503, missing)
 
 
 @app.delete('/api/curator/threads/{thread_id}')
@@ -339,6 +536,25 @@ def get_thread(thread_id: int, s: Store = Depends(store)):
     return found
 
 
+@app.put('/api/curator/messages/{message_id}/taste')
+def keep_taste(message_id: int, s: Store = Depends(store)):
+    """취향으로 남기기: the taste an answer offered becomes a note record (origin chat)."""
+    thread_id = curator.keep_taste(s, message_id)
+    if thread_id is None:
+        raise HTTPException(404, 'no_suggestion')
+    _taste_maybe(s)
+    return curator.thread(s, thread_id)
+
+
+@app.delete('/api/curator/messages/{message_id}/taste')
+def unkeep_taste(message_id: int, s: Store = Depends(store)):
+    thread_id = curator.unkeep_taste(s, message_id)
+    if thread_id is None:
+        raise HTTPException(404, 'not_kept')
+    _taste_maybe(s)
+    return curator.thread(s, thread_id)
+
+
 @app.get('/posters/{name}.webp')
 def poster(name: str):
     if not re.fullmatch(r'[0-9a-f]{32}', name):
@@ -355,10 +571,14 @@ if FRONTEND.exists():
 
     @app.get('/{path:path}', include_in_schema=False)
     def spa(path: str):
-        """The built frontend; every screen route returns index.html."""
+        """The built frontend; every screen route returns index.html.
+
+        Never served from the browser's cache (2026-11-11: without this header the browser kept the
+        old page for hours by its own guess, so a new build stayed invisible after the shortcut
+        restarted the app). The bundles it names carry a hash in their names and change with it."""
         if path.startswith('api/'):
             raise HTTPException(404)
-        return FileResponse(FRONTEND / 'index.html')
+        return FileResponse(FRONTEND / 'index.html', headers={'Cache-Control': 'no-cache'})
 
 
 def main():

@@ -39,3 +39,10 @@ mcp_servers:
       PYTHONUTF8: "1"
       EQA_DATA: "{ROOT}/data"
       HF_HUB_OFFLINE: "1"
+  taste:
+    # The taste summary role: reads taste records, proposes claims the app checks; cannot change records.
+    command: "{PYTHON}"
+    args: ["-X", "utf8", "-m", "eqa.taste_server"]
+    env:
+      PYTHONUTF8: "1"
+      EQA_DATA: "{ROOT}/data"

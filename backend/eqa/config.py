@@ -7,6 +7,8 @@ DATA = Path(os.environ.get('EQA_DATA') or ROOT / 'data')
 SKILLS = Path(os.environ.get('EQA_SKILLS') or ROOT / 'skills')
 HERMES_HOME = Path(os.environ.get('EQA_HERMES_HOME') or ROOT / '.hermes-home')
 SCHEDULE = os.environ.get('EQA_SCHEDULE', '1') != '0'
+# The taste summary is written again on its own as records change (docs/taste-design.md); tests turn it off.
+TASTE_AUTO = os.environ.get('EQA_TASTE_AUTO', '1') != '0'
 HERMES_INSTALL = Path(os.environ.get('EQA_HERMES_INSTALL') or Path(os.environ.get('LOCALAPPDATA', '')) / 'hermes')
 
 

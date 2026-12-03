@@ -61,3 +61,23 @@ def test_a_starred_exhibition_is_kept_and_a_new_one_is_marked_until_opened(tmp_p
     finally:
         web.app.dependency_overrides.clear()
         store.close()
+
+
+def test_a_question_is_refused_before_saving_when_hermes_is_missing(tmp_path, monkeypatch):
+    """2026-11-11: with Hermes gone the server answered 500 and the question waited forever."""
+    store = Store(tmp_path / 'app.db')
+    web.app.dependency_overrides[web.store] = lambda: store
+    monkeypatch.setattr(web, 'hermes_missing', lambda: 'Hermes를 찾지 못했습니다')
+    try:
+        response = TestClient(web.app).post('/api/curator/threads', json={'question': '성수역 근처 전시'})
+        assert response.status_code == 503 and 'Hermes' in response.json()['detail']
+        assert store.db.execute('SELECT count(*) FROM curator_threads').fetchone()[0] == 0
+    finally:
+        web.app.dependency_overrides.clear()
+        store.close()
+
+
+def test_the_page_is_never_answered_from_the_browser_cache():
+    if not web.FRONTEND.exists():
+        return
+    assert TestClient(web.app).get('/map').headers['cache-control'] == 'no-cache'

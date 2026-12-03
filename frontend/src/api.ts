@@ -16,6 +16,8 @@ export interface Card {
   bookmarked: boolean
   /** Found by a check and not opened yet. */
   new: boolean
+  /** Its last day is today and it is past closing time. */
+  closed_today: boolean
 }
 
 /** A venue with a point on the map and its exhibitions in one list. */
@@ -38,6 +40,69 @@ export interface Exhibition extends Card {
   reviewed_at: string | null
   pages: { url: string; source: string; last_seen_at: string }[]
   place: Place | null
+  /** The user's 좋았음 | 별로 | 가고 싶음 with a line of why (a taste record), or null. */
+  reaction: Reaction | null
+}
+
+export type ReactionKind = 'liked' | 'disliked' | 'want'
+
+export interface Reaction {
+  kind: ReactionKind
+  note: string
+  at: string
+}
+
+/** A principle the user wrote on the taste page; it outranks the agent's summary. */
+export interface Principle {
+  id: number
+  text: string
+  ord: number
+  created_at: string
+  updated_at: string
+}
+
+/** A taste record: a star (interest), a reaction on an exhibition, or a free note. */
+export interface TasteSignal {
+  id: number
+  exhibition_id: number | null
+  title: string | null
+  venue: string | null
+  kind: 'interest' | ReactionKind | 'note'
+  note: string
+  origin: 'star' | 'sheet' | 'chat' | 'page'
+  created_at: string
+}
+
+/** One line of the agent's taste summary, with the records it rests on. */
+export interface TasteClaim {
+  id: string
+  text: string
+  basis: number[]
+  /** Not in the summary before this one. */
+  new: boolean
+  evidence: { id: number; kind: TasteSignal['kind']; title: string | null; note: string; exhibition_id: number | null }[]
+}
+
+export interface TasteSummary {
+  claims: TasteClaim[]
+  created_at: string | null
+  run_id: number | null
+  /** Claims of the summary before that this one no longer has. */
+  dropped: string[]
+  can_revert: boolean
+  /** Hermes is writing a new one now. */
+  running: boolean
+  /** Records added or withdrawn since this summary; at refresh_after it is written again. */
+  pending_changes: number
+  refresh_after: number
+  min_records: number
+  records: number
+}
+
+export interface TastePage {
+  principles: Principle[]
+  summary: TasteSummary
+  signals: TasteSignal[]
 }
 
 export type Region = 'seoul' | 'outside'
@@ -88,13 +153,11 @@ export interface RunEvent {
   text: string | null
 }
 
-export interface Citation {
-  id: string
-  exhibition_id: number
-  title: string
-  passage: string
-  pages: string[]
-}
+/** A passage of an exhibition's text [c12], or the user's taste [p3]/[t1] the answer leaned on.
+ * Answers saved before taste citations have no kind (passages). */
+export type Citation =
+  | { id: string; kind?: 'passage'; exhibition_id: number; title: string; passage: string; pages: string[] }
+  | { id: string; kind: 'taste'; exhibition_id: null; title: string; passage: string; pages: string[] }
 
 export interface Message {
   id: number
@@ -103,6 +166,10 @@ export interface Message {
   citations: Citation[]
   run_id: number | null
   created_at: string
+  /** A taste the user stated, offered to keep as a record. */
+  taste_suggestion?: string | null
+  /** The record made when the user kept it. */
+  taste_signal_id?: number | null
 }
 
 export interface Thread {
@@ -149,11 +216,31 @@ export const api = {
   exhibition: (id: number) => call<Exhibition>(`/api/exhibitions/${id}`),
   bookmarks: () => call<Card[]>('/api/bookmarks'),
   bookmark: (id: number, on: boolean) => call<Exhibition>(`/api/exhibitions/${id}/bookmark`, { method: on ? 'PUT' : 'DELETE' }),
+  react: (id: number, kind: ReactionKind, note: string) =>
+    call<Exhibition>(`/api/exhibitions/${id}/reaction`, { method: 'PUT', body: JSON.stringify({ kind, note }) }),
+  unreact: (id: number) => call<Exhibition>(`/api/exhibitions/${id}/reaction`, { method: 'DELETE' }),
   opened: (id: number) => post<{ opened: number }>(`/api/exhibitions/${id}/opened`),
   reviewed: (id: number) => post<Exhibition>(`/api/exhibitions/${id}/reviewed`),
   remove: (id: number) => call<{ deleted: number }>(`/api/exhibitions/${id}`, { method: 'DELETE' }),
   restore: (id: number) => post<Exhibition>(`/api/exhibitions/${id}/restore`),
   setRegion: (venueId: number, region: Region | null) => post<Place>(`/api/venues/${venueId}/region`, { region }),
+
+  taste: () => call<TastePage>('/api/taste'),
+  addPrinciple: (text: string) => post<TastePage>('/api/taste/principles', { text }),
+  updatePrinciple: (id: number, text: string) =>
+    call<TastePage>(`/api/taste/principles/${id}`, { method: 'PUT', body: JSON.stringify({ text }) }),
+  orderPrinciples: (ids: number[]) =>
+    call<TastePage>('/api/taste/principles/order', { method: 'PUT', body: JSON.stringify({ ids }) }),
+  deletePrinciple: (id: number) => call<TastePage>(`/api/taste/principles/${id}`, { method: 'DELETE' }),
+  restorePrinciple: (id: number) => post<TastePage>(`/api/taste/principles/${id}/restore`),
+  addNote: (text: string) => post<TastePage>('/api/taste/notes', { text }),
+  deleteNote: (id: number) => call<TastePage>(`/api/taste/notes/${id}`, { method: 'DELETE' }),
+  restoreNote: (id: number) => post<TastePage>(`/api/taste/notes/${id}/restore`),
+  refreshSummary: () => post<{ run_id: number }>('/api/taste/summary/refresh'),
+  revertSummary: () => post<TastePage>('/api/taste/summary/revert'),
+  rejectClaim: (id: string) => post<TastePage & { rejection_id: number }>(`/api/taste/claims/${id}/reject`),
+  unreject: (rejectionId: number) => call<TastePage>(`/api/taste/rejections/${rejectionId}`, { method: 'DELETE' }),
+  claimToPrinciple: (id: string) => post<TastePage>(`/api/taste/claims/${id}/principle`),
 
   sources: () => call<Source[]>('/api/sources'),
   addSource: (body: { url: string; name: string; kind: Source['kind'] }) => post<Source>('/api/sources', body),
@@ -175,6 +262,8 @@ export const api = {
   thread: (id: number) => call<Thread>(`/api/curator/threads/${id}`),
   deleteThread: (id: number) => call<{ deleted: number }>(`/api/curator/threads/${id}`, { method: 'DELETE' }),
   restoreThread: (id: number) => post<{ restored: number }>(`/api/curator/threads/${id}/restore`),
+  keepTaste: (messageId: number, keep: boolean) =>
+    call<Thread>(`/api/curator/messages/${messageId}/taste`, { method: keep ? 'PUT' : 'DELETE' }),
   ask: (question: string) => post<{ thread_id: number; run_id: number }>('/api/curator/threads', { question }),
   followUp: (threadId: number, question: string) =>
     post<{ thread_id: number; run_id: number }>(`/api/curator/threads/${threadId}`, { question }),

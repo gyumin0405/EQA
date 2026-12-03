@@ -2,7 +2,7 @@
 
 Started by the app's RunManager (one subprocess per run) under Hermes's own interpreter and
 environment, so it must not import `eqa`; it reaches the app only through the `eqa` MCP server.
-Job JSON file (argv[1]; a file, not stdin, because Hermes may relaunch the process once): {"role": "scout"|"curator", "prompt": str, "history": [...]?, "max_iterations": int?}
+Job JSON file (argv[1]; a file, not stdin, because Hermes may relaunch the process once): {"role": "scout"|"curator"|"taste", "prompt": str, "history": [...]?, "max_iterations": int?}
 Stop = the parent ends the process.
 """
 import json
@@ -21,6 +21,8 @@ ROLES = {
               'mcp': ['eqa']},
     # Read-only: the curator MCP server has no saving, judging or skill tools.
     'curator': {'toolsets': ['mcp-curator'], 'max_iterations': 15, 'mcp': ['curator']},
+    # Reads taste records and proposes a summary; the app checks it. No access to records' writes.
+    'taste': {'toolsets': ['mcp-taste'], 'max_iterations': 14, 'mcp': ['taste']},
 }
 STARTED = time.monotonic()
 
@@ -38,11 +40,22 @@ def on_tool(event_type, tool_name=None, preview=None, args=None, **kwargs):
         emit('tool.completed', tool=tool_name, duration=kwargs.get('duration'),
              error=bool(kwargs.get('is_error') or kwargs.get('error')),
              result=str(kwargs.get('result') or '')[:300])
+        if TRACE:
+            # The full result, for evaluation (what the curator actually read): <run>.tools.jsonl.
+            with open(TRACE, 'a', encoding='utf-8') as f:
+                f.write(json.dumps({'tool': tool_name, 'result': str(kwargs.get('result') or '')},
+                                   ensure_ascii=False) + '\n')
+
+
+TRACE = None
 
 
 def main():
+    global TRACE
     job = json.loads(open(sys.argv[1], encoding='utf-8').read())
     role = ROLES[job['role']]
+    if job['role'] == 'curator':
+        TRACE = sys.argv[1].replace('.job.json', '.tools.jsonl')
     from hermes_cli.runtime_provider import resolve_runtime_provider
     from run_agent import AIAgent
     from tools.mcp_tool_discovery import discover_mcp_tools

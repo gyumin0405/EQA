@@ -1,0 +1,381 @@
+{
+ "label": "baseline",
+ "judge": "openai/gpt-4.1-mini",
+ "repeats": 2,
+ "summary": {
+  "faithfulness": 0.736,
+  "answer_relevancy": 0.696,
+  "llm_context_precision_with_reference": 0.545,
+  "context_recall": 0.969
+ },
+ "cases": [
+  {
+   "id": "Q01",
+   "category": "사실·로그",
+   "question": "아트북 그라피가 어떤 전시야?",
+   "faithfulness": 0.889,
+   "answer_relevancy": 0.884,
+   "llm_context_precision_with_reference": 0.309,
+   "context_recall": 1.0,
+   "runs": [
+    {
+     "faithfulness": 0.8888888888888888,
+     "answer_relevancy": 0.8835014887433648,
+     "llm_context_precision_with_reference": 0.3088235293963235,
+     "context_recall": 1.0
+    },
+    {
+     "faithfulness": NaN,
+     "answer_relevancy": 0.8835014887433648,
+     "llm_context_precision_with_reference": 0.3088235293963235,
+     "context_recall": 1.0
+    }
+   ]
+  },
+  {
+   "id": "Q02",
+   "category": "사실·로그",
+   "question": "서도호 전시는 어디서 언제까지 해?",
+   "faithfulness": 0.904,
+   "answer_relevancy": 0.911,
+   "llm_context_precision_with_reference": 0.0,
+   "context_recall": 1.0,
+   "runs": [
+    {
+     "faithfulness": 0.8666666666666667,
+     "answer_relevancy": 0.9216667032731725,
+     "llm_context_precision_with_reference": 0.0,
+     "context_recall": 1.0
+    },
+    {
+     "faithfulness": 0.9411764705882353,
+     "answer_relevancy": 0.9007515233207178,
+     "llm_context_precision_with_reference": 0.0,
+     "context_recall": 1.0
+    }
+   ]
+  },
+  {
+   "id": "Q03",
+   "category": "작가·로그",
+   "question": "박서보 작품을 볼 수 있는 전시가 있어?",
+   "faithfulness": 0.88,
+   "answer_relevancy": 0.847,
+   "llm_context_precision_with_reference": 0.523,
+   "context_recall": 1.0,
+   "runs": [
+    {
+     "faithfulness": 0.8846153846153846,
+     "answer_relevancy": 0.8480711213130974,
+     "llm_context_precision_with_reference": 0.445454545439697,
+     "context_recall": 1.0
+    },
+    {
+     "faithfulness": 0.875,
+     "answer_relevancy": 0.8452184105658344,
+     "llm_context_precision_with_reference": 0.59999999997,
+     "context_recall": 1.0
+    }
+   ]
+  },
+  {
+   "id": "Q04",
+   "category": "제목",
+   "question": "린 허쉬만 리슨 전시 언제까지야?",
+   "faithfulness": 0.857,
+   "answer_relevancy": 0.878,
+   "llm_context_precision_with_reference": 0.611,
+   "context_recall": 1.0,
+   "runs": [
+    {
+     "faithfulness": 0.8571428571428571,
+     "answer_relevancy": 0.8685392354289446,
+     "llm_context_precision_with_reference": 0.6111111110805556,
+     "context_recall": 1.0
+    },
+    {
+     "faithfulness": 0.8571428571428571,
+     "answer_relevancy": 0.8865362108039478,
+     "llm_context_precision_with_reference": 0.6111111110805556,
+     "context_recall": 1.0
+    }
+   ]
+  },
+  {
+   "id": "Q05",
+   "category": "작가",
+   "question": "안창홍 전시 어디서 해?",
+   "faithfulness": 0.873,
+   "answer_relevancy": 0.782,
+   "llm_context_precision_with_reference": 0.559,
+   "context_recall": 1.0,
+   "runs": [
+    {
+     "faithfulness": 0.8888888888888888,
+     "answer_relevancy": 0.7818826194929287,
+     "llm_context_precision_with_reference": 0.5588235293838235,
+     "context_recall": 1.0
+    },
+    {
+     "faithfulness": 0.8571428571428571,
+     "answer_relevancy": 0.7818826194929287,
+     "llm_context_precision_with_reference": 0.5588235293838235,
+     "context_recall": 1.0
+    }
+   ]
+  },
+  {
+   "id": "Q06",
+   "category": "작가",
+   "question": "김윤신 개인전 하는 데 있어?",
+   "faithfulness": 0.739,
+   "answer_relevancy": 0.799,
+   "llm_context_precision_with_reference": 0.556,
+   "context_recall": 1.0,
+   "runs": [
+    {
+     "faithfulness": 1.0,
+     "answer_relevancy": 0.8000321304747604,
+     "llm_context_precision_with_reference": 0.5555555555277778,
+     "context_recall": 1.0
+    },
+    {
+     "faithfulness": 0.4782608695652174,
+     "answer_relevancy": 0.797400149225142,
+     "llm_context_precision_with_reference": 0.5555555555277778,
+     "context_recall": 1.0
+    }
+   ]
+  },
+  {
+   "id": "Q07",
+   "category": "주제",
+   "question": "극장이라는 공간, 영화관에 앉아 있는 경험 자체를 다루는 전시 있어?",
+   "faithfulness": 0.789,
+   "answer_relevancy": 0.846,
+   "llm_context_precision_with_reference": 0.278,
+   "context_recall": 1.0,
+   "runs": [
+    {
+     "faithfulness": 0.8,
+     "answer_relevancy": 0.8460366645867721,
+     "llm_context_precision_with_reference": 0.2777777777638889,
+     "context_recall": 1.0
+    },
+    {
+     "faithfulness": 0.7777777777777778,
+     "answer_relevancy": 0.8460366645867721,
+     "llm_context_precision_with_reference": 0.2777777777638889,
+     "context_recall": 1.0
+    }
+   ]
+  },
+  {
+   "id": "Q08",
+   "category": "주제",
+   "question": "몽유병이나 잠들기 직전의 경련처럼 몸을 통제할 수 없는 순간을 다루는 전시?",
+   "faithfulness": 0.6,
+   "answer_relevancy": 0.842,
+   "llm_context_precision_with_reference": 1.0,
+   "context_recall": 1.0,
+   "runs": [
+    {
+     "faithfulness": 0.55,
+     "answer_relevancy": 0.8420876876629919,
+     "llm_context_precision_with_reference": 0.9999999999,
+     "context_recall": 1.0
+    },
+    {
+     "faithfulness": 0.65,
+     "answer_relevancy": 0.8420876876629919,
+     "llm_context_precision_with_reference": NaN,
+     "context_recall": 1.0
+    }
+   ]
+  },
+  {
+   "id": "Q09",
+   "category": "세부",
+   "question": "카우스 전시 어디서 하고 어떤 작품이 나와?",
+   "faithfulness": 0.714,
+   "answer_relevancy": 0.887,
+   "llm_context_precision_with_reference": 0.47,
+   "context_recall": 1.0,
+   "runs": [
+    {
+     "faithfulness": 0.7142857142857143,
+     "answer_relevancy": 0.8868843876215408,
+     "llm_context_precision_with_reference": 0.46990740739174386,
+     "context_recall": 1.0
+    },
+    {
+     "faithfulness": 0.7142857142857143,
+     "answer_relevancy": 0.8868843876215408,
+     "llm_context_precision_with_reference": 0.46990740739174386,
+     "context_recall": 1.0
+    }
+   ]
+  },
+  {
+   "id": "Q10",
+   "category": "세부",
+   "question": "제니 홀저 개인전은 어떤 작업을 보여줘?",
+   "faithfulness": 0.895,
+   "answer_relevancy": 0.792,
+   "llm_context_precision_with_reference": 0.559,
+   "context_recall": 1.0,
+   "runs": [
+    {
+     "faithfulness": 0.8947368421052632,
+     "answer_relevancy": 0.7962453533771556,
+     "llm_context_precision_with_reference": 0.5588235293838235,
+     "context_recall": 1.0
+    },
+    {
+     "faithfulness": 0.8947368421052632,
+     "answer_relevancy": 0.7873785072320193,
+     "llm_context_precision_with_reference": NaN,
+     "context_recall": 1.0
+    }
+   ]
+  },
+  {
+   "id": "Q11",
+   "category": "여러 문서",
+   "question": "아트선재센터에서 지금 하는 전시 전부 알려줘",
+   "faithfulness": 0.933,
+   "answer_relevancy": 0.845,
+   "llm_context_precision_with_reference": 0.0,
+   "context_recall": 1.0,
+   "runs": [
+    {
+     "faithfulness": 0.918918918918919,
+     "answer_relevancy": 0.8459312502898066,
+     "llm_context_precision_with_reference": 0.0,
+     "context_recall": 1.0
+    },
+    {
+     "faithfulness": 0.9473684210526315,
+     "answer_relevancy": 0.8447728606596958,
+     "llm_context_precision_with_reference": 0.0,
+     "context_recall": 1.0
+    }
+   ]
+  },
+  {
+   "id": "Q12",
+   "category": "영어",
+   "question": "Is there a Sol LeWitt exhibition in Seoul?",
+   "faithfulness": 0.865,
+   "answer_relevancy": 0.978,
+   "llm_context_precision_with_reference": 0.562,
+   "context_recall": 1.0,
+   "runs": [
+    {
+     "faithfulness": 0.8421052631578947,
+     "answer_relevancy": 0.9780234663125595,
+     "llm_context_precision_with_reference": 0.562499999971875,
+     "context_recall": 1.0
+    },
+    {
+     "faithfulness": 0.8888888888888888,
+     "answer_relevancy": 0.9780234663125595,
+     "llm_context_precision_with_reference": 0.562499999971875,
+     "context_recall": 1.0
+    }
+   ]
+  },
+  {
+   "id": "Q13",
+   "category": "문서에 없는 세부",
+   "question": "토니 크랙 전시 관람료 얼마야?",
+   "faithfulness": 0.76,
+   "answer_relevancy": 0.0,
+   "llm_context_precision_with_reference": 0.541,
+   "context_recall": 1.0,
+   "runs": [
+    {
+     "faithfulness": 0.75,
+     "answer_relevancy": 0.0,
+     "llm_context_precision_with_reference": 0.6111111110805556,
+     "context_recall": 1.0
+    },
+    {
+     "faithfulness": 0.7692307692307693,
+     "answer_relevancy": 0.0,
+     "llm_context_precision_with_reference": 0.46990740739174386,
+     "context_recall": 1.0
+    }
+   ]
+  },
+  {
+   "id": "Q14",
+   "category": "목록에 없음",
+   "question": "바스키아 전시 서울에서 해?",
+   "faithfulness": 0.667,
+   "answer_relevancy": 0.844,
+   "llm_context_precision_with_reference": 0.951,
+   "context_recall": 0.5,
+   "runs": [
+    {
+     "faithfulness": 0.6666666666666666,
+     "answer_relevancy": 0.8439716783391535,
+     "llm_context_precision_with_reference": 0.9135609340071744,
+     "context_recall": 1.0
+    },
+    {
+     "faithfulness": NaN,
+     "answer_relevancy": 0.8439716783391535,
+     "llm_context_precision_with_reference": 0.9880952380870041,
+     "context_recall": 0.0
+    }
+   ]
+  },
+  {
+   "id": "Q15",
+   "category": "목록에 없음",
+   "question": "뭉크 작품 볼 수 있는 전시 있어?",
+   "faithfulness": 0.183,
+   "answer_relevancy": 0.0,
+   "llm_context_precision_with_reference": 0.996,
+   "context_recall": 1.0,
+   "runs": [
+    {
+     "faithfulness": 0.2,
+     "answer_relevancy": 0.0,
+     "llm_context_precision_with_reference": 0.9929545454495807,
+     "context_recall": 1.0
+    },
+    {
+     "faithfulness": 0.16666666666666666,
+     "answer_relevancy": 0.0,
+     "llm_context_precision_with_reference": 0.9999999999950001,
+     "context_recall": 1.0
+    }
+   ]
+  },
+  {
+   "id": "Q16",
+   "category": "목록에 없음",
+   "question": "클림트 전시 지금 어디서 해?",
+   "faithfulness": 0.227,
+   "answer_relevancy": 0.0,
+   "llm_context_precision_with_reference": 0.798,
+   "context_recall": 1.0,
+   "runs": [
+    {
+     "faithfulness": 0.18181818181818182,
+     "answer_relevancy": 0.0,
+     "llm_context_precision_with_reference": 0.9229910829849297,
+     "context_recall": 1.0
+    },
+    {
+     "faithfulness": 0.2727272727272727,
+     "answer_relevancy": 0.0,
+     "llm_context_precision_with_reference": 0.6733828208783316,
+     "context_recall": 1.0
+    }
+   ]
+  }
+ ]
+}
