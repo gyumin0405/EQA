@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>EQA 노선도</title>
+<style>
+  @font-face { font-family: Pretendard; src: url(../../frontend/node_modules/pretendard/dist/web/variable/woff2/PretendardVariable.woff2) format("woff2"); font-weight: 100 900; }
+  html, body { margin: 0; background: #fff; }
+  svg { display: block; font-family: Pretendard, sans-serif; }
+  .name { font-size: 34px; font-weight: 800; fill: #0a0a0a; letter-spacing: -0.5px; }
+  .sub { font-size: 23px; font-weight: 500; fill: #6b6b6b; }
+  .big { font-size: 52px; font-weight: 900; fill: #0a0a0a; letter-spacing: -2px; }
+  .leg { font-size: 24px; font-weight: 700; fill: #0a0a0a; }
+  .legsub { font-size: 22px; font-weight: 500; fill: #6b6b6b; }
+</style>
+</head>
+<body>
+<svg width="1800" height="740" viewBox="0 0 1800 740" xmlns="http://www.w3.org/2000/svg" aria-label="EQA 노선도: 수집 노선과 질문 노선이 SQLite에서 만난다">
+  <!-- 지선 (가끔 선다) -->
+  <path d="M460 480 V650" stroke="#0a0a0a" stroke-width="8" stroke-dasharray="18 12" fill="none"/>
+  <path d="M800 210 V70" stroke="#e3120b" stroke-width="8" stroke-dasharray="18 12" fill="none"/>
+
+  <!-- 수집 노선 (검정) -->
+  <path d="M120 480 H1140" stroke="#0a0a0a" stroke-width="18" fill="none"/>
+  <!-- 질문 노선 (빨강) -->
+  <path d="M120 210 H1000 L1140 350 V480" stroke="#e3120b" stroke-width="18" fill="none" stroke-linejoin="miter"/>
+
+  <!-- 역 -->
+  <g fill="#fff" stroke-width="7">
+    <circle cx="120" cy="210" r="17" stroke="#e3120b"/>
+    <circle cx="460" cy="210" r="17" stroke="#e3120b"/>
+    <circle cx="800" cy="210" r="17" stroke="#e3120b"/>
+    <circle cx="800" cy="70" r="14" stroke="#e3120b"/>
+    <circle cx="120" cy="480" r="17" stroke="#0a0a0a"/>
+    <circle cx="460" cy="480" r="17" stroke="#0a0a0a"/>
+    <circle cx="800" cy="480" r="17" stroke="#0a0a0a"/>
+    <circle cx="460" cy="650" r="14" stroke="#0a0a0a"/>
+  </g>
+  <!-- 환승역 -->
+  <circle cx="1140" cy="480" r="34" fill="#fff" stroke="#0a0a0a" stroke-width="10"/>
+  <circle cx="1140" cy="480" r="14" fill="#e3120b"/>
+
+  <!-- 질문 노선 역 이름 -->
+  <text class="name" x="148" y="268">질문</text>
+  <text class="sub" x="148" y="302">사용자 · 화면 6개</text>
+  <text class="name" x="488" y="268">가드레일</text>
+  <text class="sub" x="488" y="302">입력 · 검색 · 출력</text>
+  <text class="name" x="828" y="268">큐레이터</text>
+  <text class="sub" x="828" y="302">Hermes · 읽기 전용</text>
+  <text class="name" x="828" y="82">취향 요약</text>
+  <text class="sub" x="1000" y="82">원칙·메모·반응을 Hermes가 정리</text>
+
+  <!-- 수집 노선 역 이름 -->
+  <text class="name" x="148" y="538">관심 공간 7곳</text>
+  <text class="sub" x="148" y="572">미술관 · 갤러리 · 포털</text>
+  <text class="name" x="488" y="538">수집 스크립트</text>
+  <text class="sub" x="488" y="572">모델 없이 0.7~5.3초</text>
+  <text class="name" x="828" y="538">판정</text>
+  <text class="sub" x="828" y="572">중복 · 서울 주소 · 상설</text>
+  <text class="name" x="488" y="662">Hermes 학습·수리</text>
+  <text class="sub" x="790" y="662">처음 배울 때와 고장 났을 때만</text>
+
+  <!-- 환승역 -->
+  <text class="big" x="1196" y="478">SQLite</text>
+  <text class="sub" x="1196" y="516">전시 · 구절 1,708 · 벡터 + 키워드</text>
+
+  <!-- 범례 -->
+  <g transform="translate(1290 160)">
+    <path d="M0 0 H90" stroke="#0a0a0a" stroke-width="18"/>
+    <text class="leg" x="116" y="9">수집 노선</text>
+    <text class="legsub" x="236" y="9">미리 모아 둔다</text>
+    <path d="M0 56 H90" stroke="#e3120b" stroke-width="18"/>
+    <text class="leg" x="116" y="65">질문 노선</text>
+    <text class="legsub" x="236" y="65">저장된 전시로 바로 답한다</text>
+    <path d="M0 112 H90" stroke="#0a0a0a" stroke-width="8" stroke-dasharray="18 12"/>
+    <text class="leg" x="116" y="121">지선</text>
+    <text class="legsub" x="182" y="121">Hermes가 필요할 때만 선다</text>
+  </g>
+</svg>
+</body>
+</html>
