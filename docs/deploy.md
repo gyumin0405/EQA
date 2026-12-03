@@ -70,6 +70,27 @@ Copy-Item deploy\.env.example deploy\.env    # 키를 채운다
 docker run --rm --env-file deploy\.env -p 8765:8765 -v eqa-data:/data eqa-demo
 ```
 
+## Fly.io에 올리기 (권장)
+
+수업 가이드의 '간편 배포 서비스'에 해당한다. 저장소의 `fly.toml`대로 머신 하나(performance-4x, 8GB)와
+`/data` 볼륨(10GB)을 쓰고, HTTPS는 Fly가 붙인다. 리전은 서울에서 가장 가까운 도쿄(nrt)다.
+
+```powershell
+# 한 번만: flyctl 설치, 로그인 (계정·카드 등록은 사용자가 직접)
+iwr https://fly.io/install.ps1 -useb | iex
+fly auth login
+
+fly launch --no-deploy --copy-config            # fly.toml의 앱 이름이 이미 쓰이고 있으면 바꾼다
+Get-Content deploy\.env | fly secrets import      # 키는 Fly 비밀값으로만 (파일·이미지에 남지 않음)
+fly deploy                                        # deploy\data(스냅숏)가 빌드 맥락에 있어야 한다
+```
+
+- 주소는 `https://<앱 이름>.fly.dev`다.
+- 비용(2026-12 기준): 머신 $0.1833/시간이므로 발표 전후 4일이면 약 $18, 2주면 약 $62다. 볼륨은 월 $2 미만이다.
+- 발표가 끝나면 `fly scale count 0`(멈춤)이나 `fly apps destroy <앱 이름>`(삭제)으로 과금을 멈춘다.
+- 긴급 정지: `fly secrets set EQA_CURATOR_OFF=1`(새 질문만 막고 다시 띄움).
+- 이미지는 Fly의 비공개 레지스트리에만 올라간다.
+
 ## 서버에 올리기 (VM 한 대)
 
 필요한 사양: 8 vCPU(최소 4), 8GB RAM, 디스크 30GB 이상(이미지 약 7GB, 방문자 사본 최대 약 6GB).

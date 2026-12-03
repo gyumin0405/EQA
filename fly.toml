@@ -1,0 +1,38 @@
+# The public demo on Fly.io (docs/deploy.md). One machine, never scaled out: visitors' question
+# threads live on its volume. Keys are Fly secrets (fly secrets import < deploy/.env), never here.
+app = "eqa-demo"            # app names are global on Fly: change it if taken
+primary_region = "nrt"      # Tokyo, the closest region to Seoul
+
+[build]
+  dockerfile = "Dockerfile"
+
+[env]
+  EQA_TRUST_PROXY = "1"     # Fly's proxy appends the visitor's address to X-Forwarded-For
+
+[[mounts]]
+  source = "eqa_data"
+  destination = "/data"
+  initial_size = "10gb"
+
+[http_service]
+  internal_port = 8765
+  force_https = true
+  auto_stop_machines = "off"   # an answer runs 60-90 s after its request returns
+  auto_start_machines = true
+  min_machines_running = 1
+  [http_service.concurrency]
+    type = "requests"
+    soft_limit = 200
+    hard_limit = 400
+
+[[http_service.checks]]
+  grace_period = "90s"
+  interval = "30s"
+  timeout = "5s"
+  method = "GET"
+  path = "/api/health"
+
+# Measured locally: 20 answers at once peaked at 4.35 GB. performance-8x if answers start slowly.
+[[vm]]
+  size = "performance-4x"
+  memory = "8gb"
