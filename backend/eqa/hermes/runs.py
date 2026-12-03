@@ -219,7 +219,8 @@ class RunManager:
             stopped = getattr(process, 'eqa_stopped', False)
             status = 'stopped' if stopped else ('completed' if final and final['event'] == 'run.completed' else 'failed')
             store.finish_run(run_id, status, tool_calls=calls,
-                             summary={'final_response': (final or {}).get('final_response')},
+                             summary={'final_response': (final or {}).get('final_response'),
+                                      'usage': (final or {}).get('usage')},
                              error=None if status == 'completed' else (final or {}).get('detail') or 'exit %s' % process.returncode)
         finally:
             try:

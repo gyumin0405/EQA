@@ -77,8 +77,10 @@ def main():
     result = agent.run_conversation(user_message=job['prompt'], conversation_history=job.get('history'),
                                     task_id=job.get('task_id'))
     calls = sum(len(m.get('tool_calls') or []) for m in result.get('messages', []) if isinstance(m, dict))
+    usage = {k: getattr(agent, 'session_' + k, None) for k in (
+        'input_tokens', 'output_tokens', 'cache_read_tokens', 'total_tokens', 'estimated_cost_usd')}
     emit('run.completed', final_response=result.get('final_response'), tool_calls=calls,
-         messages=len(result.get('messages', [])))
+         messages=len(result.get('messages', [])), usage=usage)
 
 
 def _configured_model():
