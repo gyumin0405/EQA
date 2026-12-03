@@ -97,7 +97,6 @@ export interface TasteSummary {
   refresh_after: number
   min_records: number
   records: number
-  rejected: { id: number; text: string; created_at: string }[]
 }
 
 export interface TastePage {

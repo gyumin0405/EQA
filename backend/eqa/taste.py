@@ -1,8 +1,8 @@
 """The taste summary (docs/taste-design.md, step 3): what the `taste` agent reads, how its claims are
-checked before they count, when it runs again, and the user's undo and rejections.
+checked before they count, when it runs again, and the user's undo.
 
-The agent proposes; this module decides. A claim counts only if it rests on live records, is not
-one the user rejected, and does not just repeat a principle. Principles and records are never
+The agent proposes; this module decides. A claim counts only if it rests on live records and does
+not just repeat a principle. Principles and records are never
 written here.
 """
 import json
@@ -39,13 +39,8 @@ def previous(store, before_id):
     return {**dict(row), 'claims': json.loads(row['claims'])} if row else None
 
 
-def rejections(store):
-    return [dict(r) for r in store.db.execute(
-        'SELECT id, text, created_at FROM taste_rejections WHERE deleted_at IS NULL ORDER BY id')]
-
-
 def for_agent(store):
-    """Everything the agent may read: principles, live records, the current claims, rejections."""
+    """Everything the agent may read: principles, live records and the current claims."""
     profile = current(store)
     return {
         'principles': [p['text'] for p in store.principles()],
@@ -53,7 +48,6 @@ def for_agent(store):
                      'venue': s['venue'], 'note': s['note'], 'date': s['created_at'][:10]}
                     for s in store.taste_signals()],
         'current_claims': [{'text': c['text'], 'basis': c['basis']} for c in (profile or {}).get('claims', [])],
-        'rejected_claims': [r['text'] for r in rejections(store)],
         'kinds': {'interest': 'starred: wants to see it, not a judgement', 'liked': 'saw it and liked it',
                   'disliked': 'saw it and did not like it', 'want': 'wants to go',
                   'note': "the user's own words about what they like, no particular exhibition"},
@@ -64,7 +58,6 @@ def accept(store, claims, run_id=None):
     """Check proposed claims and, if any survive, make them the current summary.
     Returns {saved, dropped: [{text, reason}], profile_id}."""
     live = {s['id'] for s in store.taste_signals()}
-    rejected = [r['text'] for r in rejections(store)]
     principles = [p['text'] for p in store.principles()]
     kept, dropped = [], []
     for claim in claims if isinstance(claims, list) else []:
@@ -84,8 +77,6 @@ def accept(store, claims, run_id=None):
             reason = 'too_long'
         elif not basis:
             reason = 'no_basis'
-        elif any(same_meaning(text, r) for r in rejected):
-            reason = 'rejected_by_user'
         elif any(same_meaning(text, p) for p in principles):
             reason = 'repeats_a_principle'
         elif any(same_meaning(text, k['text']) for k in kept):
@@ -160,8 +151,9 @@ def _set_claims(store, profile, claims):
 
 
 def reject(store, claim_id):
-    """The user rejects a claim: it leaves the summary and is never proposed again. Returns the
-    rejection id, or None when the current summary has no such claim."""
+    """The user deletes a claim from the summary (2026-12-03, the user: plain deletion — no list of
+    rejected claims, and the agent may say it again). The claim is kept in taste_rejections only so
+    the undo bar can put it back. Returns that row's id, or None when there is no such claim."""
     profile = current(store)
     claim = next((c for c in (profile or {}).get('claims', []) if c['id'] == claim_id), None)
     if claim is None:
@@ -173,7 +165,7 @@ def reject(store, claim_id):
 
 
 def unreject(store, rejection_id):
-    """Undo a rejection: the claim goes back at the end of the current summary (if there is one)."""
+    """Undo a deletion: the claim goes back at the end of the current summary (if there is one)."""
     row = store.db.execute('SELECT * FROM taste_rejections WHERE id=? AND deleted_at IS NULL', (rejection_id,)).fetchone()
     if row is None:
         return False
@@ -204,8 +196,7 @@ def view(store):
     signals = {s['id']: s for s in store.taste_signals(include_deleted=True)}
     out = {'claims': [], 'created_at': None, 'run_id': None, 'dropped': [], 'can_revert': False,
            'running': active_run(store) is not None, 'pending_changes': changes_since(store),
-           'min_records': MIN_RECORDS, 'refresh_after': REFRESH_AFTER, 'records': len(store.taste_signals()),
-           'rejected': rejections(store)}
+           'min_records': MIN_RECORDS, 'refresh_after': REFRESH_AFTER, 'records': len(store.taste_signals())}
     if profile is None:
         return out
     before = previous(store, profile['id'])

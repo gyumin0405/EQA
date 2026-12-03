@@ -29,8 +29,7 @@ def store():
 @server.tool()
 def read_taste() -> dict:
     """The user's principles (their own rules, kept apart and always winning), live records with ids
-    (interest = starred, liked, disliked, want, note = the user's own words), the current claims and
-    the claims the user rejected (never propose these again, nor anything meaning the same)."""
+    (interest = starred, liked, disliked, want, note = the user's own words) and the current claims."""
     return taste.for_agent(store())
 
 
@@ -50,8 +49,8 @@ def get_exhibition(exhibition_id: int) -> dict:
 @server.tool()
 def propose_profile(claims: list[dict]) -> dict:
     """Save the whole summary at once. claims: [{"text": one Korean sentence under 80 characters,
-    "basis": [record ids it rests on]}], 2 to 7 of them. Claims without valid record ids, rejected
-    ones and ones repeating a principle are dropped and listed in the reply; the rest replace the
+    "basis": [record ids it rests on]}], 2 to 7 of them. Claims without valid record ids and ones
+    repeating a principle are dropped and listed in the reply; the rest replace the
     current summary."""
     return taste.accept(store(), claims)
 

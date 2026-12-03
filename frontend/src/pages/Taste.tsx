@@ -18,7 +18,7 @@ type Undo = { what: 'principle' | 'note' | 'claim'; id: number }
 const UNDO_TEXT: Record<Undo['what'], string> = {
   principle: '원칙을 지웠습니다.',
   note: '메모를 지웠습니다.',
-  claim: '요약에서 뺐습니다. 다시 제안하지 않습니다.',
+  claim: '요약에서 뺐습니다.',
 }
 
 /** A stored UTC time as its day in Seoul (YYYY-MM-DD). */
@@ -46,10 +46,6 @@ export default function Taste() {
       <div className="page-head">
         <h1 id="taste-title">취향</h1>
         <p>
-          직접 쓴 원칙이 늘 앞섭니다. 별표와 전시마다 남긴 반응, 아래 메모가 기록으로 쌓이고, 큐레이터는 이것으로 취향을
-          알아 갑니다.
-        </p>
-        <p>
           <a className="text-button inline" href="/api/taste/export.md" download="eqa-taste.md">
             Markdown으로 내보내기
           </a>
@@ -70,16 +66,21 @@ export default function Taste() {
         </Notice>
       )}
       {page.isSuccess && (
-        <>
-          <Principles items={page.data.principles} onDone={done} onDeleted={(id) => setUndo({ what: 'principle', id })} />
-          <Summary
-            summary={page.data.summary}
-            onDone={done}
-            onRefresh={() => page.refetch()}
-            onRejected={(id) => setUndo({ what: 'claim', id })}
-          />
-          <Records items={page.data.signals} onDone={done} onDeleted={(id) => setUndo({ what: 'note', id })} />
-        </>
+        // Two columns: what the user decided (principles, kept in view) beside what the records taught.
+        <div className="taste-layout">
+          <aside className="taste-side">
+            <Principles items={page.data.principles} onDone={done} onDeleted={(id) => setUndo({ what: 'principle', id })} />
+          </aside>
+          <div className="taste-main">
+            <Summary
+              summary={page.data.summary}
+              onDone={done}
+              onRefresh={() => page.refetch()}
+              onRejected={(id) => setUndo({ what: 'claim', id })}
+            />
+            <Records items={page.data.signals} onDone={done} onDeleted={(id) => setUndo({ what: 'note', id })} />
+          </div>
+        </div>
       )}
 
       {undo && (
@@ -94,8 +95,8 @@ export default function Taste() {
   )
 }
 
-/** What Hermes made of the records. Every claim names its records; the user can drop a claim (it is
- * not proposed again), take it as a principle, or go back to the summary before. */
+/** What Hermes made of the records. Every claim names its records; the user can delete a claim (undo
+ * puts it back for a moment), take it as a principle, or go back to the summary before. */
 function Summary({
   summary,
   onDone,
@@ -117,14 +118,35 @@ function Summary({
     },
   })
   const adopt = useMutation({ mutationFn: api.claimToPrinciple, onSuccess: onDone })
-  const unreject = useMutation({ mutationFn: api.unreject, onSuccess: onDone })
   const busy = refresh.isPending || revert.isPending || reject.isPending || adopt.isPending
   const short = summary.min_records - summary.records
-  const error = refresh.error ?? revert.error ?? reject.error ?? adopt.error ?? unreject.error
+  const error = refresh.error ?? revert.error ?? reject.error ?? adopt.error
   return (
     <section className="taste-block" aria-labelledby="summary-title" aria-busy={summary.running}>
-      <h2 id="summary-title">요약</h2>
-      <p className="muted">Hermes가 기록을 읽고 쓴 것입니다. 새 기록이 {summary.refresh_after}개 쌓이면 저절로 다시 씁니다.</p>
+      <div className="taste-head">
+        <h2 id="summary-title">요약</h2>
+        <span className="row-actions">
+          {summary.can_revert && (
+            <button type="button" className="text-button" disabled={busy || summary.running} onClick={() => revert.mutate()}>
+              이전 요약으로
+            </button>
+          )}
+          <button
+            type="button"
+            className="button small ghost"
+            disabled={busy || summary.running || summary.records === 0}
+            onClick={() => refresh.mutate()}
+          >
+            지금 다시 정리
+          </button>
+        </span>
+      </div>
+      <p className="taste-lead">
+        {summary.created_at
+          ? `Hermes가 기록을 읽고 ${when(summary.created_at)} 정리했습니다. 그 뒤 바뀐 기록은 ${summary.pending_changes}개, `
+          : 'Hermes가 기록을 읽고 씁니다. '}
+        새 기록이 {summary.refresh_after}개 쌓이면 저절로 다시 씁니다.
+      </p>
 
       {summary.running && (
         <p className="summary-running" role="status">
@@ -148,32 +170,34 @@ function Summary({
                 {claim.text}
                 {claim.new && <span className="claim-new">새로</span>}
               </p>
-              <p className="claim-basis note">
-                근거:{' '}
-                {claim.evidence.map((e, i) => (
-                  <span key={e.id}>
-                    {i > 0 && ', '}
-                    {KIND[e.kind]}{' '}
-                    {e.kind === 'note' ? (
-                      `“${e.note}”`
-                    ) : e.exhibition_id ? (
-                      <Link to={`/?e=${e.exhibition_id}`} translate="no">
-                        {e.title}
-                      </Link>
-                    ) : (
-                      <span translate="no">{e.title ?? '지워진 전시'}</span>
-                    )}
-                  </span>
-                ))}
-              </p>
-              <span className="row-actions">
-                <button type="button" className="text-button" disabled={busy} onClick={() => adopt.mutate(claim.id)}>
-                  원칙으로
-                </button>
-                <button type="button" className="text-button" disabled={busy} onClick={() => reject.mutate(claim.id)}>
-                  빼기
-                </button>
-              </span>
+              <div className="claim-foot">
+                <p className="claim-basis note">
+                  근거:{' '}
+                  {claim.evidence.map((e, i) => (
+                    <span key={e.id}>
+                      {i > 0 && ', '}
+                      {KIND[e.kind]}{' '}
+                      {e.kind === 'note' ? (
+                        `“${e.note}”`
+                      ) : e.exhibition_id ? (
+                        <Link to={`/?e=${e.exhibition_id}`} translate="no">
+                          {e.title}
+                        </Link>
+                      ) : (
+                        <span translate="no">{e.title ?? '지워진 전시'}</span>
+                      )}
+                    </span>
+                  ))}
+                </p>
+                <span className="row-actions quiet">
+                  <button type="button" className="text-button" disabled={busy} onClick={() => adopt.mutate(claim.id)}>
+                    원칙으로
+                  </button>
+                  <button type="button" className="text-button" disabled={busy} onClick={() => reject.mutate(claim.id)}>
+                    빼기
+                  </button>
+                </span>
+              </div>
             </li>
           ))}
         </ul>
@@ -182,42 +206,6 @@ function Summary({
         <p className="note">이번에 빠진 주장: {summary.dropped.join(' / ')}</p>
       )}
 
-      <div className="summary-actions">
-        {summary.created_at && (
-          <span className="note">
-            {when(summary.created_at)} 정리 · 그 뒤 기록 변화 {summary.pending_changes}개
-          </span>
-        )}
-        <button
-          type="button"
-          className="button small ghost"
-          disabled={busy || summary.running || summary.records === 0}
-          onClick={() => refresh.mutate()}
-        >
-          지금 다시 정리
-        </button>
-        {summary.can_revert && (
-          <button type="button" className="text-button" disabled={busy || summary.running} onClick={() => revert.mutate()}>
-            이전 요약으로
-          </button>
-        )}
-      </div>
-
-      {summary.rejected.length > 0 && (
-        <details className="rejected">
-          <summary>뺀 주장 {summary.rejected.length}개 (다시 제안하지 않음)</summary>
-          <ul>
-            {summary.rejected.map((r) => (
-              <li key={r.id}>
-                <span>{r.text}</span>
-                <button type="button" className="text-button" disabled={unreject.isPending} onClick={() => unreject.mutate(r.id)}>
-                  되돌리기
-                </button>
-              </li>
-            ))}
-          </ul>
-        </details>
-      )}
       {error && (
         <p role="alert" className="error note">
           처리하지 못했습니다. ({error.message})
@@ -244,8 +232,10 @@ function Principles({ items, onDone, onDeleted }: { items: Principle[]; onDone: 
   }
   return (
     <section className="taste-block" aria-labelledby="principles-title">
-      <h2 id="principles-title">원칙</h2>
-      <p className="muted">큐레이터가 꼭 지킬 것. 위에 있을수록 먼저 봅니다.</p>
+      <h2 id="principles-title">
+        원칙 {items.length > 0 && <span className="taste-count num">{items.length}</span>}
+      </h2>
+      <p className="taste-lead">큐레이터가 꼭 지킬 것. 위에 있을수록 먼저 봅니다.</p>
       {items.length > 0 && (
         <ol className="principles">
           {items.map((p, i) => (
@@ -361,7 +351,7 @@ function PrincipleRow({
   return (
     <li>
       <span className="principle-text">{item.text}</span>
-      <span className="row-actions">
+      <span className="row-actions quiet">
         <button type="button" className="text-button" aria-label={`위로: ${item.text}`} disabled={first || busy} onClick={() => onMove(-1)}>
           ↑
         </button>
@@ -397,7 +387,9 @@ function Records({ items, onDone, onDeleted }: { items: TasteSignal[]; onDone: (
   })
   return (
     <section className="taste-block" aria-labelledby="records-title">
-      <h2 id="records-title">기록</h2>
+      <h2 id="records-title">
+        기록 {items.length > 0 && <span className="taste-count num">{items.length}</span>}
+      </h2>
       <form
         className="taste-add"
         onSubmit={(event) => {
@@ -443,12 +435,12 @@ function Records({ items, onDone, onDeleted }: { items: TasteSignal[]; onDone: (
                     ) : (
                       <span translate="no">{s.title ?? '지워진 전시'}</span>
                     )}
-                    {s.venue && <span className="muted"> · {s.venue}</span>}
+                    {s.venue && <span className="record-sub">{s.venue}</span>}
                     {s.note && <span className="record-note">“{s.note}”</span>}
                   </>
                 )}
               </span>
-              <span className="record-meta">
+              <span className="record-meta quiet">
                 <span className="muted num">{dateLong(seoulDay.format(new Date(s.created_at)))}</span>
                 {s.kind === 'note' && (
                   <button type="button" className="text-button" disabled={remove.isPending} onClick={() => remove.mutate(s.id)}>
@@ -460,7 +452,7 @@ function Records({ items, onDone, onDeleted }: { items: TasteSignal[]; onDone: (
           ))}
         </ul>
       )}
-      <p className="muted">별표와 반응은 전시를 열어 바꿉니다.</p>
+      <p className="taste-lead">별표와 반응은 전시를 열어 바꿉니다.</p>
     </section>
   )
 }

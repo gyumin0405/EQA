@@ -112,33 +112,51 @@ tbody th a { text-decoration: none; font-weight: 800; }
 .keep-taste-label { font-size: 14px; font-weight: 800; }
 .keep-taste-text { overflow-wrap: anywhere; }
 
-/* the taste page: principles, summary, records */
-.taste { display: grid; gap: 40px; max-width: 52rem; padding-bottom: 96px; }
+/* the taste page (redesigned 2026-12-03): one 2px rule opens each section and nothing rules the items —
+   space separates them. Statements are heavy, evidence and per-item actions are quiet. */
+.taste { display: grid; gap: 32px; max-width: 76rem; padding-bottom: 96px; }
 .taste .page-head { margin-bottom: 0; }
-.taste-block { display: grid; gap: 12px; padding-top: 16px; border-top: 2px solid var(--fg); }
-.taste-block h2 { font-size: 24px; font-weight: 900; }
+/* two columns: principles stay in view on the left, summary and records run on the right */
+.taste-layout { display: grid; grid-template-columns: minmax(18rem, 2fr) minmax(0, 3fr); gap: 64px; align-items: start; }
+.taste-side { position: sticky; top: calc(var(--top) + 24px); max-height: calc(100dvh - var(--top) - 48px); overflow-y: auto; scrollbar-width: thin; padding: 2px; margin: -2px; }
+.taste-main { display: grid; gap: 72px; min-width: 0; }
+@media (max-width: 52rem) { .taste-layout { grid-template-columns: minmax(0, 1fr); gap: 56px; } .taste-side { position: static; max-height: none; overflow: visible; } }
+.taste-block { display: grid; gap: 16px; align-content: start; padding-top: 14px; border-top: 2px solid var(--fg); }
+.taste-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px 16px; }
+.taste-block h2 { font-size: 24px; font-weight: 900; letter-spacing: -0.03em; }
+.taste-count { color: var(--accent); margin-left: 4px; }
+.taste-lead { color: var(--muted); font-size: 14px; max-width: 60ch; }
 .taste-add { display: grid; grid-template-columns: 1fr auto; gap: 4px 8px; align-items: center; }
 .taste-add label { grid-column: 1 / -1; }
 .taste-add input { min-width: 0; }
-.principles { margin: 0; padding-left: 1.6em; display: grid; }
-.principles li, .records li { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 16px; padding: 10px 0; border-bottom: 1px solid var(--line); }
-.principles li > form { flex: 1 1 100%; }
-.principle-text { font-weight: 700; flex: 1 1 20em; }
-.row-actions, .record-meta { display: flex; align-items: baseline; gap: 8px; flex-shrink: 0; }
-.records { margin: 0; padding: 0; list-style: none; display: grid; }
-.record-kind { flex: 0 0 6.5em; font-weight: 800; font-size: 14px; }
-.record-body { flex: 1 1 16em; min-width: 0; overflow-wrap: anywhere; }
-.record-note { display: block; color: var(--fg-2); font-size: 14px; margin-top: 2px; }
-.claims { margin: 0; padding: 0; list-style: none; display: grid; }
-.claims li { display: grid; gap: 4px; padding: 12px 0; border-bottom: 1px solid var(--line); }
-.claim-text { font-size: 18px; font-weight: 800; }
+.row-actions { display: flex; align-items: baseline; gap: 12px; flex-shrink: 0; }
+/* per-item actions sit back until wanted */
+.quiet .text-button { color: var(--muted); font-size: 14px; text-decoration-thickness: 1px; text-decoration-color: currentColor; }
+
+/* principles: numbered in red, the rule itself in heavy type */
+.principles { margin: 0; padding-left: 1.6em; display: grid; gap: 16px; }
+.principles li { display: grid; gap: 2px; }
+.principles li::marker { color: var(--accent); font-weight: 900; }
+.principle-text { font-size: 17px; font-weight: 800; line-height: 1.4; overflow-wrap: anywhere; }
+
+/* summary: the claim big, its basis and actions small beneath */
+.claims { margin: 0; padding: 0; list-style: none; display: grid; gap: 28px; }
+.claims li { display: grid; gap: 6px; }
+.claim-text { font-size: 20px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.35; }
 .claim-new { margin-left: 8px; padding: 1px 6px; background: var(--accent); color: #fff; font-size: 12px; font-weight: 800; vertical-align: 0.15em; }
-.claim-basis { overflow-wrap: anywhere; }
+.claim-foot { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 16px; }
+.claim-basis { flex: 1 1 20em; min-width: 0; overflow-wrap: anywhere; }
 .summary-running { font-weight: 800; color: var(--accent); }
-.summary-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
-.rejected summary { cursor: pointer; font-size: 14px; color: var(--muted); }
-.rejected ul { margin: 8px 0 0; padding: 0; list-style: none; display: grid; gap: 4px; }
-.rejected li { display: flex; justify-content: space-between; gap: 16px; font-size: 14px; }
+
+/* records: kind, what, when — three columns, no rules */
+.records { margin: 0; padding: 0; list-style: none; display: grid; gap: 14px; }
+.records li { display: grid; grid-template-columns: 5.5em minmax(0, 1fr) auto; gap: 2px 16px; align-items: baseline; }
+.record-kind { font-weight: 800; font-size: 14px; }
+.record-body { min-width: 0; overflow-wrap: anywhere; }
+.record-sub { display: block; color: var(--muted); font-size: 14px; }
+.record-note { display: block; color: var(--fg-2); font-size: 14px; margin-top: 2px; }
+.record-meta { display: flex; align-items: baseline; gap: 12px; font-size: 14px; }
+@media (max-width: 40rem) { .records li { grid-template-columns: 5em minmax(0, 1fr); } .record-meta { grid-column: 2; } }
 
 /* the curator's examples are things to read, not buttons; stop is the one red action while answering */
 .examples li { color: var(--fg-2); }

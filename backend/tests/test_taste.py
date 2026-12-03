@@ -196,7 +196,7 @@ def records(store, n=3):
     return [store.reaction(i)['id'] for i in ids]
 
 
-def test_a_claim_counts_only_with_live_records_and_never_repeats_a_rejection_or_principle(tmp_path):
+def test_a_claim_counts_only_with_live_records_and_never_repeats_a_principle(tmp_path):
     store = Store(tmp_path / 'app.db')
     s1, s2, s3 = records(store)
     store.add_principle('대형 미디어아트는 빼 줘')
@@ -211,11 +211,12 @@ def test_a_claim_counts_only_with_live_records_and_never_repeats_a_rejection_or_
     assert sorted(d['reason'] for d in result['dropped']) == ['duplicate', 'empty', 'no_basis', 'repeats_a_principle']
     claims = taste.current(store)['claims']
     assert claims == [{'id': 't1', 'text': '조용한 회화를 좋아하는 것 같음', 'basis': [s1, s2]}]
-    rejection = taste.reject(store, 't1')
+    rejection = taste.reject(store, 't1')                  # a plain delete: undo puts it back,
     assert taste.current(store)['claims'] == []
-    again = taste.accept(store, [{'text': '조용한 회화를 좋아하는 것 같음', 'basis': [s1]}])
-    assert again['saved'] == 0 and again['dropped'][0]['reason'] == 'rejected_by_user'
     assert taste.unreject(store, rejection) and taste.current(store)['claims'][0]['text'] == '조용한 회화를 좋아하는 것 같음'
+    taste.reject(store, 't1')                              # and the agent may say it again later
+    assert 'rejected_claims' not in taste.for_agent(store)
+    assert taste.accept(store, [{'text': '조용한 회화를 좋아하는 것 같음', 'basis': [s1]}])['saved'] == 1
     store.close()
 
 
@@ -307,8 +308,9 @@ def test_summary_api_and_the_automatic_trigger(tmp_path, monkeypatch):
         page = client.get('/api/taste').json()
         assert page['summary']['claims'][0]['text'] == '여백 있는 설치' and page['summary']['dropped'] == ['조용한 회화']
         rejected = client.post('/api/taste/claims/t1/reject').json()
-        assert rejected['summary']['claims'] == [] and rejected['summary']['rejected'][0]['text'] == '여백 있는 설치'
-        client.delete('/api/taste/rejections/%d' % rejected['rejection_id'])
+        assert rejected['summary']['claims'] == [] and 'rejected' not in rejected['summary']
+        undone = client.delete('/api/taste/rejections/%d' % rejected['rejection_id']).json()
+        assert [c['text'] for c in undone['summary']['claims']] == ['여백 있는 설치']
         assert client.post('/api/taste/claims/t9/reject').status_code == 404
         page = client.post('/api/taste/summary/revert').json()
         assert [c['text'] for c in page['summary']['claims']] == ['조용한 회화']

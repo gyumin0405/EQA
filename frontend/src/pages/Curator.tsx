@@ -83,7 +83,6 @@ export default function Curator() {
     <section className="curator" aria-labelledby="curator-title">
       <div className="page-head">
         <h1 id="curator-title">큐레이터</h1>
-        <p className="muted">목록에 담긴 전시의 소개 글을 근거로 답합니다.</p>
       </div>
       <div className="curator-layout">
         <nav className="threads" aria-label="대화">
