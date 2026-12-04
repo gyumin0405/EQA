@@ -60,7 +60,10 @@ COPY deploy/data snapshot
 # Hermes keeps one dependency environment per data root. In the container EQA's Hermes home is the
 # install's own root (there is no personal Hermes to keep apart), owned by the user that runs it.
 RUN useradd --create-home --uid 10001 eqa && mkdir -p /data && chown eqa /data /opt/eqa \
-    && chown -R eqa /opt/hermes && chmod +x deploy/entrypoint.sh
+    && chown -R eqa /opt/hermes \
+    # COPY keeps the checkout's modes, which a Codespace leaves world-writable (666/777): normalize them.
+    && chmod -R u=rwX,go=rX backend hermes-home.template scripts deploy frontend snapshot \
+    && chmod +x deploy/entrypoint.sh
 USER eqa
 ENV EQA_PUBLIC=1 EQA_DATA=/data EQA_SKILLS=/opt/eqa/skills EQA_HERMES_INSTALL=/opt/hermes \
     EQA_HERMES_HOME=/opt/hermes EQA_HOST=0.0.0.0 EQA_PORT=8765 HF_HUB_OFFLINE=1
