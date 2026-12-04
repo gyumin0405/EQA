@@ -73,7 +73,7 @@ docker run --rm --env-file deploy\.env -p 8765:8765 -v eqa-data:/data eqa-demo
 ## GitHub Codespaces에 올리기 (발표에 쓰는 방법)
 
 결제 카드가 없어서 Fly.io 대신 고른 방법이다(사용자 결정, 2026-12-04). Codespaces는 GitHub 계정의 무료 사용량
-(한 달 120 코어·시간)으로 8코어·32GB 머신을 띄운다. 3시간이면 24 코어·시간이다. 저장소의 `.devcontainer/`가 Docker를 넣은 머신을 고르고,
+(한 달 120 코어·시간)으로 4코어·16GB 머신을 띄운다(무료 계정이 고를 수 있는 가장 큰 머신). 3시간이면 12 코어·시간이다. 저장소의 `.devcontainer/`가 Docker를 넣은 머신을 고르고,
 `deploy/codespace.sh`가 이미지를 만들어 띄운 뒤 8765 포트를 공개(Public)로 바꾼다. 주소는 `https://<Codespace 이름>-8765.app.github.dev`다.
 
 ```powershell
@@ -81,7 +81,7 @@ docker run --rm --env-file deploy\.env -p 8765:8765 -v eqa-data:/data eqa-demo
 gh auth refresh -h github.com -s codespace
 
 # Codespace 만들기 (브랜치는 이 배포 코드가 있는 것으로)
-gh codespace create -R gyumin0405/EQA -b <브랜치> -m premiumLinux --idle-timeout 240m --retention-period 720h
+gh codespace create -R gyumin0405/EQA -b <브랜치> -m standardLinux32gb --idle-timeout 240m --retention-period 720h
 $cs = (gh codespace list --json name -q '.[0].name')
 
 # 스냅숏과 키는 git에 없으므로 따로 복사

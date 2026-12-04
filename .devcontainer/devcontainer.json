@@ -8,9 +8,9 @@
     "ghcr.io/devcontainers/features/github-cli:1": {},
     "ghcr.io/devcontainers/features/sshd:1": {}
   },
-  // Measured: 20 answers at once peaked at 4.4 GB and about 8 cores while the workers start.
+  // Measured: 20 answers at once peaked at 4.4 GB. Free accounts get at most 4 cores (standardLinux32gb).
   "hostRequirements": {
-    "cpus": 8,
+    "cpus": 4,
     "memory": "16gb",
     "storage": "32gb"
   },
