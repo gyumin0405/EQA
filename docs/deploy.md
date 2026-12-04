@@ -70,7 +70,39 @@ Copy-Item deploy\.env.example deploy\.env    # 키를 채운다
 docker run --rm --env-file deploy\.env -p 8765:8765 -v eqa-data:/data eqa-demo
 ```
 
-## Fly.io에 올리기 (권장)
+## GitHub Codespaces에 올리기 (발표에 쓰는 방법)
+
+결제 카드가 없어서 Fly.io 대신 고른 방법이다(사용자 결정, 2026-12-04). Codespaces는 GitHub 계정의 무료 사용량
+(한 달 120 코어·시간)으로 8코어·32GB 머신을 띄운다. 3시간이면 24 코어·시간이다. 저장소의 `.devcontainer/`가 Docker를 넣은 머신을 고르고,
+`deploy/codespace.sh`가 이미지를 만들어 띄운 뒤 8765 포트를 공개(Public)로 바꾼다. 주소는 `https://<Codespace 이름>-8765.app.github.dev`다.
+
+```powershell
+# 한 번만: gh에 Codespaces 권한 추가 (브라우저가 열림)
+gh auth refresh -h github.com -s codespace
+
+# Codespace 만들기 (브랜치는 이 배포 코드가 있는 것으로)
+gh codespace create -R gyumin0405/EQA -b <브랜치> -m premiumLinux --idle-timeout 240m --retention-period 720h
+$cs = (gh codespace list --json name -q '.[0].name')
+
+# 스냅숏과 키는 git에 없으므로 따로 복사
+gh codespace ssh -c $cs -- mkdir -p /workspaces/EQA/deploy/data
+gh codespace cp -c $cs -r -e deploy/data/posters deploy/data/app.db remote:/workspaces/EQA/deploy/data/
+gh codespace cp -c $cs -e deploy/.env remote:/workspaces/EQA/deploy/.env
+
+# 빌드(처음 한 번 약 10분)와 시작, 공개 주소 출력
+gh codespace ssh -c $cs -- bash /workspaces/EQA/deploy/codespace.sh
+```
+
+- 쓰지 않을 때는 `gh codespace stop -c $cs`로 멈춘다. 멈춘 동안에는 코어·시간이 줄지 않고 디스크만 쓴다.
+  다시 켜면(`gh codespace ssh -c $cs -- bash /workspaces/EQA/deploy/codespace.sh`) **주소가 그대로**라서 슬라이드에 미리 넣을 수 있다. 이미지도 다시 만들지 않는다.
+- 아무 조작이 없으면 `--idle-timeout`(최대 240분) 뒤에 멈춘다. 청중 접속은 조작으로 세지 않을 수 있으니, 발표 직전에 다시 켜고 터미널을 열어 둔다.
+- 포트를 공개로 바꾸면 주소를 아는 사람은 누구나 로그인 없이 연다. 끝나면 멈추거나 `gh codespace delete -c $cs`로 지운다.
+- Codespaces의 포워딩 프록시가 방문자 IP를 넘기지 않으면 모든 방문자가 한 주소로 보인다. 한도는 원래 브라우저 단위라 괜찮지만,
+  그래서 `deploy/.env`에 `EQA_QUESTIONS_PER_ADDRESS`가 없으면 스크립트가 주소당 한도를 하루 1000개로 올린다.
+- Codespaces는 개발용 서비스다. 상시 서비스가 아니라 시험과 발표 몇 시간에만 쓴다.
+- 키(`deploy/.env`)는 Codespace 디스크에만 복사되고 git에는 들어가지 않는다.
+
+## Fly.io에 올리기 (카드가 있을 때)
 
 수업 가이드의 '간편 배포 서비스'에 해당한다. 저장소의 `fly.toml`대로 머신 하나(performance-4x, 8GB)와
 `/data` 볼륨(10GB)을 쓰고, HTTPS는 Fly가 붙인다. 리전은 서울에서 가장 가까운 도쿄(nrt)다.

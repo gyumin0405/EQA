@@ -1,0 +1,21 @@
+// A Codespace that runs the public demo for the presentation (docs/deploy.md, "Codespaces").
+// Inside it: bash deploy/codespace.sh builds the image, starts it and makes port 8765 public.
+{
+  "name": "EQA public demo",
+  "image": "mcr.microsoft.com/devcontainers/base:ubuntu-24.04",
+  "features": {
+    "ghcr.io/devcontainers/features/docker-in-docker:2": {},
+    "ghcr.io/devcontainers/features/github-cli:1": {},
+    "ghcr.io/devcontainers/features/sshd:1": {}
+  },
+  // Measured: 20 answers at once peaked at 4.4 GB and about 8 cores while the workers start.
+  "hostRequirements": {
+    "cpus": 8,
+    "memory": "16gb",
+    "storage": "32gb"
+  },
+  "forwardPorts": [8765],
+  "portsAttributes": {
+    "8765": { "label": "EQA demo", "onAutoForward": "silent" }
+  }
+}

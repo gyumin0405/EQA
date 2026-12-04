@@ -33,6 +33,7 @@ Copy-Item deploy\.env.example deploy\.env                            # DEPLOY_AP
 docker run --rm --env-file deploy\.env -p 8765:8765 -v eqa-data:/data eqa-demo
 ```
 
+발표에는 GitHub Codespaces(8코어, 무료 사용량)에서 `bash deploy/codespace.sh`로 띄운다(절차는 docs/deploy.md).
 서버(VM 한 대, 8 vCPU·8GB)에서는 `EQA_DOMAIN=<도메인> docker compose -f deploy/docker-compose.yml up -d --build`로
 Caddy(HTTPS)와 함께 띄운다.
 
