@@ -6,6 +6,11 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
+# Over `gh codespace ssh` the shell has CODESPACES but not CODESPACE_NAME: read it from the saved file.
+if [ "${CODESPACES:-}" = "true" ] && [ -z "${CODESPACE_NAME:-}" ]; then
+  CODESPACE_NAME=$(jq -r '.CODESPACE_NAME // empty' /workspaces/.codespaces/shared/environment-variables.json 2>/dev/null || true)
+fi
+
 if [ "${1:-}" = "stop" ]; then
   docker rm -f eqa >/dev/null 2>&1 || true
   echo "stopped"
@@ -61,7 +66,7 @@ curl -fs http://127.0.0.1:8765/api/health >/dev/null || { docker logs --tail 50 
 
 if [ -n "${CODESPACE_NAME:-}" ]; then
   gh codespace ports visibility 8765:public -c "$CODESPACE_NAME" >/dev/null 2>&1 \
-    || echo "Could not make the port public from here: Ports tab > 8765 > right click > Port Visibility > Public"
+    || echo "Could not make the port public from here. On your PC: gh codespace ports visibility 8765:public -c $CODESPACE_NAME"
   url="https://${CODESPACE_NAME}-8765.${GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN:-app.github.dev}"
 else
   url="http://127.0.0.1:8765"
