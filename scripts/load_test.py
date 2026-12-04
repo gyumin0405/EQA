@@ -2,8 +2,10 @@
 
     python scripts/load_test.py http://127.0.0.1:8790 20
 
-Each question is a separate visitor (its own cookie), as in the room. Prints per-question time and
-whether an answer with citations came back. Uses real model calls: N questions cost N answers.
+Each question is a separate visitor, as in the room: it keeps the X-EQA-Visitor id the demo hands
+out, and cookies like a browser (the Codespaces relay sets its own). Prints per-question time and
+whether an answer with citations came back, and flags a visitor that reads a thread it did not ask.
+Uses real model calls: N questions cost N answers.
 """
 import json
 import sys
@@ -24,16 +26,24 @@ QUESTIONS = [
 
 
 def ask(base, question, results, index):
-    opener = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(CookieJar()))
+    jar = CookieJar()
+    opener = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(jar))
     started = time.monotonic()
     try:
         body = json.dumps({'question': question}).encode()
         request = urllib.request.Request(base + '/api/curator/threads', data=body,
                                          headers={'Content-Type': 'application/json'}, method='POST')
-        thread_id = json.load(opener.open(request, timeout=30))['thread_id']
+        response = opener.open(request, timeout=30)
+        thread_id = json.load(response)['thread_id']
+        visitor = {'X-EQA-Visitor': response.headers.get('X-EQA-Visitor', '')}
         while time.monotonic() - started < 600:
             time.sleep(3)
-            thread = json.load(opener.open(base + '/api/curator/threads/%d' % thread_id, timeout=30))
+            poll = urllib.request.Request(base + '/api/curator/threads/%d' % thread_id, headers=visitor)
+            thread = json.load(opener.open(poll, timeout=30))
+            asked = thread['messages'][0]['text'] if thread['messages'] else ''
+            if asked != question:   # this browser is reading someone else's thread
+                results[index] = (None, 0, 'MISMATCH: reads %r' % asked[:30])
+                return
             answers = [m for m in thread['messages'] if m['role'] == 'assistant']
             if answers:
                 text = answers[-1]['text']

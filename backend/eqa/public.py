@@ -5,12 +5,15 @@ curator. Collecting (sources, learning, repair, checks) and the personal feature
 reactions, notes, principles, the taste summary) are off.
 
 - Every visitor reads the same snapshot (data/app.db). The first question from a browser gives it
-  a copy of its own under data/visitors/<id>/, named by a random cookie, so its question threads
-  are its own; from then on its requests use that copy. Nobody sees another's questions.
+  a copy of its own under data/visitors/<id>/, named by a random id, so its question threads are
+  its own; from then on its requests use that copy. Nobody sees another's questions.
+  The id travels in the X-EQA-Visitor header (the browser keeps it in localStorage), not a cookie:
+  the Codespaces port relay keeps backend cookies itself and was seen sending one visitor's
+  cookie with another visitor's requests (2026-12-04).
 - Curator questions are limited per browser per day, per day in total (the cost cap), and in how
   many run at once (each answer is about 26k tokens and 60-90 s). An audience on one wifi shares
   one address, so the per-address limit is only a loose guard against one machine clearing its
-  cookie over and over. EQA_CURATOR_OFF=1 stops new questions.
+  id over and over. EQA_CURATOR_OFF=1 stops new questions.
 
 The curator's own boundaries do not change: it still reads through the read-only `curator` MCP
 server (on the shared snapshot, which visitors cannot change) and the guardrails in guard.py.
@@ -28,7 +31,7 @@ from starlette.middleware.base import BaseHTTPMiddleware
 
 from . import config, domain
 
-COOKIE = 'eqa_visitor'
+HEADER = 'X-EQA-Visitor'
 VISITOR_ID = re.compile(r'[A-Za-z0-9_-]{24}')
 
 
@@ -103,7 +106,7 @@ class VisitorMiddleware(BaseHTTPMiddleware):
 
     async def dispatch(self, request, call_next):
         path, method = request.url.path, request.method
-        visitor_id = request.cookies.get(COOKIE, '')
+        visitor_id = request.headers.get(HEADER, '')
         known = bool(VISITOR_ID.fullmatch(visitor_id)) and visitor_db(visitor_id).exists()
         created = False
         if PERSONAL.fullmatch(path):
@@ -123,9 +126,7 @@ class VisitorMiddleware(BaseHTTPMiddleware):
         finally:
             config.VISITOR_DB.reset(token)
         if created:
-            response.set_cookie(COOKIE, visitor_id, max_age=60 * 60 * 24 * 60, httponly=True, samesite='lax',
-                                secure=request.url.scheme == 'https' or
-                                request.headers.get('x-forwarded-proto') == 'https')
+            response.headers[HEADER] = visitor_id
         return response
 
 

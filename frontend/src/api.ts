@@ -187,11 +187,33 @@ export class ApiError extends Error {
   }
 }
 
+// The public demo tells browsers apart by an id it hands out in this header and the browser sends back
+// (backend/eqa/public.py). Not a cookie: the Codespaces port relay mixes cookies between visitors.
+const VISITOR_HEADER = 'X-EQA-Visitor'
+const VISITOR_KEY = 'eqa-visitor'
+
+function visitorId(): string | null {
+  try {
+    return localStorage.getItem(VISITOR_KEY)
+  } catch {
+    return null
+  }
+}
+
 async function call<T>(path: string, init?: RequestInit): Promise<T> {
-  const response = await fetch(path, {
-    ...init,
-    headers: init?.body ? { 'Content-Type': 'application/json' } : undefined,
-  })
+  const headers: Record<string, string> = {}
+  if (init?.body) headers['Content-Type'] = 'application/json'
+  const visitor = visitorId()
+  if (visitor) headers[VISITOR_HEADER] = visitor
+  const response = await fetch(path, { ...init, headers })
+  const issued = response.headers.get(VISITOR_HEADER)
+  if (issued && issued !== visitor) {
+    try {
+      localStorage.setItem(VISITOR_KEY, issued)
+    } catch {
+      /* private mode without storage: questions still work, the history is not kept */
+    }
+  }
   if (!response.ok) {
     let detail = response.statusText
     try {
