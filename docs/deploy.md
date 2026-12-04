@@ -98,6 +98,8 @@ gh codespace ssh -c $cs -- bash /workspaces/EQA/deploy/codespace.sh
 
 - 쓰지 않을 때는 `gh codespace stop -c $cs`로 멈춘다. 멈춘 동안에는 코어·시간이 줄지 않고 디스크만 쓴다.
   다시 켜면(`gh codespace ssh -c $cs -- bash /workspaces/EQA/deploy/codespace.sh`) **주소가 그대로**라서 슬라이드에 미리 넣을 수 있다. 이미지도 다시 만들지 않는다.
+- Codespace 안에서는 포트를 공개로 바꾸지 못한다. 스크립트가 그렇게 알리면 PC에서 `gh codespace ports visibility 8765:public -c $cs`를 실행한다.
+- 브라우저로 처음 열면 GitHub 안내 화면("You are about to access a development port…")이 한 번 나온다. **Continue**를 누르면 앱이 열리고, 그 브라우저에서는 다시 나오지 않는다. 발표 때 청중에게 미리 말해 둔다.
 - 아무 조작이 없으면 `--idle-timeout`(최대 240분) 뒤에 멈춘다. 청중 접속은 조작으로 세지 않을 수 있으니, 발표 직전에 다시 켜고 터미널을 열어 둔다.
 - 포트를 공개로 바꾸면 주소를 아는 사람은 누구나 로그인 없이 연다. 끝나면 멈추거나 `gh codespace delete -c $cs`로 지운다.
 - Codespaces의 포워딩 프록시가 방문자 IP를 넘기지 않으면 모든 방문자가 한 주소로 보인다. 한도는 원래 브라우저 단위라 괜찮지만,
