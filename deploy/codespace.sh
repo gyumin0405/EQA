@@ -15,8 +15,30 @@ fi
 [ -f deploy/data/app.db ] || { echo "deploy/data/app.db is missing: copy the snapshot in first" >&2; exit 1; }
 [ -f deploy/.env ] || { echo "deploy/.env is missing: copy the keys in first" >&2; exit 1; }
 
+# A 4-core Codespace has about 10 GB free on / but over 100 GB on /tmp (the VM's local disk). The image
+# is about 7 GB, so Docker keeps its data on /tmp. That disk is wiped when the Codespace stops, so the
+# image is also saved to /workspaces (which persists) and loaded from there after a restart.
+if [ -n "${CODESPACE_NAME:-}" ] && [ "$(docker info --format '{{.DockerRootDir}}')" != /tmp/docker ]; then
+  sudo mkdir -p /etc/docker /tmp/docker
+  echo '{"data-root": "/tmp/docker"}' | sudo tee /etc/docker/daemon.json >/dev/null
+  sudo pkill dockerd || true
+  while pgrep -x dockerd >/dev/null; do sleep 1; done
+  sudo /usr/local/share/docker-init.sh true
+  until docker info >/dev/null 2>&1; do sleep 1; done
+fi
+
+saved=/workspaces/eqa-demo-image.tar.gz
+if [ "${REBUILD:-}" != "1" ] && ! docker image inspect eqa-demo >/dev/null 2>&1 && [ -f "$saved" ]; then
+  echo "loading the saved image"
+  gunzip -c "$saved" | docker load
+fi
 if [ "${REBUILD:-}" = "1" ] || ! docker image inspect eqa-demo >/dev/null 2>&1; then
   docker build -t eqa-demo .
+  docker builder prune -af >/dev/null
+  if [ -n "${CODESPACE_NAME:-}" ]; then
+    echo "saving the image to $saved"
+    docker save eqa-demo | gzip -1 > "$saved.part" && mv "$saved.part" "$saved"
+  fi
 fi
 
 # The Codespaces proxy may show every visitor as one address: keep the per-address cap out of the way
